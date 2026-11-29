@@ -4,7 +4,7 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ## [Unreleased]
 
-## [0.14.0] - 2026-11-30
+## [0.14.0] - 2026-11-29
 
 ### Added
 
