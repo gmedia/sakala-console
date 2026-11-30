@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { ApiError, getErrorMessage, getFieldError } from '$lib/api/errors';
 import { RELEASE_COMMAND_LABEL } from '../build-help';
+import { validateRepositoryUrl } from './repositoryUrl';
 
 export const createProjectFormSchema = z.object({
 	name: z
@@ -21,15 +22,11 @@ export const createProjectFormSchema = z.object({
 		}),
 		z.object({
 			type: z.literal('public_url'),
-			url: z
-				.string()
-				.trim()
-				.min(1, 'URL repository wajib diisi')
-				.url('Tulis URL lengkap yang diawali https://, misalnya https://github.com/user/repo')
-				.regex(
-					/^https?:\/\/(www\.)?github\.com\/[a-zA-Z0-9_.-]+\/[a-zA-Z0-9_.-]+(\.git)?$/,
-					'URL harus berupa repository GitHub publik (contoh: https://github.com/user/repo)'
-				)
+			// The same rules as the URL field and the API (repositoryUrl.ts), not a second regex.
+			url: z.string().superRefine((value, context) => {
+				const message = validateRepositoryUrl(value);
+				if (message) context.addIssue({ code: 'custom', message });
+			})
 		})
 	])
 });

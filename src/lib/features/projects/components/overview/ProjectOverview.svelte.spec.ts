@@ -164,7 +164,7 @@ describe('ProjectOverview, states', () => {
 			.toHaveTextContent('belum diatur');
 		await expect
 			.element(page.getByRole('figure', { name: 'Memori' }))
-			.toHaveAccessibleDescription('Terakhir 256 MiB dari batas 1 GiB.');
+			.toHaveAccessibleDescription('Terakhir 256 MB dari batas 1 GB.');
 		await expect
 			.element(page.getByRole('figure', { name: 'CPU' }))
 			.toHaveAccessibleDescription('Terakhir 12,5% dari 1 core.');
@@ -173,7 +173,7 @@ describe('ProjectOverview, states', () => {
 			.toHaveAccessibleDescription('Terakhir 1 replika berjalan.');
 		await expect
 			.element(page.getByTestId('overview-chart-memory'))
-			.toHaveTextContent('Maks 300 MiB');
+			.toHaveTextContent('Maks 300 MB');
 		await expect
 			.element(page.getByTestId('overview-restarts'))
 			.toHaveTextContent('2 restart dalam 24 jam terakhir.');

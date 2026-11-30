@@ -149,10 +149,10 @@ describe('MonitoringTab, states', () => {
 		await expect.element(card('cpu')).toHaveTextContent(MONITORING_COPY.cpuNote);
 		await expect
 			.element(card('memory'))
-			.toHaveAccessibleDescription('Terakhir 256 MiB, tertinggi 300 MiB dalam 24 jam terakhir.');
+			.toHaveAccessibleDescription('Terakhir 256 MB, tertinggi 300 MB dalam 24 jam terakhir.');
 		await expect
 			.element(card('memory'))
-			.toHaveTextContent('Batas 1 GiB untuk 2 replika (512 MiB per replika).');
+			.toHaveTextContent('Batas 1 GB untuk 2 replika (512 MB per replika).');
 		await expect
 			.element(card('replicas'))
 			.toHaveAccessibleDescription('Terakhir 2 replika, paling banyak 2 dalam 24 jam terakhir.');
