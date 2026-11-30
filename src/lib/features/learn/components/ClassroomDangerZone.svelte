@@ -86,6 +86,12 @@
 >
 	<div class="flex flex-col gap-3 text-sm text-foreground" data-testid="delete-classroom-dialog">
 		<p>Kelas dan tautannya dihapus. Batas kelas workspace ini bertambah satu lagi.</p>
+		{#if classroom.invitations_count > 0}
+			<p data-testid="delete-classroom-invitations">
+				{classroom.invitations_count} undangan yang belum diterima ikut dihapus, dan tautan di emailnya
+				tidak berlaku lagi.
+			</p>
+		{/if}
 		{#if error}
 			<p role="alert" class="rounded-control border border-error/20 bg-error/10 px-3 py-2">
 				{error}

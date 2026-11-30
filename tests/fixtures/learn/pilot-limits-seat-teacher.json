@@ -2,9 +2,9 @@
 	"status": 200,
 	"body": {
 		"data": {
-			"workspace_id": "01a22bcb-475d-7ef9-a515-4179bea4f286",
+			"workspace_id": "01a22c68-5643-7ed9-84a5-8ce0c8b471be",
 			"limit_profile": {
-				"id": "01a22bcb-46de-7f43-8efc-5add2585996e",
+				"id": "01a22c68-53a1-7e97-a7b9-57a9f97120ff",
 				"name": "Ruang peserta pilot",
 				"source": "classroom"
 			},

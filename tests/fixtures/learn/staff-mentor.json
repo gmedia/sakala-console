@@ -1,0 +1,40 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a22c68-5c09-7b78-a6b4-3057d038d98f",
+				"role": "teacher",
+				"added_at": "2026-11-30T03:00:00+00:00",
+				"user": {
+					"id": 1,
+					"name": "Rani Wulandari",
+					"username": "rani",
+					"avatar_url": null
+				}
+			},
+			{
+				"id": "01a22c68-5e0f-78b0-af2f-514e50c4def8",
+				"role": "teacher",
+				"added_at": "2026-11-30T03:00:00+00:00",
+				"user": {
+					"id": 2,
+					"name": "Budi Santoso",
+					"username": "budi",
+					"avatar_url": null
+				}
+			},
+			{
+				"id": "01a22c68-5db9-7168-b3e2-43fc683947b9",
+				"role": "mentor",
+				"added_at": "2026-11-30T03:00:00+00:00",
+				"user": {
+					"id": 3,
+					"name": "Sari Puspita",
+					"username": "sari",
+					"avatar_url": null
+				}
+			}
+		]
+	}
+}

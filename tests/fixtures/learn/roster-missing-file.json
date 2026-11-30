@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kolom file wajib diisi.",
+		"errors": {
+			"file": ["Kolom file wajib diisi."]
+		}
+	}
+}

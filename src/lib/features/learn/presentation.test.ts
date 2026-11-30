@@ -11,7 +11,9 @@ import {
 	classroomQuota,
 	classroomsInUse,
 	deriveClassroomSteps,
+	isClassroomFull,
 	endOfDayIso,
+	inviteKindCopy,
 	joinPath,
 	joinProblem,
 	joinProblemCopy,
@@ -20,6 +22,7 @@ import {
 	learnErrorMessage,
 	seatClassName,
 	serverFieldErrors,
+	studentNumberRequired,
 	studentNumberServerError,
 	validateClassroomForm,
 	validateStudentNumber
@@ -61,19 +64,38 @@ describe('a class', () => {
 	});
 
 	it('suggests the next step with the link to its teachers only', () => {
-		expect(deriveClassroomSteps(classroom('classroom-show'), 'tautan', NOW)).toEqual([
-			{ id: 'create-link', label: 'Buat tautan kelas', href: '#tautan' }
+		const links = { joinLink: '/kelas/x/peserta#tautan', importRoster: '/kelas/x/peserta/impor' };
+		expect(deriveClassroomSteps(classroom('classroom-show'), links, NOW)).toEqual([
+			{ id: 'create-link', label: 'Buat tautan kelas', href: links.joinLink },
+			{ id: 'import-roster', label: 'Unggah CSV peserta', href: links.importRoster }
 		]);
-		expect(deriveClassroomSteps(classroom('classroom-show-linked'), 'tautan', NOW)[0]?.id).toBe(
-			'share-link'
-		);
+		expect(
+			deriveClassroomSteps(classroom('classroom-show-linked'), links, NOW).map((step) => step.id)
+		).toEqual(['share-link', 'import-roster']);
 		const linked = classroom('classroom-show-joined');
-		expect(deriveClassroomSteps(linked, 'tautan', NOW)).toEqual([]);
+		expect(deriveClassroomSteps(linked, links, NOW)).toEqual([]);
 		const expiry = Date.parse(linked.join_link_expires_at ?? '');
-		expect(deriveClassroomSteps(linked, 'tautan', expiry - 2 * DAY)[0]?.id).toBe('renew-link');
-		expect(deriveClassroomSteps(classroom('classroom-show-mentor'), 'tautan', NOW)).toEqual([]);
+		expect(deriveClassroomSteps(linked, links, expiry - 2 * DAY)[0]?.id).toBe('renew-link');
+		expect(deriveClassroomSteps(classroom('classroom-show-mentor'), links, NOW)).toEqual([]);
 		const show = classroom('classroom-show');
-		expect(deriveClassroomSteps(show, 'tautan', Date.parse(show.ends_at) + 1)).toEqual([]);
+		expect(deriveClassroomSteps(show, links, Date.parse(show.ends_at) + 1)).toEqual([]);
+	});
+
+	it('stops offering the CSV once invitations hold places', () => {
+		const links = { joinLink: '#tautan', importRoster: '/impor' };
+		const invited = classroom('classroom-show-invited');
+		expect(invited.participants_count + invited.invitations_count).toBeGreaterThan(0);
+		expect(deriveClassroomSteps(invited, links, NOW).map((step) => step.id)).not.toContain(
+			'import-roster'
+		);
+	});
+
+	it('counts live invitations against the places', () => {
+		expect(isClassroomFull(classroom('classroom-show-full'))).toBe(true);
+		expect(isClassroomFull(classroom('classroom-show-roster'))).toBe(false);
+		expect(
+			isClassroomFull({ participants_count: 1, invitations_count: 1, max_participants: 2 })
+		).toBe(true);
 	});
 
 	it('builds the join address the API documents', () => {
@@ -195,5 +217,26 @@ describe('joining', () => {
 		expect(studentNumberServerError(errorFromLearnFixture('accept-nim-invalid'), '22/07')).toBe(
 			STUDENT_NUMBER_COPY.invalid
 		);
+	});
+});
+
+describe('an invitation email on the join page', () => {
+	it('says which kind of invitation it is', () => {
+		expect(inviteKindCopy('link')).toEqual({
+			eyebrow: 'Tautan kelas',
+			expiresLabel: 'Tautan berlaku sampai',
+			note: null
+		});
+		const invitation = inviteKindCopy('invitation');
+		expect(invitation.expiresLabel).toBe('Undangan berlaku sampai');
+		expect(invitation.note).toContain('akun beremail lain');
+		// A kind a later API adds reads as a link.
+		expect(inviteKindCopy('lti').eyebrow).toBe('Tautan kelas');
+	});
+
+	it('asks for the NIM, but lets an invitation leave it to the CSV', () => {
+		expect(studentNumberRequired({ asks_student_number: true, kind: 'link' })).toBe(true);
+		expect(studentNumberRequired({ asks_student_number: true, kind: 'invitation' })).toBe(false);
+		expect(studentNumberRequired({ asks_student_number: false, kind: 'link' })).toBe(false);
 	});
 });

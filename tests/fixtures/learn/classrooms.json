@@ -3,14 +3,15 @@
 	"body": {
 		"data": [
 			{
-				"id": "01a22bcb-471c-7d5c-8bad-7a2426c67548",
-				"host_workspace_id": "01a22bcb-46e0-7bc2-94a7-0c0298af1045",
+				"id": "01a22c68-54b8-7224-b3b3-f0cda8f135b9",
+				"host_workspace_id": "01a22c68-53b0-7a24-a75f-99843c4ee227",
 				"name": "Pemrograman Web A",
 				"status": "active",
 				"ends_at": "2027-02-12T17:00:00+00:00",
 				"archive_days": 30,
 				"asks_student_number": true,
 				"participants_count": 1,
+				"invitations_count": 0,
 				"max_participants": 10,
 				"role": "teacher",
 				"join_link_expires_at": "2026-12-14T03:00:00+00:00",
@@ -18,14 +19,15 @@
 				"updated_at": "2026-11-30T03:00:00+00:00"
 			},
 			{
-				"id": "01a22bcb-4727-70bc-9617-1e7f63266e5c",
-				"host_workspace_id": "01a22bcb-46e0-7bc2-94a7-0c0298af1045",
+				"id": "01a22c68-54f2-7b85-83f6-baf8dde7af4e",
+				"host_workspace_id": "01a22c68-53b0-7a24-a75f-99843c4ee227",
 				"name": "Basis Data B",
 				"status": "active",
 				"ends_at": "2027-01-20T17:00:00+00:00",
 				"archive_days": 14,
 				"asks_student_number": false,
 				"participants_count": 0,
+				"invitations_count": 0,
 				"max_participants": 10,
 				"role": "teacher",
 				"join_link_expires_at": null,

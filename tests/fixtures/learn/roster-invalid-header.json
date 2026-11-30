@@ -1,0 +1,8 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Baris pertama file harus berisi judul kolom nama dan email (nim boleh), dipisah koma atau titik koma.",
+		"code": "CLASSROOM_ROSTER_INVALID",
+		"reason": "header"
+	}
+}

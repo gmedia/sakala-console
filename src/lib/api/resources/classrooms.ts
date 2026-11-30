@@ -3,8 +3,9 @@ import { apiRequest } from '../client';
 import type { components } from '../generated/schema';
 
 /*
- * Sakala Learn, first slice (ADR-026, sakala-api docs/LEARN.md): classes on a team workspace, the
- * class link, and joining it. Checked against responses captured from sakala-api main 66512d1 in
+ * Sakala Learn (ADR-026, sakala-api docs/LEARN.md): classes on a team workspace, the class link,
+ * and joining it, by link or by an invitation email. Staff, the roster, and CSV imports are in
+ * `classroom-roster.ts`. Checked against responses captured from sakala-api main 1692d7a in
  * tests/fixtures/learn.
  */
 
@@ -29,7 +30,14 @@ export const classroomSchema = z.object({
 	ends_at: z.string(),
 	archive_days: z.number().int(),
 	asks_student_number: z.boolean(),
+	/** Active participants. */
 	participants_count: z.number().int().nonnegative(),
+	/**
+	 * Live CSV invitations, each holding a place. An API before 1692d7a (#228) does not send it, and
+	 * had no invitations.
+	 */
+	invitations_count: z.number().int().nonnegative().default(0),
+	/** Places: active participants plus live invitations never pass it. */
 	max_participants: z.number().int().nonnegative(),
 	/** `teacher`, `mentor`, or null for a host member who is not on the class's staff. */
 	role: z.string().nullable(),
@@ -48,15 +56,25 @@ export const classroomJoinLinkSchema = z.object({
 }) satisfies z.ZodType<Schemas['ClassroomJoinLinkResource']>;
 export type ClassroomJoinLink = z.output<typeof classroomJoinLinkSchema>;
 
-/** What anyone holding the link reads, without a session: no ID and nothing about the reader. */
+type InviteContract = Omit<Schemas['ClassroomInviteResource'], 'kind'> & { kind: string };
+
+/**
+ * What anyone holding a class link or an invitation email reads, without a session: no ID, nothing
+ * from the CSV row, and nothing about the reader.
+ */
 export const classroomInviteSchema = z.object({
 	classroom_name: z.string(),
 	host_name: z.string(),
 	/** Oldest first. */
 	teacher_names: z.array(z.string()),
 	asks_student_number: z.boolean(),
+	/**
+	 * `link` (the class link) or `invitation` (the token of one invitation email). Both join through
+	 * the same accept request. An API before 1692d7a only had links.
+	 */
+	kind: z.string().default('link'),
 	expires_at: z.string()
-}) satisfies z.ZodType<Schemas['ClassroomInviteResource']>;
+}) satisfies z.ZodType<InviteContract>;
 export type ClassroomInvite = z.output<typeof classroomInviteSchema>;
 
 type EnrollmentContract = Omit<Schemas['ClassroomEnrollmentResource'], 'status' | 'source'> & {
@@ -69,7 +87,7 @@ export const classroomEnrollmentSchema = z.object({
 	classroom_id: z.string(),
 	/** `active` right after joining; `ended` once the participant's account is deleted. */
 	status: z.string(),
-	/** `link` in this slice; `csv` and `lti` come later. */
+	/** `link` (the class link) or `csv` (an invitation from a roster); `lti` comes later. */
 	source: z.string(),
 	student_number: z.string().nullable(),
 	joined_at: z.string().nullable(),

@@ -1,0 +1,55 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a22c68-612d-7051-ac3b-b4b0c99baf95",
+				"status": "expired",
+				"source": "csv",
+				"invited_name": "Gita Permata",
+				"invited_email": "gita.permata@mhs.kampus.ac.id",
+				"student_number": "2207411009",
+				"account": null,
+				"seat_workspace_id": null,
+				"invited_at": "2026-11-15T03:00:00+00:00",
+				"invite_expires_at": "2026-11-29T03:00:00+00:00",
+				"joined_at": null
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22c68-60b1-793f-be4d-dba88dde358c/participants?page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22c68-60b1-793f-be4d-dba88dde358c/participants?page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22c68-60b1-793f-be4d-dba88dde358c/participants?page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22c68-60b1-793f-be4d-dba88dde358c/participants",
+			"per_page": 25,
+			"to": 1,
+			"total": 1
+		}
+	}
+}

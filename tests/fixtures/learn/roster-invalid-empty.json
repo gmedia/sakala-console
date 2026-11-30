@@ -1,0 +1,8 @@
+{
+	"status": 422,
+	"body": {
+		"message": "File CSV tidak berisi peserta.",
+		"code": "CLASSROOM_ROSTER_INVALID",
+		"reason": "empty"
+	}
+}

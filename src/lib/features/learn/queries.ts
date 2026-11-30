@@ -1,4 +1,4 @@
-import { createQuery } from '@tanstack/svelte-query';
+import { createQuery, keepPreviousData } from '@tanstack/svelte-query';
 import { queryKeys } from '$lib/api/query-keys';
 import {
 	getClassroom,
@@ -6,6 +6,8 @@ import {
 	getClassroomJoinLink,
 	listClassrooms
 } from '$lib/api/resources/classrooms';
+import { listClassroomParticipants, listClassroomStaff } from '$lib/api/resources/classroom-roster';
+import { PARTICIPANTS_PER_PAGE } from './roster';
 
 /** A host team's classes; asked only while the server's flag is on, since off it answers 404. */
 export function createClassroomsQuery(
@@ -67,6 +69,45 @@ export function createClassroomInviteQuery(token: () => string) {
 			staleTime: Infinity,
 			refetchOnWindowFocus: false,
 			refetchOnReconnect: false
+		};
+	});
+}
+
+/** The class's teachers and mentors, for its staff. */
+export function createClassroomStaffQuery(
+	classroomId: () => string,
+	enabled: () => boolean = () => true
+) {
+	return createQuery(() => {
+		const id = classroomId();
+		return {
+			queryKey: queryKeys.classrooms.staff(id),
+			queryFn: () => listClassroomStaff(id),
+			enabled: Boolean(id) && enabled(),
+			retry: false
+		};
+	});
+}
+
+/**
+ * One page of the roster. The previous page stays on screen while the next one loads, so the table
+ * does not jump.
+ */
+export function createClassroomParticipantsQuery(
+	classroomId: () => string,
+	query: () => { page: number; status: string },
+	enabled: () => boolean = () => true
+) {
+	return createQuery(() => {
+		const id = classroomId();
+		const { page, status } = query();
+		return {
+			queryKey: queryKeys.classrooms.participants(id, page, PARTICIPANTS_PER_PAGE, status),
+			queryFn: () =>
+				listClassroomParticipants(id, { page, perPage: PARTICIPANTS_PER_PAGE, status }),
+			enabled: Boolean(id) && enabled(),
+			placeholderData: keepPreviousData,
+			retry: false
 		};
 	});
 }

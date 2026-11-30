@@ -11,7 +11,15 @@ const schemas = {
 	CLASSROOM_FULL: z.object({ limit: z.number().int() }),
 	/** The seat of the account that already joined; null when it is gone. */
 	CLASSROOM_ALREADY_JOINED: z.object({ seat_workspace_id: z.string().nullable() }),
-	CLASSROOM_NOT_EMPTY: z.object({ participants: z.number().int() })
+	CLASSROOM_NOT_EMPTY: z.object({ participants: z.number().int() }),
+	/** Every class that would lose its last teacher. */
+	CLASSROOM_LAST_TEACHER: z.object({ classroom_ids: z.array(z.string()) }),
+	CLASSROOM_ROSTER_INVALID: z.object({ reason: z.string() }),
+	/**
+	 * Emails of this request that could still go out now (within the class and installation limits,
+	 * and only to addresses below their own). `retry_after` is read into `ApiError.retryAfterSeconds`.
+	 */
+	CLASSROOM_INVITE_RATE_LIMITED: z.object({ remaining: z.number().int().nonnegative() })
 } as const;
 
 export type ClassroomRefusalCode = keyof typeof schemas;

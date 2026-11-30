@@ -43,7 +43,6 @@ export const LEARN_COPY = {
 	seatsTitle: 'Ruang peserta',
 	seatsIntro: 'Kamu melihatnya sebagai pengamat: proyek, deployment, dan log, tanpa nilai secret.',
 	openSeat: 'Buka',
-	participantsLater: 'Daftar peserta per kelas menyusul.',
 	/** What staff can see in a class seat, said once where it matters (feature-education §10). */
 	staffSeesTopic: 'data yang dilihat pengajar',
 	staffSees:
@@ -119,10 +118,11 @@ export function participantsLabel(
 	return `Peserta ${classroom.participants_count} dari ${classroom.max_participants}`;
 }
 
+/** Live invitations hold a place each, so they count too (docs/LEARN.md). */
 export function isClassroomFull(
-	classroom: Pick<Classroom, 'participants_count' | 'max_participants'>
+	classroom: Pick<Classroom, 'participants_count' | 'invitations_count' | 'max_participants'>
 ): boolean {
-	return classroom.participants_count >= classroom.max_participants;
+	return classroom.participants_count + classroom.invitations_count >= classroom.max_participants;
 }
 
 /** Only teachers manage a class: its link and deleting it. Mentors read. */
@@ -150,6 +150,9 @@ export function daysUntil(date: string, now: number = Date.now()): number {
 	return Math.max(0, Math.ceil((new Date(date).getTime() - now) / DAY_MS));
 }
 
+/** Where the class page's steps lead: the class link card and the CSV import. */
+export type ClassroomStepLinks = { joinLink: string; importRoster: string };
+
 /**
  * "Berikutnya" on a class page: at most three steps that apply now, for its teachers only. They
  * vanish once done, so they carry no ×.
@@ -157,21 +160,29 @@ export function daysUntil(date: string, now: number = Date.now()): number {
 export function deriveClassroomSteps(
 	classroom: Pick<
 		Classroom,
-		'role' | 'status' | 'ends_at' | 'join_link_expires_at' | 'participants_count'
+		| 'role'
+		| 'status'
+		| 'ends_at'
+		| 'join_link_expires_at'
+		| 'participants_count'
+		| 'invitations_count'
 	>,
-	anchor: string,
+	links: ClassroomStepLinks,
 	now: number = Date.now()
 ): PanelStep[] {
 	if (!isTeacher(classroom) || classroomPhase(classroom, now) !== 'active') return [];
-	const href = `#${anchor}`;
+	const empty = classroom.participants_count + classroom.invitations_count === 0;
+	const invite: PanelStep[] = empty
+		? [{ id: 'import-roster', label: 'Unggah CSV peserta', href: links.importRoster }]
+		: [];
 	if (!classroom.join_link_expires_at) {
-		return [{ id: 'create-link', label: 'Buat tautan kelas', href }];
+		return [{ id: 'create-link', label: 'Buat tautan kelas', href: links.joinLink }, ...invite];
 	}
 	if (daysUntil(classroom.join_link_expires_at, now) <= JOIN_LINK_RENEW_DAYS) {
-		return [{ id: 'renew-link', label: 'Ganti tautan kelas', href }];
+		return [{ id: 'renew-link', label: 'Ganti tautan kelas', href: links.joinLink }, ...invite];
 	}
-	if (classroom.participants_count === 0) {
-		return [{ id: 'share-link', label: 'Bagikan tautan kelas', href }];
+	if (empty) {
+		return [{ id: 'share-link', label: 'Bagikan tautan kelas', href: links.joinLink }, ...invite];
 	}
 	return [];
 }
@@ -246,6 +257,36 @@ export const STUDENT_NUMBER_COPY = {
 	missing: 'Isi NIM kamu. Kelas ini memintanya.',
 	invalid: `NIM hanya berisi huruf, angka, titik, dan tanda hubung, paling banyak ${STUDENT_NUMBER_MAX_LENGTH} karakter.`
 } as const;
+
+/**
+ * A class link, or the token of one invitation email (docs/LEARN.md, "Undangan"). Both open this
+ * page and join the same way; an invitation is used once and may be accepted from another address.
+ */
+export function inviteKindCopy(kind: string): {
+	eyebrow: string;
+	expiresLabel: string;
+	note: string | null;
+} {
+	return kind === 'invitation'
+		? {
+				eyebrow: 'Undangan lewat email',
+				expiresLabel: 'Undangan berlaku sampai',
+				note: 'Undangan ini sekali pakai, dan boleh diterima dengan akun beremail lain.'
+			}
+		: { eyebrow: 'Tautan kelas', expiresLabel: 'Tautan berlaku sampai', note: null };
+}
+
+/**
+ * An invitation may already carry the NIM from the teacher's CSV, which the API keeps over a typed
+ * one, but the public invite does not say whether it does. So the field is optional there: an
+ * empty one is only refused if the CSV had none (422 on `student_number`).
+ */
+export function studentNumberRequired(invite: {
+	asks_student_number: boolean;
+	kind: string;
+}): boolean {
+	return invite.asks_student_number && invite.kind !== 'invitation';
+}
 
 export function validateStudentNumber(value: string): string | null {
 	const trimmed = value.trim();
@@ -340,7 +381,7 @@ export function joinProblemCopy(
 			return {
 				title: 'Tautan kelas tidak berlaku',
 				message:
-					'Tautan ini salah, sudah diganti, dicabut, atau kedaluwarsa. Minta tautan terbaru ke pengajarmu.'
+					'Tautan atau undangan ini salah, sudah diganti, dicabut, atau kedaluwarsa. Minta yang terbaru ke pengajarmu.'
 			};
 		case 'archived':
 			return {

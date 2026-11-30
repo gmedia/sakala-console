@@ -25,7 +25,9 @@
 		STUDENT_NUMBER_MAX_LENGTH,
 		joinProblem,
 		joinProblemCopy,
+		inviteKindCopy,
 		joinedSeatId,
+		studentNumberRequired,
 		studentNumberServerError,
 		validateStudentNumber,
 		type JoinProblem
@@ -39,6 +41,8 @@
 	const client = useQueryClient();
 	const inviteQuery = createClassroomInviteQuery(() => token);
 	const invite = $derived(inviteQuery.data);
+	const kindCopy = $derived(inviteKindCopy(invite?.kind ?? 'link'));
+	const nimRequired = $derived(invite ? studentNumberRequired(invite) : false);
 	const userQuery = useCurrentUser();
 	const user = $derived(userQuery.data);
 	const signedOut = $derived(
@@ -93,7 +97,8 @@
 		if (submitting || !invite) return;
 		problem = null;
 		studentNumberError = null;
-		if (invite.asks_student_number) {
+		// An optional NIM is only checked once something is typed.
+		if (invite.asks_student_number && (nimRequired || studentNumber.trim())) {
 			studentNumberError = validateStudentNumber(studentNumber);
 			if (studentNumberError) {
 				document.getElementById('student-number')?.focus();
@@ -105,7 +110,7 @@
 		try {
 			const enrollment = await joinMutation.mutateAsync({
 				token,
-				studentNumber: invite.asks_student_number ? studentNumber.trim() : null
+				studentNumber: invite.asks_student_number ? studentNumber.trim() || null : null
 			});
 			toast.success(`Kamu bergabung ke ${invite.classroom_name}.`);
 			if (enrollment.seat_workspace) {
@@ -163,7 +168,7 @@
 						<ClassroomIcon size={20} />
 					</span>
 					<div class="flex min-w-0 flex-col gap-0.5">
-						<p class="text-sm text-muted">Undangan kelas</p>
+						<p class="text-sm text-muted" data-testid="join-kind">{kindCopy.eyebrow}</p>
 						<h1 id="join-title" class="text-2xl wrap-anywhere">{invite.classroom_name}</h1>
 					</div>
 				</div>
@@ -181,7 +186,7 @@
 						</dd>
 					</div>
 					<div class="flex min-w-0 flex-col gap-0.5">
-						<dt class="text-xs text-muted">Tautan berlaku sampai</dt>
+						<dt class="text-xs text-muted">{kindCopy.expiresLabel}</dt>
 						<dd class="font-medium text-foreground">{formatDate(invite.expires_at)}</dd>
 					</div>
 					{#if invite.asks_student_number}
@@ -191,6 +196,9 @@
 						</div>
 					{/if}
 				</dl>
+				{#if kindCopy.note}
+					<p class="text-sm text-foreground" data-testid="join-invitation-note">{kindCopy.note}</p>
+				{/if}
 
 				{#if problem && shown}
 					<div
@@ -224,11 +232,13 @@
 								id="student-number"
 								label="NIM"
 								bind:value={studentNumber}
-								hint={`Huruf, angka, titik, atau tanda hubung, paling banyak ${STUDENT_NUMBER_MAX_LENGTH} karakter.`}
+								hint={nimRequired
+									? `Huruf, angka, titik, atau tanda hubung, paling banyak ${STUDENT_NUMBER_MAX_LENGTH} karakter.`
+									: 'Boleh kosong kalau pengajarmu sudah mencatat NIM-mu.'}
 								error={studentNumberError}
 								autocomplete="off"
 								spellcheck={false}
-								required
+								required={nimRequired}
 								oninput={() => (studentNumberError = null)}
 							/>
 						{/if}

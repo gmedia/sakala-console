@@ -223,7 +223,20 @@ export const LEARN_ERROR_CODES = {
 	/** 409 with `participants`: a class with active participants is not deleted. */
 	notEmpty: 'CLASSROOM_NOT_EMPTY',
 	/** 403: joining needs a verified account email. */
-	emailVerificationRequired: 'EMAIL_VERIFICATION_REQUIRED'
+	emailVerificationRequired: 'EMAIL_VERIFICATION_REQUIRED',
+	/** 409 with `classroom_ids`: the change would leave a class without a teacher. */
+	lastTeacher: 'CLASSROOM_LAST_TEACHER',
+	/** 422: not a member of the host, or a host viewer asked to teach. */
+	staffNotEligible: 'CLASSROOM_STAFF_NOT_ELIGIBLE',
+	/** 409: already on the class's staff; change the role instead. */
+	alreadyStaff: 'CLASSROOM_ALREADY_STAFF',
+	/** 422 with `reason` (`encoding`, `header`, `empty`, `too_many_rows`): the CSV cannot be read. */
+	rosterInvalid: 'CLASSROOM_ROSTER_INVALID',
+	/**
+	 * 429 with `remaining` and `retry_after`: the invitation emails would pass a daily limit (per
+	 * class, installation, or address). Nothing was invited or sent.
+	 */
+	inviteRateLimited: 'CLASSROOM_INVITE_RATE_LIMITED'
 } as const;
 
 export type ValidationErrors = Record<string, string[]>;

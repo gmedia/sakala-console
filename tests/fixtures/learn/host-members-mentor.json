@@ -1,0 +1,51 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a22c68-5bf3-7c49-afa3-ba38d0387cfe",
+				"role": "owner",
+				"joined_at": "2026-11-30T03:00:00+00:00",
+				"user": {
+					"id": 1,
+					"name": "Rani Wulandari",
+					"username": "rani",
+					"avatar_url": null
+				}
+			},
+			{
+				"id": "01a22c68-5c28-7676-9946-5d1a5c433303",
+				"role": "member",
+				"joined_at": "2026-11-30T03:00:00+00:00",
+				"user": {
+					"id": 2,
+					"name": "Budi Santoso",
+					"username": "budi",
+					"avatar_url": null
+				}
+			},
+			{
+				"id": "01a22c68-5c38-7b0e-9bc3-bc912785f65c",
+				"role": "viewer",
+				"joined_at": "2026-11-30T03:00:00+00:00",
+				"user": {
+					"id": 3,
+					"name": "Sari Puspita",
+					"username": "sari",
+					"avatar_url": null
+				}
+			},
+			{
+				"id": "01a22c68-5c53-7d4f-a7c3-9a05fdac9d44",
+				"role": "member",
+				"joined_at": "2026-11-30T03:00:00+00:00",
+				"user": {
+					"id": 4,
+					"name": "Yoga Pratama",
+					"username": "yoga",
+					"avatar_url": null
+				}
+			}
+		]
+	}
+}

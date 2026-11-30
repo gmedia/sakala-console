@@ -633,6 +633,47 @@ export interface paths {
         patch: operations["v1.app.classrooms.update"];
         trace?: never;
     };
+    "/v1/app/classrooms/{classroom}/invitations/{invitation}/resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send an invitation again with a new token, valid 14 days; the old token stops working. An expired invitation
+         *     takes a place again, so it needs a free one. `503 EMAIL_DELIVERY_UNAVAILABLE` while the installation cannot
+         *     send email
+         */
+        post: operations["v1.app.classrooms.invitations.resend"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/classrooms/{classroom}/invitations/{invitation}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take back an invitation: its token stops working, its place is free, and its name, address, and student
+         *     number are deleted
+         */
+        delete: operations["v1.app.classrooms.invitations.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/app/classroom-invites/{token}/accept": {
         parameters: {
             query?: never;
@@ -690,6 +731,110 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/v1/app/classrooms/{classroom}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The class roster, in the order rows were added: participants who joined through the link and invitations
+         *     from CSV rosters, with the account that accepted each one. Paginated (`page`, `per_page` 1 to 100, default
+         *     25). Student numbers only when the class asks for them; never the account's email address
+         */
+        get: operations["v1.app.classrooms.participants.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/classrooms/{classroom}/roster/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Check a CSV roster without inviting anyone: every row's outcome, with its spreadsheet row number, and the
+         *     places left. Values that start like a spreadsheet formula come back with a leading `'`
+         */
+        post: operations["v1.app.classrooms.roster.preview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/classrooms/{classroom}/roster/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite the ready rows of a CSV roster: each gets an invitation email valid 14 days. All or nothing when the
+         *     rows do not fit in the places left or would pass a daily email limit. Sending the same file again invites
+         *     nobody twice. `503 EMAIL_DELIVERY_UNAVAILABLE` while the installation cannot send email
+         */
+        post: operations["v1.app.classrooms.roster.import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/classrooms/{classroom}/staff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The class's teachers and mentors, teachers first, oldest first. No email addresses */
+        get: operations["v1.app.classrooms.staff.index"];
+        put?: never;
+        /**
+         * Add a teacher or mentor from the class's team. They can read every participant's class seat right away.
+         *     Teachers only
+         */
+        post: operations["v1.app.classrooms.staff.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/classrooms/{classroom}/staff/{staff}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Take a teacher or mentor off the class, the caller included. Their access to the class seats ends at once.
+         *     Teachers only; the last teacher cannot be removed
+         */
+        delete: operations["v1.app.classrooms.staff.destroy"];
+        options?: never;
+        head?: never;
+        /** Make a mentor a teacher or a teacher a mentor. Teachers only */
+        patch: operations["v1.app.classrooms.staff.update"];
         trace?: never;
     };
     "/v1/auth/user": {
@@ -4215,12 +4360,12 @@ export interface components {
              * @description `active` right after joining; `ended` once the participant's account is deleted.
              * @enum {string}
              */
-            status: "active" | "ended";
+            status: "invited" | "active" | "ended";
             /**
              * @description How the participant joined: `link`.
-             * @constant
+             * @enum {string}
              */
-            source: "link";
+            source: "link" | "csv";
             /** @description The student number given on joining; null when the class does not ask for one. */
             student_number: string | null;
             joined_at: string | null;
@@ -4245,7 +4390,13 @@ export interface components {
             teacher_names: string[];
             /** @description Whether joining asks for a student number (NIM). */
             asks_student_number: boolean;
-            /** @description When this link stops working. */
+            /**
+             * @description `link` for the class link, `invitation` for the token of an invitation email. Both are accepted
+             *     the same way.
+             * @enum {string}
+             */
+            kind: "link" | "invitation";
+            /** @description When this link or invitation stops working. */
             expires_at: string;
         };
         /** ClassroomJoinLinkResource */
@@ -4259,6 +4410,58 @@ export interface components {
             /** @description When the link stops working: 14 days from now. */
             expires_at: string;
         };
+        /** ClassroomParticipantResource */
+        ClassroomParticipantResource: {
+            /** @description The enrollment ID; on an invitation also the `{invitation}` of resend and revoke. */
+            id: string;
+            /**
+             * @description `invited` (invitation email still valid), `expired` (invitation past its expiry, can be sent again),
+             *     `active` (joined, with a class seat), or `ended` (the account was deleted).
+             * @enum {string}
+             */
+            status: "invited" | "expired" | "active" | "ended";
+            /**
+             * @description `link` (joined through the class link) or `csv` (invited by email from a CSV roster).
+             * @enum {string}
+             */
+            source: "link" | "csv";
+            /** @description The name on the CSV row; null for rows that joined through the link, and once ended. */
+            invited_name: string | null;
+            /** @description The lower-cased address on the CSV row; null for rows that joined through the link, and once ended. */
+            invited_email: string | null;
+            /** @description The student number (NIM); null when the class does not ask for one, or none was given yet. */
+            student_number: string | null;
+            /**
+             * @description The account that joined or accepted the invitation, null until then and once ended. It may sign in
+             *     with an address other than `invited_email`: an invitation forwarded to someone else shows here.
+             */
+            account: {
+                id: number;
+                name: string;
+                username: string;
+                github_username: string | null;
+            } | null;
+            /** @description The participant's class seat workspace, to open their projects as a viewer; null until joined. */
+            seat_workspace_id: string | null;
+            /** @description When the latest invitation email went out; null for rows that joined through the link. */
+            invited_at: string | null;
+            /** @description When the invitation stops (or stopped) working; null once accepted and for link rows. */
+            invite_expires_at: string | null;
+            /** @description When the participant joined; null for an invitation. */
+            joined_at: string | null;
+        };
+        /**
+         * ClassroomParticipantState
+         * @description A roster row as staff see it (ADR-026): the stored status, with an invitation past `invite_expires_at` shown as `expired`. Derived on read, so it is exact without waiting for a sweep.
+         *     | |
+         *     |---|
+         *     | `invited` <br/> Invited by email and the invitation still works. |
+         *     | `expired` <br/> Invited by email and the invitation expired; the teacher can send it again. |
+         *     | `active` <br/> Joined, with a class seat. |
+         *     | `ended` <br/> The participant's account was deleted. |
+         * @enum {string}
+         */
+        ClassroomParticipantState: "invited" | "expired" | "active" | "ended";
         /** ClassroomResource */
         ClassroomResource: {
             id: string;
@@ -4277,7 +4480,12 @@ export interface components {
             asks_student_number: boolean;
             /** @description Active participants. */
             participants_count: number;
-            /** @description Active participants the class may have, from the host's limit profile or the installation default. */
+            /** @description Invitations from a CSV roster that are not accepted and not expired. They hold a place each. */
+            invitations_count: number;
+            /**
+             * @description Places the class has, from the host's limit profile or the installation default: active participants
+             *     and live invitations together stay at or below it.
+             */
             max_participants: number;
             /**
              * @description The caller's role in the class: `teacher`, `mentor`, or null for a host member who is not staff.
@@ -4292,6 +4500,86 @@ export interface components {
             created_at: string | null;
             updated_at: string | null;
         };
+        /** ClassroomRosterImportResource */
+        ClassroomRosterImportResource: {
+            /** @description Rows invited; each address gets one invitation email after the request commits. */
+            invited_count: number;
+            /** @description Rows already on the roster, left alone. */
+            skipped_count: number;
+            /** @description Rows with a problem, left out. The preview names them. */
+            invalid_count: number;
+        };
+        /** ClassroomRosterPreviewResource */
+        ClassroomRosterPreviewResource: {
+            /**
+             * @description The separator the file uses.
+             * @enum {string}
+             */
+            delimiter: "," | ";";
+            /** @description Data rows read, blank rows excluded. */
+            rows_count: number;
+            /** @description Rows importing would invite. */
+            ready_count: number;
+            /** @description Rows already on the roster, left alone. */
+            skipped_count: number;
+            /** @description Rows with a problem, left out. */
+            invalid_count: number;
+            /** @description Places left in the class now: the limit minus active participants and live invitations. */
+            places_left: number;
+            /** @description Whether every ready row fits; importing is refused with `CLASSROOM_FULL` otherwise. */
+            fits: boolean;
+            /**
+             * @description Every data row, in file order. `line` is the row number a spreadsheet shows (the header is 1).
+             *     `issues` lists every problem of an invalid row, or the reason a row is skipped; empty when ready.
+             */
+            rows: {
+                line: number;
+                /** @enum {string} */
+                status: "ready" | "skipped" | "invalid";
+                issues: ("malformed" | "name_missing" | "name_too_long" | "email_missing" | "email_invalid" | "student_number_invalid" | "duplicate_email" | "duplicate_student_number" | "student_number_taken" | "already_invited" | "already_participant")[];
+                name: string;
+                email: string;
+                student_number: string | null;
+            }[];
+        };
+        /** ClassroomRosterRequest */
+        ClassroomRosterRequest: {
+            /**
+             * Format: binary
+             * @description The CSV roster, `multipart/form-data`, at most 256 KB: UTF-8 (a BOM is fine), commas or semicolons, a
+             *     header row with `nama` (or `name`) and `email`, and optionally `nim` (or `npm`, `nomor`); other columns
+             *     are ignored. At most 200 rows.
+             */
+            file: string;
+        };
+        /** ClassroomStaffResource */
+        ClassroomStaffResource: {
+            /** @description The staff row ID used by PATCH and DELETE on staff. */
+            id: string;
+            /**
+             * @description `teacher` manages the class; `mentor` reads it. Both are viewers in every class seat.
+             * @enum {string}
+             */
+            role: "teacher" | "mentor";
+            /** @description When the person became staff of this class. */
+            added_at: string | null;
+            user: {
+                id: number;
+                name: string;
+                username: string;
+                avatar_url: string | null;
+            };
+        };
+        /**
+         * ClassroomStaffRole
+         * @description A person's role in a class (ADR-026). Both are `viewer` in every class seat; the class role only decides what they may do on class endpoints.
+         *     | |
+         *     |---|
+         *     | `teacher` <br/> Manages the class: settings, the class link, participants, staff, assignments. |
+         *     | `mentor` <br/> Reads the class and its participants' projects; manages nothing. |
+         * @enum {string}
+         */
+        ClassroomStaffRole: "teacher" | "mentor";
         /** CleanupAgentNodeRequest */
         CleanupAgentNodeRequest: {
             reason: string;
@@ -6308,6 +6596,23 @@ export interface components {
             /** @description Whether joining asks for a student number (NIM). Default false. */
             asks_student_number?: boolean;
         };
+        /** StoreClassroomStaffRequest */
+        StoreClassroomStaffRequest: {
+            /**
+             * @description The account to add, from `user.id` of `GET app/workspaces/{host}/members`. A teacher must be an owner or
+             *     member of the class's team, a mentor any member (`422 CLASSROOM_STAFF_NOT_ELIGIBLE` otherwise).
+             */
+            user_id: number;
+            /**
+             * @description `teacher` manages the class; `mentor` reads it.
+             *
+             *     | |
+             *     |---|
+             *     | `teacher` <br/> Manages the class: settings, the class link, participants, staff, assignments. |
+             *     | `mentor` <br/> Reads the class and its participants' projects; manages nothing. |
+             */
+            role: components["schemas"]["ClassroomStaffRole"];
+        };
         /** StoreDatabaseRequest */
         StoreDatabaseRequest: {
             /**
@@ -6722,6 +7027,18 @@ export interface components {
             archive_days?: number;
             /** @description Whether joining asks for a student number (NIM). Applies to joins from now on. */
             asks_student_number?: boolean;
+        };
+        /** UpdateClassroomStaffRequest */
+        UpdateClassroomStaffRequest: {
+            /**
+             * @description The new role. A new teacher must be an owner or member of the team; the last teacher stays one.
+             *
+             *     | |
+             *     |---|
+             *     | `teacher` <br/> Manages the class: settings, the class link, participants, staff, assignments. |
+             *     | `mentor` <br/> Reads the class and its participants' projects; manages nothing. |
+             */
+            role: components["schemas"]["ClassroomStaffRole"];
         };
         /** UpdateDatabaseRequest */
         UpdateDatabaseRequest: {
@@ -7313,6 +7630,24 @@ export interface components {
                 };
             };
         };
+        /** @description The change would leave each class in `classroom_ids` (array of UUID strings) without a teacher. Add another teacher to it first, or delete the class if nobody takes part in it. Nothing changed. */
+        ClassroomLastTeacherException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description The change would leave each class in `classroom_ids` (array of UUID strings) without a teacher. Add another teacher to it first, or delete the class if nobody takes part in it. Nothing changed.
+                     * @enum {string}
+                     */
+                    code: "CLASSROOM_LAST_TEACHER";
+                    classroom_ids: string[];
+                };
+            };
+        };
         /** @description The "Kampus terverifikasi" limit profile is not installed (`php artisan institutions:install-campus-profile`), so a verification would grant nothing. Nothing was sent. */
         CampusVerificationUnavailableException: {
             headers: {
@@ -7496,6 +7831,41 @@ export interface components {
                 };
             };
         };
+        /** @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. */
+        ClassroomFullException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.
+                     * @enum {string}
+                     */
+                    code: "CLASSROOM_FULL";
+                    limit: number;
+                };
+            };
+        };
+        /** @description The account is already a teacher or mentor of this class. Change its role with `PATCH` instead. Nothing changed. */
+        ClassroomAlreadyStaffException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description The account is already a teacher or mentor of this class. Change its role with `PATCH` instead. Nothing changed.
+                     * @enum {string}
+                     */
+                    code: "CLASSROOM_ALREADY_STAFF";
+                };
+            };
+        };
         /** @description The class link is wrong, was replaced or revoked by the teacher, or expired. The answer is the same in every case. */
         ClassroomInviteInvalidException: {
             headers: {
@@ -7613,6 +7983,7 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
+            409: components["responses"]["ClassroomLastTeacherException"];
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
@@ -9552,6 +9923,102 @@ export interface operations {
             };
         };
     };
+    "v1.app.classrooms.invitations.resend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+                /** @description The invitation ID */
+                invitation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ClassroomParticipantResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassroomParticipantResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ClassroomArchivedException"];
+            422: components["responses"]["ClassroomFullException"];
+            /**
+             * @description Too many requests
+             *
+             *     The invitation emails would pass a daily limit: per class, for the whole installation, or per address (imports and resends together). `remaining` is how many emails of this request could go out now (0 or more): within the class and installation limits, and only to addresses below their own limit. `retry_after` is the number of seconds until the limit that was reached starts over. Nothing was invited or sent.
+             */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The invitation emails would pass a daily limit: per class, for the whole installation, or per address (imports and resends together). `remaining` is how many emails of this request could go out now (0 or more): within the class and installation limits, and only to addresses below their own limit. `retry_after` is the number of seconds until the limit that was reached starts over. Nothing was invited or sent.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_INVITE_RATE_LIMITED";
+                        retry_after: number;
+                        remaining: number;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.invitations.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+                /** @description The invitation ID */
+                invitation: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.app.classroom-invites.accept": {
         parameters: {
             query?: never;
@@ -9635,7 +10102,7 @@ export interface operations {
                 };
             };
             /**
-             * @description The class has `limit` active participants, all its host allows. Counted under the class row lock, so two joins cannot both take the last place. Nothing was created.
+             * @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.
              *
              *     Validation error
              */
@@ -9648,7 +10115,7 @@ export interface operations {
                         /** @description Error overview, in Indonesian. */
                         message: string;
                         /**
-                         * @description The class has `limit` active participants, all its host allows. Counted under the class row lock, so two joins cannot both take the last place. Nothing was created.
+                         * @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.
                          * @enum {string}
                          */
                         code: "CLASSROOM_FULL";
@@ -9841,6 +10308,485 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.participants.index": {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                /**
+                 * @description Only rows in this state: `invited`, `expired`, `active`, or `ended`.
+                 *     | |
+                 *     |---|
+                 *     | `invited` <br/> Invited by email and the invitation still works. |
+                 *     | `expired` <br/> Invited by email and the invitation expired; the teacher can send it again. |
+                 *     | `active` <br/> Joined, with a class seat. |
+                 *     | `ended` <br/> The participant's account was deleted. |
+                 */
+                status?: components["schemas"]["ClassroomParticipantState"];
+            };
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `ClassroomParticipantResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassroomParticipantResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.roster.preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ClassroomRosterRequest"];
+            };
+        };
+        responses: {
+            /** @description `ClassroomRosterPreviewResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassroomRosterPreviewResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ClassroomArchivedException"];
+            /**
+             * @description The CSV file cannot be read. `reason`: `encoding` (not UTF-8), `header` (no header row with `nama` and `email` columns separated by commas or semicolons), `empty` (no rows), or `too_many_rows` (more than 200). Nothing was imported.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The CSV file cannot be read. `reason`: `encoding` (not UTF-8), `header` (no header row with `nama` and `email` columns separated by commas or semicolons), `empty` (no rows), or `too_many_rows` (more than 200). Nothing was imported.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_ROSTER_INVALID";
+                        reason: string;
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.roster.import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": components["schemas"]["ClassroomRosterRequest"];
+            };
+        };
+        responses: {
+            /** @description `ClassroomRosterImportResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassroomRosterImportResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ClassroomArchivedException"];
+            /**
+             * @description The CSV file cannot be read. `reason`: `encoding` (not UTF-8), `header` (no header row with `nama` and `email` columns separated by commas or semicolons), `empty` (no rows), or `too_many_rows` (more than 200). Nothing was imported.
+             *
+             *     The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The CSV file cannot be read. `reason`: `encoding` (not UTF-8), `header` (no header row with `nama` and `email` columns separated by commas or semicolons), `empty` (no rows), or `too_many_rows` (more than 200). Nothing was imported.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_ROSTER_INVALID";
+                        reason: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_FULL";
+                        limit: number;
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /**
+             * @description Too many requests
+             *
+             *     The invitation emails would pass a daily limit: per class, for the whole installation, or per address (imports and resends together). `remaining` is how many emails of this request could go out now (0 or more): within the class and installation limits, and only to addresses below their own limit. `retry_after` is the number of seconds until the limit that was reached starts over. Nothing was invited or sent.
+             */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The invitation emails would pass a daily limit: per class, for the whole installation, or per address (imports and resends together). `remaining` is how many emails of this request could go out now (0 or more): within the class and installation limits, and only to addresses below their own limit. `retry_after` is the number of seconds until the limit that was reached starts over. Nothing was invited or sent.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_INVITE_RATE_LIMITED";
+                        retry_after: number;
+                        remaining: number;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.staff.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ClassroomStaffResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassroomStaffResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.staff.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreClassroomStaffRequest"];
+            };
+        };
+        responses: {
+            /** @description `ClassroomStaffResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassroomStaffResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ClassroomAlreadyStaffException"];
+            /**
+             * @description The account is not a member of the class's team, or is a `viewer` there and was asked to be a teacher. A teacher must be an owner or member of the team, a mentor any member. Nothing changed.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The account is not a member of the class's team, or is a `viewer` there and was asked to be a teacher. A teacher must be an owner or member of the team, a mentor any member. Nothing changed.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_STAFF_NOT_ELIGIBLE";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.staff.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+                /** @description The staff ID */
+                staff: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ClassroomLastTeacherException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.staff.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+                /** @description The staff ID */
+                staff: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateClassroomStaffRequest"];
+            };
+        };
+        responses: {
+            /** @description `ClassroomStaffResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassroomStaffResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ClassroomLastTeacherException"];
+            /**
+             * @description The account is not a member of the class's team, or is a `viewer` there and was asked to be a teacher. A teacher must be an owner or member of the team, a mentor any member. Nothing changed.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The account is not a member of the class's team, or is a `viewer` there and was asked to be a teacher. A teacher must be an owner or member of the team, a mentor any member. Nothing changed.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_STAFF_NOT_ELIGIBLE";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {
@@ -17339,6 +18285,7 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ClassroomLastTeacherException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -17866,6 +18813,7 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ClassroomLastTeacherException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -17912,6 +18860,7 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ClassroomLastTeacherException"];
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
