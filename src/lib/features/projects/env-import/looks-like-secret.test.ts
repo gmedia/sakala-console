@@ -11,6 +11,8 @@ describe('looksLikeSecret', () => {
 		['GITHUB_TOKEN', 'abc'],
 		['STRIPE_API_KEY', 'abc'],
 		['APP_KEY', 'abc'],
+		['AWS_ACCESS_KEY_ID', 'rustfsAccessKey123'],
+		['R2_ACCESS_KEY_ID', '0123456789abcdef0123456789abcdef'],
 		['JWT_PRIVATE', 'abc'],
 		['COOKIE_SIGNING', 'abc'],
 		['ENCRYPTION_IV', 'abc'],
@@ -50,7 +52,7 @@ describe('looksLikeSecret', () => {
 		['APP_URL', 'https://toko-kopi.sakala.app'],
 		['MONKEY_COUNT', '3'],
 		['DATABASE_URL', 'postgres://db.local:5432/kopi'],
-		['AWS_ACCESS_KEY_ID', 'minioadmin'],
+		['API_KEY_ID', 'key_01HXYZ'],
 		['MAX_TOKENS', '4096'],
 		['JWT_TTL', '60']
 	])('leaves %s alone', (key, value) => {

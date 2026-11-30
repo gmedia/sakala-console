@@ -272,6 +272,7 @@ const REVIEW_MASKED: [name: string, input: string, output: string][] = [
 		'mysql -uroot -pS3cr3tPassw0rd -h db app',
 		`mysql -uroot -p${R} -h db app`
 	],
+	['S3-compatible access key id', 'AWS_ACCESS_KEY_ID=rustfsAccessKey123', `AWS_ACCESS_KEY_ID=${R}`],
 	[
 		'url password under a secret name',
 		'dsn=postgresql://app:S3cr3tPassw0rd@db/app',

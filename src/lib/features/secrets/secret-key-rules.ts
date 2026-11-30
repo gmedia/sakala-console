@@ -25,7 +25,14 @@ export function isSecretKeyName(name: string): boolean {
 	const words = secretKeyWords(name);
 	const count = words.length;
 	if (count === 0) return false;
-	if (rules.keys.includes(words.join(WORD_SEPARATOR))) return true;
+	const joined = words.join(WORD_SEPARATOR);
+	if (rules.keys.includes(joined)) return true;
+	if (
+		rules.secret_suffixes.some(
+			(suffix) => joined === suffix || joined.endsWith(`${WORD_SEPARATOR}${suffix}`)
+		)
+	)
+		return true;
 	if (rules.not_secret_last_words.includes(words[count - 1])) {
 		return words.some((word) => rules.secret_despite_last_word.includes(word));
 	}
