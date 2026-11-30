@@ -4343,7 +4343,7 @@
                         }
                     },
                     "422": {
-                        "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.\n\nValidation error",
+                        "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. The message speaks to the participant on joining and to the teacher on importing or resending.\n\nValidation error",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4357,7 +4357,7 @@
                                                 },
                                                 "code": {
                                                     "type": "string",
-                                                    "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.",
+                                                    "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. The message speaks to the participant on joining and to the teacher on importing or resending.",
                                                     "enum": [
                                                         "CLASSROOM_FULL"
                                                     ]
@@ -5163,7 +5163,7 @@
                         "$ref": "#/components/responses/ClassroomArchivedException"
                     },
                     "422": {
-                        "description": "The CSV file cannot be read. `reason`: `encoding` (not UTF-8), `header` (no header row with `nama` and `email` columns separated by commas or semicolons), `empty` (no rows), or `too_many_rows` (more than 200). Nothing was imported.\n\nThe class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.\n\nValidation error",
+                        "description": "The CSV file cannot be read. `reason`: `encoding` (not UTF-8), `header` (no header row with `nama` and `email` columns separated by commas or semicolons), `empty` (no rows), or `too_many_rows` (more than 200). Nothing was imported.\n\nThe class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. The message speaks to the participant on joining and to the teacher on importing or resending.\n\nValidation error",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5201,7 +5201,7 @@
                                                 },
                                                 "code": {
                                                     "type": "string",
-                                                    "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.",
+                                                    "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. The message speaks to the participant on joining and to the teacher on importing or resending.",
                                                     "enum": [
                                                         "CLASSROOM_FULL"
                                                     ]
@@ -11152,7 +11152,6 @@
                         "required": true,
                         "schema": {
                             "type": "string",
-                            "format": "uri",
                             "maxLength": 255
                         }
                     }
@@ -26628,6 +26627,13 @@
                     "expires_at": {
                         "type": "string",
                         "description": "When this link or invitation stops working."
+                    },
+                    "student_number_provided": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "For an invitation: whether the CSV already gave its student number, which joining keeps instead of a\ntyped one. Ask for a student number only when `asks_student_number` is true and this is not true.\nAlways null for a class link, which cannot tell. Never the number itself."
                     }
                 },
                 "required": [
@@ -26636,7 +26642,8 @@
                     "teacher_names",
                     "asks_student_number",
                     "kind",
-                    "expires_at"
+                    "expires_at",
+                    "student_number_provided"
                 ],
                 "title": "ClassroomInviteResource"
             },
@@ -26834,6 +26841,10 @@
                         "type": "integer",
                         "description": "Invitations from a CSV roster that are not accepted and not expired. They hold a place each."
                     },
+                    "expired_invitations_count": {
+                        "type": "integer",
+                        "description": "Invitations from a CSV roster past their expiry, not accepted and not swept yet. They hold no place;\nthe teacher can send them again or revoke them. Decided on read, like the roster's `expired` status."
+                    },
                     "max_participants": {
                         "type": "integer",
                         "description": "Places the class has, from the host's limit profile or the installation default: active participants\nand live invitations together stay at or below it."
@@ -26880,6 +26891,7 @@
                     "asks_student_number",
                     "participants_count",
                     "invitations_count",
+                    "expired_invitations_count",
                     "max_participants",
                     "role",
                     "join_link_expires_at",
@@ -26910,6 +26922,25 @@
                     "invalid_count"
                 ],
                 "title": "ClassroomRosterImportResource"
+            },
+            "ClassroomRosterIssue": {
+                "type": "string",
+                "description": "Why a CSV roster row is skipped or invalid (ADR-026, design section 5).\n| |\n|---|\n| `malformed` <br/> The row has more cells than the header. |\n| `name_missing` <br/>  |\n| `name_too_long` <br/> Longer than 120 characters. |\n| `name_invalid` <br/> Holds a control character, a line break, or an invisible formatting or bidirectional mark. |\n| `email_missing` <br/>  |\n| `email_invalid` <br/> Not an address under Laravel's `email:rfc`, longer than 254 characters, or with a domain that has no dot or is an IP address. |\n| `student_number_invalid` <br/> Not 1 to 32 letters, digits, dots, or hyphens. Only checked when the class asks for one. |\n| `duplicate_email` <br/> The same address is on another row of the file: both rows are left out. |\n| `duplicate_student_number` <br/> The same student number is on another row of the file: both rows are left out. |\n| `student_number_taken` <br/> A participant or invitation of the class already has this student number, and was not invited from a CSV with this address. |\n| `already_invited` <br/> Skipped: an invitation of the class, live or expired, already has this address. |\n| `already_participant` <br/> Skipped: an active participant was invited from a CSV with this address. The address an account signs in with is never compared. |",
+                "enum": [
+                    "malformed",
+                    "name_missing",
+                    "name_too_long",
+                    "name_invalid",
+                    "email_missing",
+                    "email_invalid",
+                    "student_number_invalid",
+                    "duplicate_email",
+                    "duplicate_student_number",
+                    "student_number_taken",
+                    "already_invited",
+                    "already_participant"
+                ],
+                "title": "ClassroomRosterIssue"
             },
             "ClassroomRosterPreviewResource": {
                 "type": "object",
@@ -26948,7 +26979,7 @@
                     },
                     "rows": {
                         "type": "array",
-                        "description": "Every data row, in file order. `line` is the row number a spreadsheet shows (the header is 1).\n`issues` lists every problem of an invalid row, or the reason a row is skipped; empty when ready.",
+                        "description": "Every data row, in file order. `line` is the row number a spreadsheet shows (the header is 1).\n`issues` lists every problem of an invalid row, or the reason a row is skipped; empty when ready.\n`name`, `email` (lower-cased), and `student_number` are the values of the file as written, also when\nthey start like a spreadsheet formula.",
                         "items": {
                             "type": "object",
                             "properties": {
@@ -26956,30 +26987,12 @@
                                     "type": "integer"
                                 },
                                 "status": {
-                                    "type": "string",
-                                    "enum": [
-                                        "ready",
-                                        "skipped",
-                                        "invalid"
-                                    ]
+                                    "$ref": "#/components/schemas/ClassroomRosterRowStatus"
                                 },
                                 "issues": {
                                     "type": "array",
                                     "items": {
-                                        "type": "string",
-                                        "enum": [
-                                            "malformed",
-                                            "name_missing",
-                                            "name_too_long",
-                                            "email_missing",
-                                            "email_invalid",
-                                            "student_number_invalid",
-                                            "duplicate_email",
-                                            "duplicate_student_number",
-                                            "student_number_taken",
-                                            "already_invited",
-                                            "already_participant"
-                                        ]
+                                        "$ref": "#/components/schemas/ClassroomRosterIssue"
                                     }
                                 },
                                 "name": {
@@ -27032,6 +27045,16 @@
                     "file"
                 ],
                 "title": "ClassroomRosterRequest"
+            },
+            "ClassroomRosterRowStatus": {
+                "type": "string",
+                "description": "What importing a CSV roster row does (ADR-026).\n| |\n|---|\n| `ready` <br/> Valid and new: importing invites it. |\n| `skipped` <br/> Already on the class roster: importing leaves it alone. |\n| `invalid` <br/> Has a problem in `issues`: importing leaves it out. |",
+                "enum": [
+                    "ready",
+                    "skipped",
+                    "invalid"
+                ],
+                "title": "ClassroomRosterRowStatus"
             },
             "ClassroomStaffResource": {
                 "type": "object",
@@ -33772,7 +33795,6 @@
                             },
                             "url": {
                                 "type": "string",
-                                "format": "uri",
                                 "maxLength": 255
                             },
                             "installation_id": {
@@ -34620,7 +34642,6 @@
                 "properties": {
                     "repository_url": {
                         "type": "string",
-                        "format": "uri",
                         "maxLength": 255
                     }
                 },
@@ -36018,7 +36039,7 @@
                 }
             },
             "ClassroomFullException": {
-                "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.",
+                "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. The message speaks to the participant on joining and to the teacher on importing or resending.",
                 "content": {
                     "application/json": {
                         "schema": {
@@ -36030,7 +36051,7 @@
                                 },
                                 "code": {
                                     "type": "string",
-                                    "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.",
+                                    "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. The message speaks to the participant on joining and to the teacher on importing or resending.",
                                     "enum": [
                                         "CLASSROOM_FULL"
                                     ]

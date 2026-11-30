@@ -2,8 +2,8 @@
 	"status": 201,
 	"body": {
 		"data": {
-			"id": "01a22c68-54f2-7b85-83f6-baf8dde7af4e",
-			"host_workspace_id": "01a22c68-53b0-7a24-a75f-99843c4ee227",
+			"id": "01a22e1c-8532-74c8-85c6-2a531b0f628b",
+			"host_workspace_id": "01a22e1c-84fa-7a7a-8f1b-bfe1c19dfee8",
 			"name": "Basis Data B",
 			"status": "active",
 			"ends_at": "2027-01-20T17:00:00+00:00",
@@ -11,6 +11,7 @@
 			"asks_student_number": false,
 			"participants_count": 0,
 			"invitations_count": 0,
+			"expired_invitations_count": 0,
 			"max_participants": 10,
 			"role": "teacher",
 			"join_link_expires_at": null,

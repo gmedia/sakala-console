@@ -2,8 +2,8 @@
 	"status": 200,
 	"body": {
 		"data": {
-			"id": "01a22c68-60b1-793f-be4d-dba88dde358c",
-			"host_workspace_id": "01a22c68-6098-7f5c-9402-a3f44c097a8a",
+			"id": "01a22e1c-86e9-7ad4-96b7-7469afe1e420",
+			"host_workspace_id": "01a22e1c-86e7-79b2-868a-0b27b698bddc",
 			"name": "Pemrograman Web A",
 			"status": "active",
 			"ends_at": "2027-02-12T17:00:00+00:00",
@@ -11,6 +11,7 @@
 			"asks_student_number": true,
 			"participants_count": 1,
 			"invitations_count": 3,
+			"expired_invitations_count": 1,
 			"max_participants": 10,
 			"role": "teacher",
 			"join_link_expires_at": "2026-12-14T03:00:00+00:00",

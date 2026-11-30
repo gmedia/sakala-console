@@ -13,6 +13,7 @@ import {
 	deriveClassroomSteps,
 	isClassroomFull,
 	endOfDayIso,
+	asksForStudentNumber,
 	inviteKindCopy,
 	joinPath,
 	joinProblem,
@@ -22,7 +23,6 @@ import {
 	learnErrorMessage,
 	seatClassName,
 	serverFieldErrors,
-	studentNumberRequired,
 	studentNumberServerError,
 	validateClassroomForm,
 	validateStudentNumber
@@ -234,9 +234,14 @@ describe('an invitation email on the join page', () => {
 		expect(inviteKindCopy('lti').eyebrow).toBe('Tautan kelas');
 	});
 
-	it('asks for the NIM, but lets an invitation leave it to the CSV', () => {
-		expect(studentNumberRequired({ asks_student_number: true, kind: 'link' })).toBe(true);
-		expect(studentNumberRequired({ asks_student_number: true, kind: 'invitation' })).toBe(false);
-		expect(studentNumberRequired({ asks_student_number: false, kind: 'link' })).toBe(false);
+	it('asks for the NIM only when the CSV did not bring it', () => {
+		const ask = (asks: boolean, provided: boolean | null) =>
+			asksForStudentNumber({ asks_student_number: asks, student_number_provided: provided });
+		// A class link never knows who opens it.
+		expect(ask(true, null)).toBe(true);
+		expect(ask(true, false)).toBe(true);
+		expect(ask(true, true)).toBe(false);
+		expect(ask(false, null)).toBe(false);
+		expect(ask(false, true)).toBe(false);
 	});
 });

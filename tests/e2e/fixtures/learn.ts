@@ -3,7 +3,7 @@ import type { Page, Route } from '@playwright/test';
 import { mockEveryRoute, signedInUser } from './all-routes';
 
 /**
- * Bodies captured from sakala-api main 1692d7a (#228) for Sakala Learn (tests/fixtures/learn),
+ * Bodies captured from sakala-api main ed468ed (#231) for Sakala Learn (tests/fixtures/learn),
  * through a one-off Pest test that is not committed to the API.
  */
 export function capturedLearn<T = unknown>(name: string): { status: number; body: T } {
@@ -26,6 +26,7 @@ export type MockClassroom = {
 	asks_student_number: boolean;
 	participants_count: number;
 	invitations_count: number;
+	expired_invitations_count: number;
 	max_participants: number;
 	role: string | null;
 	join_link_expires_at: string | null;
@@ -420,7 +421,7 @@ export type StudentOptions = {
 	/** Already a participant: joining answers CLASSROOM_ALREADY_JOINED. */
 	joined?: boolean;
 	/** The invite read of this token, `invite` by default; `invite-invitation` for an email's token. */
-	invite?: 'invite' | 'invite-no-nim' | 'invite-invitation';
+	invite?: 'invite' | 'invite-no-nim' | 'invite-invitation' | 'invite-invitation-no-nim';
 };
 
 /**
@@ -466,7 +467,8 @@ export async function mockStudentApi(page: Page, options: StudentOptions = {}) {
 		if (options.refuse) return fulfill(route, capturedLearn(options.refuse));
 		if (joined) return fulfill(route, capturedLearn('accept-already-joined'));
 		const body = route.request().postDataJSON() as { student_number?: string | null };
-		if (invite === 'invite' && !body.student_number) {
+		// The API asks for a NIM only when neither the CSV nor the request brings one.
+		if ((invite === 'invite' || invite === 'invite-invitation-no-nim') && !body.student_number) {
 			return fulfill(route, capturedLearn('accept-nim-missing'));
 		}
 		joined = true;

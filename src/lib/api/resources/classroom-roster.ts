@@ -5,7 +5,7 @@ import type { components } from '../generated/schema';
 /*
  * Sakala Learn slice A2 (ADR-026, sakala-api docs/LEARN.md): a class's staff, its roster, CSV
  * imports, and the invitations they send. Checked against responses captured from sakala-api main
- * 1692d7a in tests/fixtures/learn.
+ * ed468ed in tests/fixtures/learn.
  */
 
 type Schemas = components['schemas'];
@@ -108,11 +108,14 @@ export const rosterPreviewRowSchema = z.object({
 	/** `ready`, `skipped`, or `invalid`. */
 	status: z.string(),
 	/**
-	 * Read as strings: the OpenAPI enum of 1692d7a leaves out `name_invalid`, which the API sends
-	 * (docs/LEARN.md), and an issue a later API adds still shows with a fallback sentence.
+	 * Read as strings, so an issue a later API adds still shows with a fallback sentence. OpenAPI
+	 * names them `ClassroomRosterIssue`, built from the API's enum since ed468ed.
 	 */
 	issues: z.array(z.string()),
-	/** Values from the file; one starting with `=`, `+`, `-`, `@`, tab, CR, or `'` gets a `'` first. */
+	/**
+	 * Values from the file as they are, also one starting with `=`, `+`, `-`, `@`, or `'`. JSON is not
+	 * a spreadsheet: they are rendered as text (never `{@html}`), so a formula stays a string.
+	 */
 	name: z.string(),
 	email: z.string(),
 	student_number: z.string().nullable()

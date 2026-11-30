@@ -60,6 +60,7 @@ const PARSERS: Record<string, (body: unknown) => unknown> = {
 	'classroom-show-full': parseClassroom,
 	'classroom-show-mentor-staff': parseClassroom,
 	'invite-invitation': parseClassroomInvite,
+	'invite-invitation-no-nim': parseClassroomInvite,
 	'accept-invitation': parseClassroomEnrollment,
 	'host-members': parseMemberList,
 	'host-members-mentor': parseMemberList,
@@ -219,6 +220,7 @@ describe('Learn contract (captured from sakala-api)', () => {
 		expect(parseClassroom(getLearnFixture('classroom-show-roster').body)).toMatchObject({
 			participants_count: 2,
 			invitations_count: 2,
+			expired_invitations_count: 1,
 			max_participants: 10
 		});
 		const full = parseClassroom(getLearnFixture('classroom-show-full').body);
@@ -228,15 +230,32 @@ describe('Learn contract (captured from sakala-api)', () => {
 	it('reads an API without invitations as having none', () => {
 		const { data } = getLearnFixture('classroom-show').body as { data: Record<string, unknown> };
 		delete data.invitations_count;
-		expect(parseClassroom({ data }).invitations_count).toBe(0);
+		delete data.expired_invitations_count;
+		expect(parseClassroom({ data })).toMatchObject({
+			invitations_count: 0,
+			expired_invitations_count: 0
+		});
 		const invite = getLearnFixture('invite').body as { data: Record<string, unknown> };
 		delete invite.data.kind;
-		expect(parseClassroomInvite(invite).kind).toBe('link');
+		delete invite.data.student_number_provided;
+		expect(parseClassroomInvite(invite)).toMatchObject({
+			kind: 'link',
+			student_number_provided: null
+		});
 	});
 
 	it('tells a class link from an invitation email', () => {
 		expect(parseClassroomInvite(getLearnFixture('invite').body).kind).toBe('link');
 		expect(parseClassroomInvite(getLearnFixture('invite-invitation').body).kind).toBe('invitation');
+		// Whether the CSV row brought a NIM: never for a link, and never the NIM itself.
+		expect(parseClassroomInvite(getLearnFixture('invite').body).student_number_provided).toBeNull();
+		expect(
+			parseClassroomInvite(getLearnFixture('invite-invitation').body).student_number_provided
+		).toBe(true);
+		expect(
+			parseClassroomInvite(getLearnFixture('invite-invitation-no-nim').body).student_number_provided
+		).toBe(false);
+		expect(JSON.stringify(getLearnFixture('invite-invitation').body)).not.toContain('2207411004');
 		expect(parseClassroomEnrollment(getLearnFixture('accept-invitation').body).source).toBe('csv');
 	});
 

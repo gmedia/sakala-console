@@ -4398,6 +4398,12 @@ export interface components {
             kind: "link" | "invitation";
             /** @description When this link or invitation stops working. */
             expires_at: string;
+            /**
+             * @description For an invitation: whether the CSV already gave its student number, which joining keeps instead of a
+             *     typed one. Ask for a student number only when `asks_student_number` is true and this is not true.
+             *     Always null for a class link, which cannot tell. Never the number itself.
+             */
+            student_number_provided: boolean | null;
         };
         /** ClassroomJoinLinkResource */
         ClassroomJoinLinkResource: {
@@ -4483,6 +4489,11 @@ export interface components {
             /** @description Invitations from a CSV roster that are not accepted and not expired. They hold a place each. */
             invitations_count: number;
             /**
+             * @description Invitations from a CSV roster past their expiry, not accepted and not swept yet. They hold no place;
+             *     the teacher can send them again or revoke them. Decided on read, like the roster's `expired` status.
+             */
+            expired_invitations_count: number;
+            /**
              * @description Places the class has, from the host's limit profile or the installation default: active participants
              *     and live invitations together stay at or below it.
              */
@@ -4509,6 +4520,26 @@ export interface components {
             /** @description Rows with a problem, left out. The preview names them. */
             invalid_count: number;
         };
+        /**
+         * ClassroomRosterIssue
+         * @description Why a CSV roster row is skipped or invalid (ADR-026, design section 5).
+         *     | |
+         *     |---|
+         *     | `malformed` <br/> The row has more cells than the header. |
+         *     | `name_missing` <br/>  |
+         *     | `name_too_long` <br/> Longer than 120 characters. |
+         *     | `name_invalid` <br/> Holds a control character, a line break, or an invisible formatting or bidirectional mark. |
+         *     | `email_missing` <br/>  |
+         *     | `email_invalid` <br/> Not an address under Laravel's `email:rfc`, longer than 254 characters, or with a domain that has no dot or is an IP address. |
+         *     | `student_number_invalid` <br/> Not 1 to 32 letters, digits, dots, or hyphens. Only checked when the class asks for one. |
+         *     | `duplicate_email` <br/> The same address is on another row of the file: both rows are left out. |
+         *     | `duplicate_student_number` <br/> The same student number is on another row of the file: both rows are left out. |
+         *     | `student_number_taken` <br/> A participant or invitation of the class already has this student number, and was not invited from a CSV with this address. |
+         *     | `already_invited` <br/> Skipped: an invitation of the class, live or expired, already has this address. |
+         *     | `already_participant` <br/> Skipped: an active participant was invited from a CSV with this address. The address an account signs in with is never compared. |
+         * @enum {string}
+         */
+        ClassroomRosterIssue: "malformed" | "name_missing" | "name_too_long" | "name_invalid" | "email_missing" | "email_invalid" | "student_number_invalid" | "duplicate_email" | "duplicate_student_number" | "student_number_taken" | "already_invited" | "already_participant";
         /** ClassroomRosterPreviewResource */
         ClassroomRosterPreviewResource: {
             /**
@@ -4531,12 +4562,13 @@ export interface components {
             /**
              * @description Every data row, in file order. `line` is the row number a spreadsheet shows (the header is 1).
              *     `issues` lists every problem of an invalid row, or the reason a row is skipped; empty when ready.
+             *     `name`, `email` (lower-cased), and `student_number` are the values of the file as written, also when
+             *     they start like a spreadsheet formula.
              */
             rows: {
                 line: number;
-                /** @enum {string} */
-                status: "ready" | "skipped" | "invalid";
-                issues: ("malformed" | "name_missing" | "name_too_long" | "email_missing" | "email_invalid" | "student_number_invalid" | "duplicate_email" | "duplicate_student_number" | "student_number_taken" | "already_invited" | "already_participant")[];
+                status: components["schemas"]["ClassroomRosterRowStatus"];
+                issues: components["schemas"]["ClassroomRosterIssue"][];
                 name: string;
                 email: string;
                 student_number: string | null;
@@ -4552,6 +4584,17 @@ export interface components {
              */
             file: string;
         };
+        /**
+         * ClassroomRosterRowStatus
+         * @description What importing a CSV roster row does (ADR-026).
+         *     | |
+         *     |---|
+         *     | `ready` <br/> Valid and new: importing invites it. |
+         *     | `skipped` <br/> Already on the class roster: importing leaves it alone. |
+         *     | `invalid` <br/> Has a problem in `issues`: importing leaves it out. |
+         * @enum {string}
+         */
+        ClassroomRosterRowStatus: "ready" | "skipped" | "invalid";
         /** ClassroomStaffResource */
         ClassroomStaffResource: {
             /** @description The staff row ID used by PATCH and DELETE on staff. */
@@ -6856,7 +6899,6 @@ export interface components {
             repository: {
                 /** @enum {string} */
                 type: "public_url" | "github_installation";
-                /** Format: uri */
                 url?: string;
                 /** Format: uuid */
                 installation_id?: string;
@@ -7202,7 +7244,6 @@ export interface components {
         UserRole: "user" | "admin";
         /** ValidateUrlRequest */
         ValidateUrlRequest: {
-            /** Format: uri */
             repository_url: string;
         };
         /** ValkeyAttachmentResource */
@@ -7831,7 +7872,7 @@ export interface components {
                 };
             };
         };
-        /** @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. */
+        /** @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. The message speaks to the participant on joining and to the teacher on importing or resending. */
         ClassroomFullException: {
             headers: {
                 [name: string]: unknown;
@@ -7841,7 +7882,7 @@ export interface components {
                     /** @description Error overview, in Indonesian. */
                     message: string;
                     /**
-                     * @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.
+                     * @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. The message speaks to the participant on joining and to the teacher on importing or resending.
                      * @enum {string}
                      */
                     code: "CLASSROOM_FULL";
@@ -10102,7 +10143,7 @@ export interface operations {
                 };
             };
             /**
-             * @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.
+             * @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. The message speaks to the participant on joining and to the teacher on importing or resending.
              *
              *     Validation error
              */
@@ -10115,7 +10156,7 @@ export interface operations {
                         /** @description Error overview, in Indonesian. */
                         message: string;
                         /**
-                         * @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.
+                         * @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. The message speaks to the participant on joining and to the teacher on importing or resending.
                          * @enum {string}
                          */
                         code: "CLASSROOM_FULL";
@@ -10509,7 +10550,7 @@ export interface operations {
             /**
              * @description The CSV file cannot be read. `reason`: `encoding` (not UTF-8), `header` (no header row with `nama` and `email` columns separated by commas or semicolons), `empty` (no rows), or `too_many_rows` (more than 200). Nothing was imported.
              *
-             *     The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.
+             *     The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. The message speaks to the participant on joining and to the teacher on importing or resending.
              *
              *     Validation error
              */
@@ -10531,7 +10572,7 @@ export interface operations {
                         /** @description Error overview, in Indonesian. */
                         message: string;
                         /**
-                         * @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.
+                         * @description The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created. The message speaks to the participant on joining and to the teacher on importing or resending.
                          * @enum {string}
                          */
                         code: "CLASSROOM_FULL";

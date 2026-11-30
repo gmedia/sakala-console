@@ -21,6 +21,7 @@ export const rosterClass = () =>
 	classroom({
 		participants_count: 2,
 		invitations_count: 2,
+		expired_invitations_count: 1,
 		join_link_expires_at: '2026-12-14T03:00:00+00:00'
 	});
 
@@ -192,6 +193,11 @@ const PAGES: Record<string, (page: Page) => Promise<void>> = {
 		await mockStudentApi(page, { signedIn: true, invite: 'invite-invitation' });
 		await page.goto(joinUrlOf(TOKEN));
 		await expect(page.getByTestId('join-invitation-note')).toBeVisible();
+	},
+	'gabung-undangan-tanpa-nim': async (page) => {
+		await mockStudentApi(page, { signedIn: true, invite: 'invite-invitation-no-nim' });
+		await page.goto(joinUrlOf(TOKEN));
+		await expect(page.getByLabel('NIM')).toBeVisible();
 	},
 	'gabung-invalid': async (page) => {
 		await mockStudentApi(page);

@@ -70,7 +70,10 @@
 					<h3 id="participants-heading" class="text-base font-semibold text-foreground">Peserta</h3>
 					<Button href={participantsHref} variant="secondary" size="sm">Lihat peserta</Button>
 				</div>
-				<SeatUsageMeter usage={seatUsage(classroom)} />
+				<SeatUsageMeter
+					usage={seatUsage(classroom)}
+					expiredHref={`${participantsHref}?status=expired`}
+				/>
 			</section>
 		</FormPageLayout>
 	{/snippet}

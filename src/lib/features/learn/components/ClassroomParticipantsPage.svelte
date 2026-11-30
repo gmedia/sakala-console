@@ -127,7 +127,11 @@
 </script>
 
 {#snippet toolbar()}
-	<SeatUsageMeter {usage} class="w-full sm:w-80" />
+	<SeatUsageMeter
+		{usage}
+		expiredHref={`${classroomParticipantsHref(classroom.id)}?status=expired`}
+		class="w-full sm:w-80"
+	/>
 	{#if canManage}
 		<Button href={classroomImportHref(classroom.id)} data-testid="import-roster">Unggah CSV</Button>
 	{/if}

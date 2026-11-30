@@ -110,7 +110,7 @@
 					"line": 14,
 					"status": "ready",
 					"issues": [],
-					"name": "'=HYPERLINK(\"x\")",
+					"name": "=HYPERLINK(\"x\")",
 					"email": "mira@mhs.kampus.ac.id",
 					"student_number": "2207411012"
 				},

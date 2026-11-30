@@ -1,7 +1,7 @@
 {
 	"status": 422,
 	"body": {
-		"message": "Kelas ini sudah penuh. Hubungi pengajarmu.",
+		"message": "Tempat di kelas ini tidak cukup untuk semua baris yang siap diundang, jadi belum ada yang diundang. Kurangi baris di file, cabut undangan yang tidak dipakai, atau minta admin Sakala menaikkan batas peserta kelas.",
 		"code": "CLASSROOM_FULL",
 		"limit": 5
 	}

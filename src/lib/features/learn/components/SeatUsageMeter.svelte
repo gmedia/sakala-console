@@ -1,14 +1,21 @@
 <script lang="ts">
+	// `expiredHref` is resolved by the caller, plus a query string.
+	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { cn } from '$lib/utils/cn';
-	import { seatUsageLabel, type SeatUsage } from '../roster';
+	import { expiredInvitationsLabel, seatUsageLabel, type SeatUsage } from '../roster';
 
 	/**
 	 * The places of a class: active participants and live invitations, which hold a place each,
 	 * against the limit. The numbers are written out; the bar only repeats them.
 	 */
-	type Props = { usage: SeatUsage; class?: string };
+	type Props = {
+		usage: SeatUsage;
+		/** The roster filtered to expired invitations, linked from their count. */
+		expiredHref?: string;
+		class?: string;
+	};
 
-	let { usage, class: className = '' }: Props = $props();
+	let { usage, expiredHref, class: className = '' }: Props = $props();
 
 	const percent = (value: number) => (usage.max > 0 ? Math.min(100, (value / usage.max) * 100) : 0);
 </script>
@@ -45,5 +52,20 @@
 			<span><span class="font-medium text-foreground tabular-nums">{usage.left}</span> tersisa</span
 			>
 		</li>
+		{#if usage.expired > 0}
+			<!-- Expired invitations hold no place, so they stand apart from the bar, as a way in. -->
+			<li class="inline-flex items-center gap-1.5" data-testid="expired-invitations">
+				<span aria-hidden="true">·</span>
+				{#if expiredHref}
+					<a
+						href={expiredHref}
+						class="inline-flex min-h-6 items-center font-medium text-primary-dark underline underline-offset-2"
+						>{expiredInvitationsLabel(usage.expired)}</a
+					>
+				{:else}
+					<span>{expiredInvitationsLabel(usage.expired)}</span>
+				{/if}
+			</li>
+		{/if}
 	</ul>
 </div>
