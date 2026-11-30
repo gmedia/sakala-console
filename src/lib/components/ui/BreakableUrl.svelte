@@ -1,8 +1,10 @@
 <script lang="ts">
+	import { addressParts } from '$lib/utils/break-points';
+
+	/** A URL, domain, or email address; it wraps after a dot, hyphen, or `@`, not inside a word. */
 	let { text }: { text: string } = $props();
 
-	/** Each part keeps its dot or hyphen, and the line may break after it, not inside a word. */
-	const parts = $derived(text.match(/[^.-]+[.-]*|[.-]+/g) ?? [text]);
+	const parts = $derived(addressParts(text));
 </script>
 
 {#each parts as part, index (index)}{part}<wbr />{/each}

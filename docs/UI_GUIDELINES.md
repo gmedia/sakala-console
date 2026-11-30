@@ -77,6 +77,7 @@ Admin adalah operator, jadi kepadatannya boleh lebih tinggi: yang dipangkas para
 - Detail memakai `FormPageLayout`. Status dan batas jadi badge di bawah nama (`AdminQuotaSummary`, "Proyek 1/3"); "Ubah" di samping nilainya (`AdminEditButton`) tetap membuka dialog yang meminta alasan. Fakta memakai `DescriptionList columns={2}`. Panel berisi Berikutnya (halaman admin lain yang sudah tersaring ke resource ini, misalnya audit-nya) dan Bantuan yang dilipat.
 - Aksi yang aman (Muat ulang, Rekonsiliasi, Buka penangguhan, Jadikan admin) ada di baris judul. Aksi yang memutus sesuatu (Hentikan, Tangguhkan, Cabut peran admin, Buat token baru, Cabut token) ada di `AdminDangerZone` di `after`: satu baris, satu kalimat, tombolnya di kanan, dan setiap tombol tetap membuka dialog alasan yang sama.
 - Log deployment admin tetap lebar penuh di bawah template, seperti halaman deployment milik pengguna.
+- Alamat email, domain, dan URL ditulis lewat `BreakableUrl`, jadi barisnya hanya patah setelah `@`, titik, atau tanda hubung, tidak di tengah kata. Di sel tabel pakai `wrap-break-word`, bukan `wrap-anywhere`: `wrap-anywhere` membuat kolom bisa diperas sampai alamatnya patah per huruf. Kolom yang isinya alamat boleh diberi lebar minimum supaya alamat yang umum muat satu baris di layar lebar (kolom Email di Verifikasi kampus: `min-w-[24ch]`).
 
 ## Anggaran teks
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { settingsHref } from '$lib/features/settings/tabs';
 	import Button from '$lib/components/ui/Button.svelte';
+	import BreakableUrl from '$lib/components/ui/BreakableUrl.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
 	import UserIcon from 'phosphor-svelte/lib/User';
 	import { tick } from 'svelte';
@@ -146,7 +147,7 @@
 
 		<div class="flex min-w-0 flex-col gap-1">
 			<p class="flex flex-wrap items-center gap-x-2 text-sm text-muted" data-testid="profile-facts">
-				<span class="wrap-anywhere text-foreground">{user?.email ?? ''}</span>
+				<span class="wrap-anywhere text-foreground"><BreakableUrl text={user?.email ?? ''} /></span>
 				<span aria-hidden="true">·</span>
 				<span>bergabung {joinedDate}</span>
 			</p>

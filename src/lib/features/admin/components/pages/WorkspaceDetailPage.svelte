@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { toast } from 'svelte-sonner';
 	import Badge from '$lib/components/ui/Badge.svelte';
+	import BreakableUrl from '$lib/components/ui/BreakableUrl.svelte';
 	import AdminPageHeader from '../AdminPageHeader.svelte';
 	import AdminError from '../AdminError.svelte';
 	import AdminTable from '../AdminTable.svelte';
@@ -131,7 +132,7 @@
 								>
 								<p class="text-xs text-muted">@{member.user.username}</p>
 							</td>
-							<td class="px-4 py-3 wrap-anywhere">{member.user.email}</td>
+							<td class="px-4 py-3 wrap-break-word"><BreakableUrl text={member.user.email} /></td>
 							<td class="px-4 py-3">{MEMBER_ROLE_LABELS[member.role] ?? member.role}</td>
 							<td class="px-4 py-3 whitespace-nowrap">{formatWibDate(member.joined_at)}</td>
 						</tr>
