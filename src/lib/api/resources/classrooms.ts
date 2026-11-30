@@ -5,7 +5,7 @@ import type { components } from '../generated/schema';
 /*
  * Sakala Learn (ADR-026, sakala-api docs/LEARN.md): classes on a team workspace, the class link,
  * and joining it, by link or by an invitation email. Staff, the roster, and CSV imports are in
- * `classroom-roster.ts`. Checked against responses captured from sakala-api main 1692d7a in
+ * `classroom-roster.ts`. Checked against responses captured from sakala-api main ed468ed in
  * tests/fixtures/learn.
  */
 
@@ -37,6 +37,11 @@ export const classroomSchema = z.object({
 	 * had no invitations.
 	 */
 	invitations_count: z.number().int().nonnegative().default(0),
+	/**
+	 * CSV invitations past their expiry, not accepted and not swept yet. They hold no place; a
+	 * teacher sends them again or revokes them. An API before ed468ed (#231) does not send it.
+	 */
+	expired_invitations_count: z.number().int().nonnegative().default(0),
 	/** Places: active participants plus live invitations never pass it. */
 	max_participants: z.number().int().nonnegative(),
 	/** `teacher`, `mentor`, or null for a host member who is not on the class's staff. */
@@ -73,6 +78,11 @@ export const classroomInviteSchema = z.object({
 	 * the same accept request. An API before 1692d7a only had links.
 	 */
 	kind: z.string().default('link'),
+	/**
+	 * For an invitation: whether its CSV row carries a NIM, which the API keeps over a typed one.
+	 * Always null for a class link. Never the NIM itself. An API before ed468ed does not send it.
+	 */
+	student_number_provided: z.boolean().nullable().default(null),
 	expires_at: z.string()
 }) satisfies z.ZodType<InviteContract>;
 export type ClassroomInvite = z.output<typeof classroomInviteSchema>;

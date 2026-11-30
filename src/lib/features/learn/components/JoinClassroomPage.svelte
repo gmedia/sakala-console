@@ -27,7 +27,7 @@
 		joinProblemCopy,
 		inviteKindCopy,
 		joinedSeatId,
-		studentNumberRequired,
+		asksForStudentNumber,
 		studentNumberServerError,
 		validateStudentNumber,
 		type JoinProblem
@@ -42,7 +42,8 @@
 	const inviteQuery = createClassroomInviteQuery(() => token);
 	const invite = $derived(inviteQuery.data);
 	const kindCopy = $derived(inviteKindCopy(invite?.kind ?? 'link'));
-	const nimRequired = $derived(invite ? studentNumberRequired(invite) : false);
+	// A NIM the teacher's CSV already holds is not asked for again.
+	const askNim = $derived(invite ? asksForStudentNumber(invite) : false);
 	const userQuery = useCurrentUser();
 	const user = $derived(userQuery.data);
 	const signedOut = $derived(
@@ -97,8 +98,7 @@
 		if (submitting || !invite) return;
 		problem = null;
 		studentNumberError = null;
-		// An optional NIM is only checked once something is typed.
-		if (invite.asks_student_number && (nimRequired || studentNumber.trim())) {
+		if (askNim) {
 			studentNumberError = validateStudentNumber(studentNumber);
 			if (studentNumberError) {
 				document.getElementById('student-number')?.focus();
@@ -110,7 +110,7 @@
 		try {
 			const enrollment = await joinMutation.mutateAsync({
 				token,
-				studentNumber: invite.asks_student_number ? studentNumber.trim() || null : null
+				studentNumber: askNim ? studentNumber.trim() : null
 			});
 			toast.success(`Kamu bergabung ke ${invite.classroom_name}.`);
 			if (enrollment.seat_workspace) {
@@ -118,7 +118,8 @@
 			}
 			await goto(resolve('/projects'));
 		} catch (error) {
-			const fieldError = studentNumberServerError(error, studentNumber);
+			// Without the field on screen, a refused NIM reads as a problem next to the button instead.
+			const fieldError = askNim ? studentNumberServerError(error, studentNumber) : null;
 			if (fieldError) {
 				studentNumberError = fieldError;
 				document.getElementById('student-number')?.focus();
@@ -192,7 +193,9 @@
 					{#if invite.asks_student_number}
 						<div class="flex min-w-0 flex-col gap-0.5">
 							<dt class="text-xs text-muted">NIM</dt>
-							<dd class="font-medium text-foreground">Diminta saat bergabung</dd>
+							<dd class="font-medium text-foreground" data-testid="join-nim-fact">
+								{askNim ? 'Diminta saat bergabung' : 'Sudah dicatat pengajar'}
+							</dd>
 						</div>
 					{/if}
 				</dl>
@@ -227,18 +230,16 @@
 					<div class="skeleton h-11 w-full" role="status" aria-label="Memeriksa akun"></div>
 				{:else if user}
 					<form class="flex flex-col gap-4" novalidate onsubmit={join}>
-						{#if invite.asks_student_number}
+						{#if askNim}
 							<FormField
 								id="student-number"
 								label="NIM"
 								bind:value={studentNumber}
-								hint={nimRequired
-									? `Huruf, angka, titik, atau tanda hubung, paling banyak ${STUDENT_NUMBER_MAX_LENGTH} karakter.`
-									: 'Boleh kosong kalau pengajarmu sudah mencatat NIM-mu.'}
+								hint={`Huruf, angka, titik, atau tanda hubung, paling banyak ${STUDENT_NUMBER_MAX_LENGTH} karakter.`}
 								error={studentNumberError}
 								autocomplete="off"
 								spellcheck={false}
-								required={nimRequired}
+								required
 								oninput={() => (studentNumberError = null)}
 							/>
 						{/if}

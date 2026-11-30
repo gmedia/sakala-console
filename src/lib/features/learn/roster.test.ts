@@ -48,7 +48,8 @@ describe('places in a class', () => {
 			used: 4,
 			max: 10,
 			left: 6,
-			full: false
+			full: false,
+			expired: 1
 		});
 		const full = seatUsage(classroom('classroom-show-full'));
 		expect(full).toMatchObject({ left: 0, full: true });
@@ -57,7 +58,12 @@ describe('places in a class', () => {
 
 	it('never says fewer than zero places left', () => {
 		expect(
-			seatUsage({ participants_count: 4, invitations_count: 3, max_participants: 5 })
+			seatUsage({
+				participants_count: 4,
+				invitations_count: 3,
+				max_participants: 5,
+				expired_invitations_count: 0
+			})
 		).toMatchObject({ used: 7, left: 0, full: true });
 	});
 });

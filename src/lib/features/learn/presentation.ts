@@ -277,15 +277,15 @@ export function inviteKindCopy(kind: string): {
 }
 
 /**
- * An invitation may already carry the NIM from the teacher's CSV, which the API keeps over a typed
- * one, but the public invite does not say whether it does. So the field is optional there: an
- * empty one is only refused if the CSV had none (422 on `student_number`).
+ * Whether joining asks for a NIM: the class wants one and the invitation's CSV row did not bring it
+ * (`student_number_provided`, always null for a class link). A NIM from the CSV wins over a typed
+ * one, so asking for it again would only be ignored (docs/LEARN.md, "Undangan").
  */
-export function studentNumberRequired(invite: {
+export function asksForStudentNumber(invite: {
 	asks_student_number: boolean;
-	kind: string;
+	student_number_provided: boolean | null;
 }): boolean {
-	return invite.asks_student_number && invite.kind !== 'invitation';
+	return invite.asks_student_number && invite.student_number_provided !== true;
 }
 
 export function validateStudentNumber(value: string): string | null {

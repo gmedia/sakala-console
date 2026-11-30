@@ -38,21 +38,38 @@ export type SeatUsage = {
 	max: number;
 	left: number;
 	full: boolean;
+	/** Expired invitations: they hold no place, but a teacher may send them again. */
+	expired: number;
 };
 
 /** Live invitations hold a place each, so they count with the active participants. */
 export function seatUsage(
-	classroom: Pick<Classroom, 'participants_count' | 'invitations_count' | 'max_participants'>
+	classroom: Pick<
+		Classroom,
+		'participants_count' | 'invitations_count' | 'max_participants' | 'expired_invitations_count'
+	>
 ): SeatUsage {
 	const active = classroom.participants_count;
 	const invited = classroom.invitations_count;
 	const used = active + invited;
 	const max = classroom.max_participants;
-	return { active, invited, used, max, left: Math.max(0, max - used), full: used >= max };
+	return {
+		active,
+		invited,
+		used,
+		max,
+		left: Math.max(0, max - used),
+		full: used >= max,
+		expired: classroom.expired_invitations_count
+	};
 }
 
-export function seatUsageLabel(usage: SeatUsage): string {
+export function seatUsageLabel(usage: Pick<SeatUsage, 'used' | 'max'>): string {
 	return `Tempat ${usage.used} dari ${usage.max}`;
+}
+
+export function expiredInvitationsLabel(count: number): string {
+	return `${count} undangan kedaluwarsa`;
 }
 
 // ---------------------------------------------------------------------------------------------

@@ -167,6 +167,20 @@ test.describe('the roster', () => {
 		await expect(page.getByTestId('participant-row')).toHaveCount(1);
 	});
 
+	test('links the expired invitations from the class page to the filtered roster', async ({
+		page
+	}) => {
+		const current = rosterClass();
+		await mockTeacherApi(page, { classrooms: [current], participants: capturedParticipants() });
+		await page.goto(`/kelas/${current.id}`);
+		const expired = page.getByTestId('expired-invitations');
+		await expect(expired).toHaveText(/1 undangan kedaluwarsa/);
+		await expired.getByRole('link').click();
+		await expect(page).toHaveURL(`/kelas/${current.id}/peserta?status=expired`);
+		await expect(page.getByTestId('participant-row')).toHaveCount(1);
+		await expect(page.getByTestId('participant-row')).toContainText('Kedaluwarsa');
+	});
+
 	test('a mentor reads the roster without any button', async ({ page }) => {
 		const current = { ...rosterClass(), role: 'mentor' };
 		await mockTeacherApi(page, { classrooms: [current], participants: capturedParticipants() });
@@ -252,7 +266,7 @@ test.describe('the staff', () => {
 });
 
 test.describe('an invitation email', () => {
-	test('opens the same join page, says it is an invitation, and leaves the NIM to the CSV', async ({
+	test('opens the same join page, says it is an invitation, and does not ask again for a NIM the CSV holds', async ({
 		page
 	}) => {
 		const student = await mockStudentApi(page, { signedIn: true, invite: 'invite-invitation' });
@@ -260,13 +274,33 @@ test.describe('an invitation email', () => {
 		await expect(page.getByTestId('join-kind')).toHaveText('Undangan lewat email');
 		await expect(page.getByTestId('join-facts')).toContainText('Undangan berlaku sampai');
 		await expect(page.getByTestId('join-invitation-note')).toContainText('akun beremail lain');
-		await expect(page.getByLabel('NIM')).toHaveAccessibleDescription(
-			'Boleh kosong kalau pengajarmu sudah mencatat NIM-mu.'
-		);
+		await expect(page.getByTestId('join-nim-fact')).toHaveText('Sudah dicatat pengajar');
+		await expect(page.getByLabel('NIM')).toHaveCount(0);
 		await page.getByRole('button', { name: 'Gabung' }).click();
 		await expect(page).toHaveURL('/projects');
 		const accept = student.calls.find((call) => call.method === 'POST');
 		expect(accept?.body).toEqual({ student_number: null });
+	});
+
+	test('asks for the NIM when the CSV row has none', async ({ page }) => {
+		const student = await mockStudentApi(page, {
+			signedIn: true,
+			invite: 'invite-invitation-no-nim'
+		});
+		await page.goto(joinUrlOf(TOKEN));
+		await expect(page.getByTestId('join-nim-fact')).toHaveText('Diminta saat bergabung');
+		await page.getByRole('button', { name: 'Gabung' }).click();
+		await expect(page.getByLabel('NIM')).toBeFocused();
+		await expect(page.getByLabel('NIM')).toHaveAccessibleDescription(
+			'Isi NIM kamu. Kelas ini memintanya.'
+		);
+		expect(student.calls.filter((call) => call.method === 'POST')).toEqual([]);
+		await page.getByLabel('NIM').fill('2207411030');
+		await page.getByRole('button', { name: 'Gabung' }).click();
+		await expect(page).toHaveURL('/projects');
+		expect(student.calls.find((call) => call.method === 'POST')?.body).toEqual({
+			student_number: '2207411030'
+		});
 	});
 
 	test('already in the class opens the seat the account holds', async ({ page }) => {

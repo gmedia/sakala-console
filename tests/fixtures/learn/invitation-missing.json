@@ -1,6 +1,6 @@
 {
 	"status": 404,
 	"body": {
-		"message": "No query results for model [App\\Models\\ClassroomEnrollment] 01a22c68-6294-7385-8b65-f922b94e6468"
+		"message": "Data tidak ditemukan."
 	}
 }
