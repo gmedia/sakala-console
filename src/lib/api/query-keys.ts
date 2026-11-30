@@ -117,11 +117,19 @@ export const queryKeys = {
 	customDomains: {
 		list: (projectId: string) => ['custom-domains', projectId] as const
 	},
-	/** One class and its link (ADR-026), read by its staff. */
+	/**
+	 * One class (ADR-026) and what hangs off it, read by its staff. Every key starts with the class's
+	 * detail key, so invalidating that one refreshes them all.
+	 */
 	classrooms: {
 		all: ['classrooms'] as const,
 		detail: (classroomId: string) => ['classrooms', classroomId] as const,
-		joinLink: (classroomId: string) => ['classrooms', classroomId, 'join-link'] as const
+		joinLink: (classroomId: string) => ['classrooms', classroomId, 'join-link'] as const,
+		staff: (classroomId: string) => ['classrooms', classroomId, 'staff'] as const,
+		/** Every page and filter of the roster. */
+		participantsAll: (classroomId: string) => ['classrooms', classroomId, 'participants'] as const,
+		participants: (classroomId: string, page: number, perPage: number, status: string) =>
+			['classrooms', classroomId, 'participants', { page, perPage, status }] as const
 	},
 	/**
 	 * The public side of a class link. Read once: the token either works or it does not, and the

@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Orang ini sudah menjadi staf kelas ini. Ubah perannya kalau perlu.",
+		"code": "CLASSROOM_ALREADY_STAFF"
+	}
+}

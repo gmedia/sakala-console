@@ -1,0 +1,10 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kolom user id wajib diisi. (dan 1 kesalahan lainnya)",
+		"errors": {
+			"user_id": ["Kolom user id wajib diisi."],
+			"role": ["Pilihan peran tidak tersedia. Pilih salah satu opsi yang ada."]
+		}
+	}
+}

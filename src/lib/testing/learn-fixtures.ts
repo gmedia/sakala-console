@@ -3,7 +3,7 @@ import type { CapturedResponse } from './workspace-fixtures';
 
 /**
  * Responses captured from sakala-api for Sakala Learn (tests/fixtures/learn), from gmedia/sakala-api
- * main 66512d1 (#227) through a one-off Pest test that is not committed to the API, with Laravel's
+ * main 1692d7a (#228) through a one-off Pest test that is not committed to the API, with Laravel's
  * debug fields dropped. `-off` ones were taken with `SAKALA_LEARN_ENABLED` off.
  */
 const fixtures = import.meta.glob<CapturedResponse>('../../../tests/fixtures/learn/*.json', {
@@ -24,10 +24,24 @@ export function learnFixtureNames(): string[] {
 /** The ApiError the client builds from a captured error response, extra fields included. */
 export function errorFromLearnFixture(name: string): ApiError {
 	const { status, body } = getLearnFixture(name);
-	const { message, code, errors, ...details } = (body ?? {}) as {
+	const {
+		message,
+		code,
+		errors,
+		retry_after: retryAfter,
+		...details
+	} = (body ?? {}) as {
 		message?: unknown;
 		code?: unknown;
 		errors?: Record<string, string[]>;
+		retry_after?: unknown;
 	} & Record<string, unknown>;
-	return apiErrorFromResponse(status, { apiMessage: message, code, errors, details });
+	// As the client does: `retry_after` in the body becomes `retryAfterSeconds`, not a detail.
+	return apiErrorFromResponse(status, {
+		apiMessage: message,
+		code,
+		errors,
+		details,
+		retryAfterSeconds: typeof retryAfter === 'number' ? retryAfter : undefined
+	});
 }

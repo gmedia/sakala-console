@@ -1,0 +1,8 @@
+{
+	"status": 422,
+	"body": {
+		"message": "File CSV paling banyak berisi 200 peserta. Pecah menjadi beberapa file.",
+		"code": "CLASSROOM_ROSTER_INVALID",
+		"reason": "too_many_rows"
+	}
+}

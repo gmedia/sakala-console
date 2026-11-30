@@ -1,0 +1,18 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"id": "01a22c68-612d-7051-ac3b-b4b0c99baf95",
+			"status": "invited",
+			"source": "csv",
+			"invited_name": "Gita Permata",
+			"invited_email": "gita.permata@mhs.kampus.ac.id",
+			"student_number": "2207411009",
+			"account": null,
+			"seat_workspace_id": null,
+			"invited_at": "2026-11-30T03:00:00+00:00",
+			"invite_expires_at": "2026-12-14T03:00:00+00:00",
+			"joined_at": null
+		}
+	}
+}

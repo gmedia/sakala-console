@@ -1,0 +1,85 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a22c68-612d-7051-ac3b-b4b0c99baf95",
+				"status": "expired",
+				"source": "csv",
+				"invited_name": "Gita Permata",
+				"invited_email": "gita.permata@mhs.kampus.ac.id",
+				"student_number": "2207411009",
+				"account": null,
+				"seat_workspace_id": null,
+				"invited_at": "2026-11-15T03:00:00+00:00",
+				"invite_expires_at": "2026-11-29T03:00:00+00:00",
+				"joined_at": null
+			},
+			{
+				"id": "01a22c68-61e4-784d-b995-044b72aca189",
+				"status": "active",
+				"source": "link",
+				"invited_name": null,
+				"invited_email": null,
+				"student_number": "2207411001",
+				"account": {
+					"id": 2,
+					"name": "Dewi Anggraini",
+					"username": "dewi",
+					"github_username": null
+				},
+				"seat_workspace_id": "01a22c68-61de-7b33-b5b3-32661dd93ef8",
+				"invited_at": null,
+				"invite_expires_at": null,
+				"joined_at": "2026-11-30T03:00:00+00:00"
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22c68-60b1-793f-be4d-dba88dde358c/participants?per_page=2&page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22c68-60b1-793f-be4d-dba88dde358c/participants?per_page=2&page=3",
+			"prev": null,
+			"next": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22c68-60b1-793f-be4d-dba88dde358c/participants?per_page=2&page=2"
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 3,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22c68-60b1-793f-be4d-dba88dde358c/participants?per_page=2&page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22c68-60b1-793f-be4d-dba88dde358c/participants?per_page=2&page=2",
+					"label": "2",
+					"page": 2,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22c68-60b1-793f-be4d-dba88dde358c/participants?per_page=2&page=3",
+					"label": "3",
+					"page": 3,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22c68-60b1-793f-be4d-dba88dde358c/participants?per_page=2&page=2",
+					"label": "Next &raquo;",
+					"page": 2,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22c68-60b1-793f-be4d-dba88dde358c/participants",
+			"per_page": 2,
+			"to": 2,
+			"total": 6
+		}
+	}
+}

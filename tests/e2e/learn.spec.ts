@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { LEARN_NOW, LEARN_PAGES, joinUrlOf, switcher } from './fixtures/learn-pages';
 import {
@@ -16,8 +16,9 @@ import {
 } from './fixtures/learn';
 
 /*
- * Sakala Learn, first slice (ADR-026): the teacher's classes and class link, and a participant
- * joining through the link, against sakala-api's captured responses (tests/fixtures/learn).
+ * Sakala Learn (ADR-026): the teacher's classes and class link, and a participant joining through
+ * the link, against sakala-api's captured responses (tests/fixtures/learn). The roster, CSV
+ * imports, and staff are in learn-roster.spec.ts.
  */
 
 test.beforeEach(async ({ page }) => {
@@ -86,10 +87,18 @@ test.describe('the teacher', () => {
 
 		const facts = page.getByTestId('classroom-facts');
 		await expect(facts).toContainText('Aktif');
-		await expect(facts).toContainText('Peserta 0 dari 10');
 		await expect(facts).toContainText('NIM diminta');
-		await expect(page.getByTestId('panel-next-steps')).toContainText('Buat tautan kelas');
+		await expect(page.getByTestId('seat-usage')).toContainText('Tempat 0 dari 10');
+		const steps = page.getByTestId('panel-next-steps');
+		await expect(steps).toContainText('Buat tautan kelas');
+		await expect(steps).toContainText('Unggah CSV peserta');
 
+		// The step leads to the link card, which lives with the roster.
+		await steps.getByRole('link', { name: 'Buat tautan kelas' }).click();
+		await expect(page).toHaveURL(/\/kelas\/[0-9a-f-]{36}\/peserta#tautan-kelas$/);
+		await expect(
+			page.getByTestId('classroom-tabs').getByRole('link', { name: 'Peserta' })
+		).toHaveAttribute('aria-current', 'page');
 		await page.getByTestId('create-join-link').click();
 		const url = page.getByTestId('join-link-url');
 		await expect(url).toHaveValue(new RegExp(`${joinUrlOf(TOKEN)}$`));
@@ -148,13 +157,13 @@ test.describe('the teacher', () => {
 		});
 		await mockTeacherApi(page, { classrooms: [empty, busy] });
 
-		await page.goto(`/kelas/${busy.id}`);
+		await page.goto(`/kelas/${busy.id}/pengaturan`);
 		await expect(page.getByTestId('delete-classroom')).toBeDisabled();
 		await expect(page.getByTestId('delete-classroom')).toHaveAccessibleDescription(
 			'Kelas ini masih punya 1 peserta aktif, jadi belum bisa dihapus. Hanya kelas tanpa peserta yang bisa dihapus.'
 		);
 
-		await page.goto(`/kelas/${empty.id}`);
+		await page.goto(`/kelas/${empty.id}/pengaturan`);
 		await page.getByTestId('delete-classroom').click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Hapus kelas' }).click();
 		await expect(page).toHaveURL('/kelas');
@@ -172,7 +181,7 @@ test.describe('the teacher', () => {
 			return route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
 		});
 
-		await page.goto(`/kelas/${stale.id}`);
+		await page.goto(`/kelas/${stale.id}/pengaturan`);
 		await page.getByTestId('delete-classroom').click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Hapus kelas' }).click();
 		await expect(page.getByTestId('delete-classroom-dialog').getByRole('alert')).toHaveText(
@@ -189,11 +198,17 @@ test.describe('the teacher', () => {
 		const { calls } = await mockTeacherApi(page, { classrooms: [mentored] });
 		await page.goto(`/kelas/${mentored.id}`);
 		await expect(page.getByTestId('classroom-facts')).toContainText('Mentor');
+		await expect(page.getByTestId('panel-next-steps')).toHaveCount(0);
+
+		await page.goto(`/kelas/${mentored.id}/peserta`);
 		await expect(page.getByTestId('join-link-staff-note')).toHaveText(
 			'Berlaku sampai 14 Desember 2026. Hanya pengajar yang bisa menyalinnya.'
 		);
+		await expect(page.getByTestId('import-roster')).toHaveCount(0);
+
+		await page.goto(`/kelas/${mentored.id}/pengaturan`);
+		await expect(page.getByTestId('staff-card')).toBeVisible();
 		await expect(page.getByTestId('classroom-danger-zone')).toHaveCount(0);
-		await expect(page.getByTestId('panel-next-steps')).toHaveCount(0);
 		expect(calls.some((call) => call.path.endsWith('/join-link'))).toBe(false);
 	});
 
@@ -346,7 +361,7 @@ test.describe('the class link', () => {
 			await expect(page.getByRole('heading', { level: 1 })).toHaveText(
 				'Tautan kelas tidak berlaku'
 			);
-			await expect(page.getByTestId('join-problem')).toContainText('Minta tautan terbaru');
+			await expect(page.getByTestId('join-problem')).toContainText('Minta yang terbaru');
 		});
 
 		test('a finished class', async ({ page }) => {
@@ -392,8 +407,8 @@ test.describe('the class link', () => {
 });
 
 /**
- * Screenshots for the pull request, written only when LEARN_SCREENSHOTS names a folder, so CI does
- * not keep files nobody reads.
+ * Screenshots for the pull request, with the rendered HTML of each, written only when
+ * LEARN_SCREENSHOTS names a folder, so CI does not keep files nobody reads.
  */
 const SHOTS = process.env.LEARN_SCREENSHOTS;
 
@@ -401,13 +416,24 @@ test.describe('Learn screenshots', () => {
 	test.skip(!SHOTS, 'Only when LEARN_SCREENSHOTS names a folder.');
 
 	for (const [name, open] of Object.entries(LEARN_PAGES)) {
-		for (const width of [1440, 390]) {
+		for (const width of [1440, 320]) {
 			test(`${name} at ${width} px`, async ({ page }) => {
 				mkdirSync(SHOTS!, { recursive: true });
 				await page.setViewportSize({ width, height: 900 });
 				await open(page);
 				await page.waitForLoadState('networkidle', { timeout: 3_000 }).catch(() => undefined);
+				// The shell scrolls inside <main>, so the window grows to the page's height instead.
+				const height = await page.evaluate(() =>
+					Math.max(
+						document.documentElement.scrollHeight,
+						(document.querySelector('main')?.scrollHeight ?? 0) + 120
+					)
+				);
+				await page.setViewportSize({ width, height: Math.min(Math.max(height, 900), 6000) });
 				await page.screenshot({ path: `${SHOTS}/${name}-${width}.png`, fullPage: true });
+				// The rendered page too, for a static accessibility audit of what the screenshot shows.
+				mkdirSync(`${SHOTS}/html`, { recursive: true });
+				writeFileSync(`${SHOTS}/html/${name}-${width}.html`, await page.content());
 				if (name === 'ruang-peserta' && width === 1440) {
 					await switcher(page).click();
 					await page.screenshot({ path: `${SHOTS}/${name}-switcher-${width}.png` });

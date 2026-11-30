@@ -13,9 +13,14 @@
 	import { classroomPhase, isTeacher, joinUrl, learnErrorMessage } from '../presentation';
 	import { createClassroomJoinLinkQuery } from '../queries';
 
-	type Props = { classroom: Classroom; anchor: string };
+	type Props = {
+		classroom: Classroom;
+		anchor: string;
+		/** 2 where the card sits right under the page heading, 3 under a section heading. */
+		headingLevel?: 2 | 3;
+	};
 
-	let { classroom, anchor }: Props = $props();
+	let { classroom, anchor, headingLevel = 3 }: Props = $props();
 
 	const teacher = $derived(isTeacher(classroom));
 	const ended = $derived(classroomPhase(classroom) !== 'active');
@@ -82,13 +87,14 @@
 	data-testid="join-link-card"
 >
 	<div class="flex flex-col gap-1">
-		<h3
+		<svelte:element
+			this={`h${headingLevel}`}
 			id="join-link-heading"
 			class="flex items-center gap-2 text-base font-semibold text-foreground"
 		>
 			<LinkIcon size={18} aria-hidden="true" />
 			Tautan kelas
-		</h3>
+		</svelte:element>
 		<p class="text-sm text-foreground/70">Peserta bergabung lewat tautan ini setelah masuk.</p>
 	</div>
 

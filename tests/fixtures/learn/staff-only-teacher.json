@@ -1,0 +1,18 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a22c68-5c09-7b78-a6b4-3057d038d98f",
+				"role": "teacher",
+				"added_at": "2026-11-30T03:00:00+00:00",
+				"user": {
+					"id": 1,
+					"name": "Rani Wulandari",
+					"username": "rani",
+					"avatar_url": null
+				}
+			}
+		]
+	}
+}

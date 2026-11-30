@@ -113,6 +113,9 @@
                             }
                         }
                     },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomLastTeacherException"
+                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
                     },
@@ -3990,6 +3993,187 @@
                 }
             }
         },
+        "/v1/app/classrooms/{classroom}/invitations/{invitation}/resend": {
+            "post": {
+                "operationId": "v1.app.classrooms.invitations.resend",
+                "summary": "Send an invitation again with a new token, valid 14 days; the old token stops working. An expired invitation\ntakes a place again, so it needs a free one. `503 EMAIL_DELIVERY_UNAVAILABLE` while the installation cannot\nsend email",
+                "tags": [
+                    "ClassroomInvitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "invitation",
+                        "in": "path",
+                        "required": true,
+                        "description": "The invitation ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ClassroomParticipantResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ClassroomParticipantResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests\n\nThe invitation emails would pass a daily limit: per class, for the whole installation, or per address (imports and resends together). `remaining` is how many emails of this request could go out now (0 or more): within the class and installation limits, and only to addresses below their own limit. `retry_after` is the number of seconds until the limit that was reached starts over. Nothing was invited or sent.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The invitation emails would pass a daily limit: per class, for the whole installation, or per address (imports and resends together). `remaining` is how many emails of this request could go out now (0 or more): within the class and installation limits, and only to addresses below their own limit. `retry_after` is the number of seconds until the limit that was reached starts over. Nothing was invited or sent.",
+                                                    "enum": [
+                                                        "CLASSROOM_INVITE_RATE_LIMITED"
+                                                    ]
+                                                },
+                                                "retry_after": {
+                                                    "type": "integer"
+                                                },
+                                                "remaining": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "retry_after",
+                                                "remaining"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomArchivedException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ClassroomFullException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/classrooms/{classroom}/invitations/{invitation}": {
+            "delete": {
+                "operationId": "v1.app.classrooms.invitations.destroy",
+                "summary": "Take back an invitation: its token stops working, its place is free, and its name, address, and student\nnumber are deleted",
+                "tags": [
+                    "ClassroomInvitation"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "invitation",
+                        "in": "path",
+                        "required": true,
+                        "description": "The invitation ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/app/classroom-invites/{token}/accept": {
             "post": {
                 "operationId": "v1.app.classroom-invites.accept",
@@ -4159,7 +4343,7 @@
                         }
                     },
                     "422": {
-                        "description": "The class has `limit` active participants, all its host allows. Counted under the class row lock, so two joins cannot both take the last place. Nothing was created.\n\nValidation error",
+                        "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.\n\nValidation error",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4173,7 +4357,7 @@
                                                 },
                                                 "code": {
                                                     "type": "string",
-                                                    "description": "The class has `limit` active participants, all its host allows. Counted under the class row lock, so two joins cannot both take the last place. Nothing was created.",
+                                                    "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.",
                                                     "enum": [
                                                         "CLASSROOM_FULL"
                                                     ]
@@ -4508,6 +4692,977 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/classrooms/{classroom}/participants": {
+            "get": {
+                "operationId": "v1.app.classrooms.participants.index",
+                "summary": "The class roster, in the order rows were added: participants who joined through the link and invitations\nfrom CSV rosters, with the account that accepted each one. Paginated (`page`, `per_page` 1 to 100, default\n25). Student numbers only when the class asks for them; never the account's email address",
+                "tags": [
+                    "ClassroomParticipant"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Only rows in this state: `invited`, `expired`, `active`, or `ended`.\n| |\n|---|\n| `invited` <br/> Invited by email and the invitation still works. |\n| `expired` <br/> Invited by email and the invitation expired; the teacher can send it again. |\n| `active` <br/> Joined, with a class seat. |\n| `ended` <br/> The participant's account was deleted. |",
+                        "schema": {
+                            "$ref": "#/components/schemas/ClassroomParticipantState"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `ClassroomParticipantResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ClassroomParticipantResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1
+                                                },
+                                                "last_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "links": {
+                                                    "type": "array",
+                                                    "description": "Generated paginator links.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "url",
+                                                            "label",
+                                                            "active"
+                                                        ]
+                                                    }
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Number of the last item in the slice.",
+                                                    "minimum": 1
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "description": "Total number of items being paginated.",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "from",
+                                                "last_page",
+                                                "links",
+                                                "path",
+                                                "per_page",
+                                                "to",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/classrooms/{classroom}/roster/preview": {
+            "post": {
+                "operationId": "v1.app.classrooms.roster.preview",
+                "summary": "Check a CSV roster without inviting anyone: every row's outcome, with its spreadsheet row number, and the\nplaces left. Values that start like a spreadsheet formula come back with a leading `'`",
+                "tags": [
+                    "ClassroomRoster"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClassroomRosterRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`ClassroomRosterPreviewResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ClassroomRosterPreviewResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomArchivedException"
+                    },
+                    "422": {
+                        "description": "The CSV file cannot be read. `reason`: `encoding` (not UTF-8), `header` (no header row with `nama` and `email` columns separated by commas or semicolons), `empty` (no rows), or `too_many_rows` (more than 200). Nothing was imported.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The CSV file cannot be read. `reason`: `encoding` (not UTF-8), `header` (no header row with `nama` and `email` columns separated by commas or semicolons), `empty` (no rows), or `too_many_rows` (more than 200). Nothing was imported.",
+                                                    "enum": [
+                                                        "CLASSROOM_ROSTER_INVALID"
+                                                    ]
+                                                },
+                                                "reason": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "reason"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/classrooms/{classroom}/roster/import": {
+            "post": {
+                "operationId": "v1.app.classrooms.roster.import",
+                "summary": "Invite the ready rows of a CSV roster: each gets an invitation email valid 14 days. All or nothing when the\nrows do not fit in the places left or would pass a daily email limit. Sending the same file again invites\nnobody twice. `503 EMAIL_DELIVERY_UNAVAILABLE` while the installation cannot send email",
+                "tags": [
+                    "ClassroomRoster"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "multipart/form-data": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ClassroomRosterRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`ClassroomRosterImportResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ClassroomRosterImportResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests\n\nThe invitation emails would pass a daily limit: per class, for the whole installation, or per address (imports and resends together). `remaining` is how many emails of this request could go out now (0 or more): within the class and installation limits, and only to addresses below their own limit. `retry_after` is the number of seconds until the limit that was reached starts over. Nothing was invited or sent.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The invitation emails would pass a daily limit: per class, for the whole installation, or per address (imports and resends together). `remaining` is how many emails of this request could go out now (0 or more): within the class and installation limits, and only to addresses below their own limit. `retry_after` is the number of seconds until the limit that was reached starts over. Nothing was invited or sent.",
+                                                    "enum": [
+                                                        "CLASSROOM_INVITE_RATE_LIMITED"
+                                                    ]
+                                                },
+                                                "retry_after": {
+                                                    "type": "integer"
+                                                },
+                                                "remaining": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "retry_after",
+                                                "remaining"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomArchivedException"
+                    },
+                    "422": {
+                        "description": "The CSV file cannot be read. `reason`: `encoding` (not UTF-8), `header` (no header row with `nama` and `email` columns separated by commas or semicolons), `empty` (no rows), or `too_many_rows` (more than 200). Nothing was imported.\n\nThe class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The CSV file cannot be read. `reason`: `encoding` (not UTF-8), `header` (no header row with `nama` and `email` columns separated by commas or semicolons), `empty` (no rows), or `too_many_rows` (more than 200). Nothing was imported.",
+                                                    "enum": [
+                                                        "CLASSROOM_ROSTER_INVALID"
+                                                    ]
+                                                },
+                                                "reason": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "reason"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.",
+                                                    "enum": [
+                                                        "CLASSROOM_FULL"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "limit"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/classrooms/{classroom}/staff": {
+            "get": {
+                "operationId": "v1.app.classrooms.staff.index",
+                "summary": "The class's teachers and mentors, teachers first, oldest first. No email addresses",
+                "tags": [
+                    "ClassroomStaff"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ClassroomStaffResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ClassroomStaffResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.app.classrooms.staff.store",
+                "summary": "Add a teacher or mentor from the class's team. They can read every participant's class seat right away.\nTeachers only",
+                "tags": [
+                    "ClassroomStaff"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreClassroomStaffRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`ClassroomStaffResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ClassroomStaffResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The account is not a member of the class's team, or is a `viewer` there and was asked to be a teacher. A teacher must be an owner or member of the team, a mentor any member. Nothing changed.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The account is not a member of the class's team, or is a `viewer` there and was asked to be a teacher. A teacher must be an owner or member of the team, a mentor any member. Nothing changed.",
+                                                    "enum": [
+                                                        "CLASSROOM_STAFF_NOT_ELIGIBLE"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomAlreadyStaffException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/classrooms/{classroom}/staff/{staff}": {
+            "patch": {
+                "operationId": "v1.app.classrooms.staff.update",
+                "summary": "Make a mentor a teacher or a teacher a mentor. Teachers only",
+                "tags": [
+                    "ClassroomStaff"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "staff",
+                        "in": "path",
+                        "required": true,
+                        "description": "The staff ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateClassroomStaffRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`ClassroomStaffResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ClassroomStaffResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The account is not a member of the class's team, or is a `viewer` there and was asked to be a teacher. A teacher must be an owner or member of the team, a mentor any member. Nothing changed.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The account is not a member of the class's team, or is a `viewer` there and was asked to be a teacher. A teacher must be an owner or member of the team, a mentor any member. Nothing changed.",
+                                                    "enum": [
+                                                        "CLASSROOM_STAFF_NOT_ELIGIBLE"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomLastTeacherException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.app.classrooms.staff.destroy",
+                "summary": "Take a teacher or mentor off the class, the caller included. Their access to the class seats ends at once.\nTeachers only; the last teacher cannot be removed",
+                "tags": [
+                    "ClassroomStaff"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "staff",
+                        "in": "path",
+                        "required": true,
+                        "description": "The staff ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomLastTeacherException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -19629,6 +20784,9 @@
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
                     },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomLastTeacherException"
+                    },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
                     },
@@ -20676,6 +21834,9 @@
                             }
                         }
                     },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomLastTeacherException"
+                    },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
                     },
@@ -20750,6 +21911,9 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomLastTeacherException"
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -25366,6 +26530,7 @@
                         "type": "string",
                         "description": "`active` right after joining; `ended` once the participant's account is deleted.",
                         "enum": [
+                            "invited",
                             "active",
                             "ended"
                         ]
@@ -25373,7 +26538,10 @@
                     "source": {
                         "type": "string",
                         "description": "How the participant joined: `link`.",
-                        "const": "link"
+                        "enum": [
+                            "link",
+                            "csv"
+                        ]
                     },
                     "student_number": {
                         "type": [
@@ -25449,9 +26617,17 @@
                         "type": "boolean",
                         "description": "Whether joining asks for a student number (NIM)."
                     },
+                    "kind": {
+                        "type": "string",
+                        "description": "`link` for the class link, `invitation` for the token of an invitation email. Both are accepted\nthe same way.",
+                        "enum": [
+                            "link",
+                            "invitation"
+                        ]
+                    },
                     "expires_at": {
                         "type": "string",
-                        "description": "When this link stops working."
+                        "description": "When this link or invitation stops working."
                     }
                 },
                 "required": [
@@ -25459,6 +26635,7 @@
                     "host_name",
                     "teacher_names",
                     "asks_student_number",
+                    "kind",
                     "expires_at"
                 ],
                 "title": "ClassroomInviteResource"
@@ -25484,6 +26661,137 @@
                     "expires_at"
                 ],
                 "title": "ClassroomJoinLinkResource"
+            },
+            "ClassroomParticipantResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "The enrollment ID; on an invitation also the `{invitation}` of resend and revoke."
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "`invited` (invitation email still valid), `expired` (invitation past its expiry, can be sent again),\n`active` (joined, with a class seat), or `ended` (the account was deleted).",
+                        "enum": [
+                            "invited",
+                            "expired",
+                            "active",
+                            "ended"
+                        ]
+                    },
+                    "source": {
+                        "type": "string",
+                        "description": "`link` (joined through the class link) or `csv` (invited by email from a CSV roster).",
+                        "enum": [
+                            "link",
+                            "csv"
+                        ]
+                    },
+                    "invited_name": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The name on the CSV row; null for rows that joined through the link, and once ended."
+                    },
+                    "invited_email": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The lower-cased address on the CSV row; null for rows that joined through the link, and once ended."
+                    },
+                    "student_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The student number (NIM); null when the class does not ask for one, or none was given yet."
+                    },
+                    "account": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The account that joined or accepted the invitation, null until then and once ended. It may sign in\nwith an address other than `invited_email`: an invitation forwarded to someone else shows here.",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "username": {
+                                "type": "string"
+                            },
+                            "github_username": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "username",
+                            "github_username"
+                        ]
+                    },
+                    "seat_workspace_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The participant's class seat workspace, to open their projects as a viewer; null until joined."
+                    },
+                    "invited_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the latest invitation email went out; null for rows that joined through the link."
+                    },
+                    "invite_expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the invitation stops (or stopped) working; null once accepted and for link rows."
+                    },
+                    "joined_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the participant joined; null for an invitation."
+                    }
+                },
+                "required": [
+                    "id",
+                    "status",
+                    "source",
+                    "invited_name",
+                    "invited_email",
+                    "student_number",
+                    "account",
+                    "seat_workspace_id",
+                    "invited_at",
+                    "invite_expires_at",
+                    "joined_at"
+                ],
+                "title": "ClassroomParticipantResource"
+            },
+            "ClassroomParticipantState": {
+                "type": "string",
+                "description": "A roster row as staff see it (ADR-026): the stored status, with an invitation past `invite_expires_at` shown as `expired`. Derived on read, so it is exact without waiting for a sweep.\n| |\n|---|\n| `invited` <br/> Invited by email and the invitation still works. |\n| `expired` <br/> Invited by email and the invitation expired; the teacher can send it again. |\n| `active` <br/> Joined, with a class seat. |\n| `ended` <br/> The participant's account was deleted. |",
+                "enum": [
+                    "invited",
+                    "expired",
+                    "active",
+                    "ended"
+                ],
+                "title": "ClassroomParticipantState"
             },
             "ClassroomResource": {
                 "type": "object",
@@ -25522,9 +26830,13 @@
                         "type": "integer",
                         "description": "Active participants."
                     },
+                    "invitations_count": {
+                        "type": "integer",
+                        "description": "Invitations from a CSV roster that are not accepted and not expired. They hold a place each."
+                    },
                     "max_participants": {
                         "type": "integer",
-                        "description": "Active participants the class may have, from the host's limit profile or the installation default."
+                        "description": "Places the class has, from the host's limit profile or the installation default: active participants\nand live invitations together stay at or below it."
                     },
                     "role": {
                         "type": [
@@ -25567,6 +26879,7 @@
                     "archive_days",
                     "asks_student_number",
                     "participants_count",
+                    "invitations_count",
                     "max_participants",
                     "role",
                     "join_link_expires_at",
@@ -25574,6 +26887,217 @@
                     "updated_at"
                 ],
                 "title": "ClassroomResource"
+            },
+            "ClassroomRosterImportResource": {
+                "type": "object",
+                "properties": {
+                    "invited_count": {
+                        "type": "integer",
+                        "description": "Rows invited; each address gets one invitation email after the request commits."
+                    },
+                    "skipped_count": {
+                        "type": "integer",
+                        "description": "Rows already on the roster, left alone."
+                    },
+                    "invalid_count": {
+                        "type": "integer",
+                        "description": "Rows with a problem, left out. The preview names them."
+                    }
+                },
+                "required": [
+                    "invited_count",
+                    "skipped_count",
+                    "invalid_count"
+                ],
+                "title": "ClassroomRosterImportResource"
+            },
+            "ClassroomRosterPreviewResource": {
+                "type": "object",
+                "properties": {
+                    "delimiter": {
+                        "type": "string",
+                        "description": "The separator the file uses.",
+                        "enum": [
+                            ",",
+                            ";"
+                        ]
+                    },
+                    "rows_count": {
+                        "type": "integer",
+                        "description": "Data rows read, blank rows excluded."
+                    },
+                    "ready_count": {
+                        "type": "integer",
+                        "description": "Rows importing would invite."
+                    },
+                    "skipped_count": {
+                        "type": "integer",
+                        "description": "Rows already on the roster, left alone."
+                    },
+                    "invalid_count": {
+                        "type": "integer",
+                        "description": "Rows with a problem, left out."
+                    },
+                    "places_left": {
+                        "type": "integer",
+                        "description": "Places left in the class now: the limit minus active participants and live invitations."
+                    },
+                    "fits": {
+                        "type": "boolean",
+                        "description": "Whether every ready row fits; importing is refused with `CLASSROOM_FULL` otherwise."
+                    },
+                    "rows": {
+                        "type": "array",
+                        "description": "Every data row, in file order. `line` is the row number a spreadsheet shows (the header is 1).\n`issues` lists every problem of an invalid row, or the reason a row is skipped; empty when ready.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "line": {
+                                    "type": "integer"
+                                },
+                                "status": {
+                                    "type": "string",
+                                    "enum": [
+                                        "ready",
+                                        "skipped",
+                                        "invalid"
+                                    ]
+                                },
+                                "issues": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string",
+                                        "enum": [
+                                            "malformed",
+                                            "name_missing",
+                                            "name_too_long",
+                                            "email_missing",
+                                            "email_invalid",
+                                            "student_number_invalid",
+                                            "duplicate_email",
+                                            "duplicate_student_number",
+                                            "student_number_taken",
+                                            "already_invited",
+                                            "already_participant"
+                                        ]
+                                    }
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "email": {
+                                    "type": "string"
+                                },
+                                "student_number": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "line",
+                                "status",
+                                "issues",
+                                "name",
+                                "email",
+                                "student_number"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "delimiter",
+                    "rows_count",
+                    "ready_count",
+                    "skipped_count",
+                    "invalid_count",
+                    "places_left",
+                    "fits",
+                    "rows"
+                ],
+                "title": "ClassroomRosterPreviewResource"
+            },
+            "ClassroomRosterRequest": {
+                "type": "object",
+                "properties": {
+                    "file": {
+                        "type": "string",
+                        "format": "binary",
+                        "contentMediaType": "application/octet-stream",
+                        "description": "The CSV roster, `multipart/form-data`, at most 256 KB: UTF-8 (a BOM is fine), commas or semicolons, a\nheader row with `nama` (or `name`) and `email`, and optionally `nim` (or `npm`, `nomor`); other columns\nare ignored. At most 200 rows."
+                    }
+                },
+                "required": [
+                    "file"
+                ],
+                "title": "ClassroomRosterRequest"
+            },
+            "ClassroomStaffResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string",
+                        "description": "The staff row ID used by PATCH and DELETE on staff."
+                    },
+                    "role": {
+                        "type": "string",
+                        "description": "`teacher` manages the class; `mentor` reads it. Both are viewers in every class seat.",
+                        "enum": [
+                            "teacher",
+                            "mentor"
+                        ]
+                    },
+                    "added_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the person became staff of this class."
+                    },
+                    "user": {
+                        "type": "object",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "username": {
+                                "type": "string"
+                            },
+                            "avatar_url": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "username",
+                            "avatar_url"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "role",
+                    "added_at",
+                    "user"
+                ],
+                "title": "ClassroomStaffResource"
+            },
+            "ClassroomStaffRole": {
+                "type": "string",
+                "description": "A person's role in a class (ADR-026). Both are `viewer` in every class seat; the class role only decides what they may do on class endpoints.\n| |\n|---|\n| `teacher` <br/> Manages the class: settings, the class link, participants, staff, assignments. |\n| `mentor` <br/> Reads the class and its participants' projects; manages nothing. |",
+                "enum": [
+                    "teacher",
+                    "mentor"
+                ],
+                "title": "ClassroomStaffRole"
             },
             "CleanupAgentNodeRequest": {
                 "type": "object",
@@ -31722,6 +33246,25 @@
                 ],
                 "title": "StoreClassroomRequest"
             },
+            "StoreClassroomStaffRequest": {
+                "type": "object",
+                "properties": {
+                    "user_id": {
+                        "type": "integer",
+                        "description": "The account to add, from `user.id` of `GET app/workspaces/{host}/members`. A teacher must be an owner or\nmember of the class's team, a mentor any member (`422 CLASSROOM_STAFF_NOT_ELIGIBLE` otherwise).",
+                        "minimum": 1
+                    },
+                    "role": {
+                        "description": "`teacher` manages the class; `mentor` reads it.\n\n| |\n|---|\n| `teacher` <br/> Manages the class: settings, the class link, participants, staff, assignments. |\n| `mentor` <br/> Reads the class and its participants' projects; manages nothing. |",
+                        "$ref": "#/components/schemas/ClassroomStaffRole"
+                    }
+                },
+                "required": [
+                    "user_id",
+                    "role"
+                ],
+                "title": "StoreClassroomStaffRequest"
+            },
             "StoreDatabaseRequest": {
                 "type": "object",
                 "properties": {
@@ -32587,6 +34130,19 @@
                     }
                 },
                 "title": "UpdateClassroomRequest"
+            },
+            "UpdateClassroomStaffRequest": {
+                "type": "object",
+                "properties": {
+                    "role": {
+                        "description": "The new role. A new teacher must be an owner or member of the team; the last teacher stays one.\n\n| |\n|---|\n| `teacher` <br/> Manages the class: settings, the class link, participants, staff, assignments. |\n| `mentor` <br/> Reads the class and its participants' projects; manages nothing. |",
+                        "$ref": "#/components/schemas/ClassroomStaffRole"
+                    }
+                },
+                "required": [
+                    "role"
+                ],
+                "title": "UpdateClassroomStaffRequest"
             },
             "UpdateDatabaseRequest": {
                 "type": "object",
@@ -34115,6 +35671,40 @@
                     }
                 }
             },
+            "ClassroomLastTeacherException": {
+                "description": "The change would leave each class in `classroom_ids` (array of UUID strings) without a teacher. Add another teacher to it first, or delete the class if nobody takes part in it. Nothing changed.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview, in Indonesian."
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "description": "The change would leave each class in `classroom_ids` (array of UUID strings) without a teacher. Add another teacher to it first, or delete the class if nobody takes part in it. Nothing changed.",
+                                    "enum": [
+                                        "CLASSROOM_LAST_TEACHER"
+                                    ]
+                                },
+                                "classroom_ids": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "code",
+                                "classroom_ids"
+                            ]
+                        }
+                    }
+                }
+            },
             "CampusVerificationUnavailableException": {
                 "description": "The \"Kampus terverifikasi\" limit profile is not installed (`php artisan institutions:install-campus-profile`), so a verification would grant nothing. Nothing was sent.",
                 "content": {
@@ -34416,6 +36006,64 @@
                                     "description": "The class is no longer `active`, or its `ends_at` has passed: joining and making a class link are refused.",
                                     "enum": [
                                         "CLASSROOM_ARCHIVED"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "code"
+                            ]
+                        }
+                    }
+                }
+            },
+            "ClassroomFullException": {
+                "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview, in Indonesian."
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "description": "The class has `limit` places taken, all its host allows: active participants and invitations that have not expired. Counted under the class row lock, so two joins or imports cannot both take the last place. Nothing was created.",
+                                    "enum": [
+                                        "CLASSROOM_FULL"
+                                    ]
+                                },
+                                "limit": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "code",
+                                "limit"
+                            ]
+                        }
+                    }
+                }
+            },
+            "ClassroomAlreadyStaffException": {
+                "description": "The account is already a teacher or mentor of this class. Change its role with `PATCH` instead. Nothing changed.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview, in Indonesian."
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "description": "The account is already a teacher or mentor of this class. Change its role with `PATCH` instead. Nothing changed.",
+                                    "enum": [
+                                        "CLASSROOM_ALREADY_STAFF"
                                     ]
                                 }
                             },

@@ -10,6 +10,19 @@ import {
 	type ClassroomJoinLink,
 	type ClassroomPayload
 } from '$lib/api/resources/classrooms';
+import {
+	addClassroomStaff,
+	changeClassroomStaffRole,
+	importClassroomRoster,
+	previewClassroomRoster,
+	removeClassroomStaff,
+	resendClassroomInvitation,
+	revokeClassroomInvitation,
+	type ClassroomParticipant,
+	type ClassroomStaff,
+	type ClassroomStaffRole,
+	type RosterImport
+} from '$lib/api/resources/classroom-roster';
 import { listWorkspaces } from '$lib/api/resources/workspaces';
 
 type Client = ReturnType<typeof useQueryClient>;
@@ -104,5 +117,95 @@ export function createJoinClassroomMutation() {
 		},
 		// The join page explains every refusal itself.
 		meta: { handlesUnauthenticated: true }
+	}));
+}
+
+/** The roster and the class's counts (participants, invitations) move together. */
+function afterRosterChange(client: Client, classroomId: string) {
+	void client.invalidateQueries({ queryKey: queryKeys.classrooms.participantsAll(classroomId) });
+	void client.invalidateQueries({
+		queryKey: queryKeys.classrooms.detail(classroomId),
+		exact: true
+	});
+	void client.invalidateQueries({ queryKey: ['workspaces', 'classrooms'] });
+}
+
+type StaffTarget = { classroomId: string };
+
+export function createAddStaffMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: ({
+			classroomId,
+			userId,
+			role
+		}: StaffTarget & { userId: number; role: ClassroomStaffRole }) =>
+			addClassroomStaff(classroomId, userId, role),
+		onSuccess: (_staff: ClassroomStaff, { classroomId }) => {
+			void client.invalidateQueries({ queryKey: queryKeys.classrooms.staff(classroomId) });
+		}
+	}));
+}
+
+export function createChangeStaffRoleMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: ({
+			classroomId,
+			staffId,
+			role
+		}: StaffTarget & { staffId: string; role: ClassroomStaffRole }) =>
+			changeClassroomStaffRole(classroomId, staffId, role),
+		// Changing one's own role changes what the class page offers, so the class is read again.
+		onSuccess: (_staff: ClassroomStaff, { classroomId }) => {
+			void client.invalidateQueries({ queryKey: queryKeys.classrooms.detail(classroomId) });
+		}
+	}));
+}
+
+export function createRemoveStaffMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: ({ classroomId, staffId }: StaffTarget & { staffId: string }) =>
+			removeClassroomStaff(classroomId, staffId),
+		onSuccess: (_result, { classroomId }) => {
+			void client.invalidateQueries({ queryKey: queryKeys.classrooms.staff(classroomId) });
+		}
+	}));
+}
+
+/** Reads the file and changes nothing, so it leaves every cache alone. */
+export function createPreviewRosterMutation() {
+	return createMutation(() => ({
+		mutationFn: ({ classroomId, file }: StaffTarget & { file: File }) =>
+			previewClassroomRoster(classroomId, file)
+	}));
+}
+
+export function createImportRosterMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: ({ classroomId, file }: StaffTarget & { file: File }) =>
+			importClassroomRoster(classroomId, file),
+		onSuccess: (_result: RosterImport, { classroomId }) => afterRosterChange(client, classroomId)
+	}));
+}
+
+export function createResendInvitationMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: ({ classroomId, invitationId }: StaffTarget & { invitationId: string }) =>
+			resendClassroomInvitation(classroomId, invitationId),
+		onSuccess: (_row: ClassroomParticipant, { classroomId }) =>
+			afterRosterChange(client, classroomId)
+	}));
+}
+
+export function createRevokeInvitationMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: ({ classroomId, invitationId }: StaffTarget & { invitationId: string }) =>
+			revokeClassroomInvitation(classroomId, invitationId),
+		onSuccess: (_result, { classroomId }) => afterRosterChange(client, classroomId)
 	}));
 }
