@@ -9,10 +9,9 @@ import {
 } from '$lib/api/resources/databases';
 import type { PilotLimits } from '$lib/api/resources/pilot-limits';
 import type { BadgeTone } from '$lib/components/ui/Badge.svelte';
+import { BYTES_PER_MB, formatBytes, formatMegabytes } from '$lib/utils/bytes';
 
-/** The API's megabyte (DatabaseSize::BYTES_PER_MEGABYTE), so quotas read the same on both sides. */
-export const BYTES_PER_MB = 1024 * 1024;
-const MB_PER_GB = 1024;
+export { BYTES_PER_MB, formatMegabytes };
 
 /**
  * At this share of the storage quota the API warns the workspace's owners and members, and at the
@@ -237,18 +236,10 @@ export function separateFailure(database: Pick<Database, 'status' | 'last_failur
 
 /* ---------- Sizes and quota ---------- */
 
-const sizeFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
 const countFormat = new Intl.NumberFormat('id-ID');
 
-/** `12 MB`, `7,5 MB`, `1,2 GB`, in the API's binary megabytes. */
-export function formatMegabytes(megabytes: number): string {
-	return megabytes >= MB_PER_GB
-		? `${sizeFormat.format(megabytes / MB_PER_GB)} GB`
-		: `${sizeFormat.format(megabytes)} MB`;
-}
-
 export function formatDatabaseSize(bytes: number | null | undefined): string {
-	return bytes == null ? DATABASE_COPY.notMeasured : formatMegabytes(bytes / BYTES_PER_MB);
+	return bytes == null ? DATABASE_COPY.notMeasured : formatBytes(bytes);
 }
 
 export type StorageLevel = 'ok' | 'warning' | 'full';

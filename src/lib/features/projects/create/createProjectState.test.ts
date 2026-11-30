@@ -130,6 +130,43 @@ describe('createProjectWizardState: public URL', () => {
 		expect(wizard.selectedRepository?.id).toBe('123456');
 	});
 
+	it('picks the branch of a tree/<branch> address once the branch list confirms it', () => {
+		const wizard = createProjectWizardState();
+		wizard.repositorySource = 'git-url';
+		wizard.gitUrl = 'https://github.com/my-org/my-app/tree/feat/login/src/app';
+		wizard.confirmGitUrl(repo({ full_name: 'my-org/my-app', default_branch: 'main' }));
+
+		// Until the list is known, the default branch stands.
+		expect(wizard.selectedBranch).toBe('main');
+
+		wizard.applyBranchHint(['main', 'feat/login']);
+
+		expect(wizard.selectedBranch).toBe('feat/login');
+	});
+
+	it('keeps the default branch when no branch fits the address', () => {
+		const wizard = createProjectWizardState();
+		wizard.repositorySource = 'git-url';
+		wizard.gitUrl = 'https://github.com/my-org/my-app/tree/gone';
+		wizard.confirmGitUrl(repo({ full_name: 'my-org/my-app', default_branch: 'main' }));
+
+		wizard.applyBranchHint(['main', 'develop']);
+
+		expect(wizard.selectedBranch).toBe('main');
+	});
+
+	it('never replaces a branch someone already chose', () => {
+		const wizard = createProjectWizardState();
+		wizard.repositorySource = 'git-url';
+		wizard.gitUrl = 'https://github.com/my-org/my-app/tree/develop';
+		wizard.confirmGitUrl(repo({ full_name: 'my-org/my-app', default_branch: 'main' }));
+
+		wizard.selectedBranch = 'release';
+		wizard.applyBranchHint(['main', 'develop', 'release']);
+
+		expect(wizard.selectedBranch).toBe('release');
+	});
+
 	it('keeps the validated repository when the same URL is typed without .git', () => {
 		const wizard = createProjectWizardState();
 		wizard.repositorySource = 'git-url';

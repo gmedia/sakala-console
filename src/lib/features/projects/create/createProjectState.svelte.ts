@@ -2,7 +2,7 @@ import type { CreateProjectResource } from '$lib/api/resources/projects';
 import type { StarterExample } from '$lib/config/starter-examples';
 import type { EnvImportPlan } from '../env-import/plan-env-import';
 import type { Repository } from '../type';
-import { normalizeGithubRepositoryUrl } from '../validation/repositoryUrl';
+import { matchBranchHint, normalizeGithubRepositoryUrl } from '../validation/repositoryUrl';
 import { parseGitUrl } from './parseGitUrl';
 import { resolveStarterEnvValue } from './starter-example-env';
 
@@ -35,6 +35,10 @@ export function createProjectWizardState() {
 	let projectName = $state('');
 	let projectNameTouched = false;
 	let selectedBranch = $state('');
+	/** The branch a pasted `.../tree/<branch>` address names, until the branch list can confirm it. */
+	let branchHint: string | null = null;
+	/** Someone picked a branch, so no address or default replaces it any more. */
+	let branchChosen = false;
 	let configuredPort = $state('');
 	let buildCommand = $state('');
 	let startCommand = $state('');
@@ -66,6 +70,7 @@ export function createProjectWizardState() {
 		lastAppliedRepoKey = key;
 
 		selectedBranch = repo.default_branch;
+		branchChosen = false;
 		// An example suggests its own name: every example shares one repository.
 		if (!projectNameTouched && !starterExample) {
 			projectName = repo.full_name.split('/')[1] ?? '';
@@ -138,7 +143,19 @@ export function createProjectWizardState() {
 		},
 		confirmGitUrl(repo: Repository) {
 			validatedGitRepository = repo;
+			const parsed = normalizeGithubRepositoryUrl(gitUrl);
+			branchHint = parsed.ok ? parsed.branch : null;
 			applyRepositoryDefaults(repo);
+		},
+		/**
+		 * Once the branch list is known, a `.../tree/<branch>` address picks its branch instead of the
+		 * default, unless someone already chose one. A hint no branch fits leaves the default.
+		 */
+		applyBranchHint(branches: readonly string[]) {
+			if (branchHint === null) return;
+			const match = branchChosen ? null : matchBranchHint(branchHint, branches);
+			branchHint = null;
+			if (match) selectedBranch = match;
 		},
 		get selectedRepository() {
 			return selectedRepository;
@@ -156,6 +173,7 @@ export function createProjectWizardState() {
 		},
 		set selectedBranch(branch: string) {
 			selectedBranch = branch;
+			branchChosen = true;
 		},
 		get configuredPort() {
 			return configuredPort;

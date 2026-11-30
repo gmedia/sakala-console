@@ -3,6 +3,7 @@ import { formatClockTime, formatDateTime, formatDuration } from '$lib/utils/date
 import type { Deployment, DeploymentEvent } from '$lib/api/resources/deployment';
 import { sortUniqueEvents } from './deployment-normalization';
 import type { DeploymentStep } from './type';
+import { formatMegabytes } from '$lib/utils/bytes';
 
 const triggerLabels: Record<string, string> = {
 	manual: 'Manual',
@@ -146,7 +147,7 @@ export function formatResourceLimit(
 	if (!limits) return null;
 
 	const parts: string[] = [];
-	if (limits.memory_mb) parts.push(`${limits.memory_mb} MB memori`);
+	if (limits.memory_mb) parts.push(`${formatMegabytes(limits.memory_mb)} memori`);
 	if (limits.cpu_millis) {
 		const cores = (limits.cpu_millis / 1000).toLocaleString('id-ID');
 		parts.push(`${cores} CPU`);
