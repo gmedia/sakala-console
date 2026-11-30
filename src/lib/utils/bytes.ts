@@ -15,6 +15,7 @@ const BYTES_PER_UNIT = 1024;
 export const BYTES_PER_MB = BYTES_PER_UNIT * BYTES_PER_UNIT;
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB'] as const;
+const MEGABYTE_UNIT = 2;
 
 /** One decimal, rounded as `Math.round(value * 10) / 10`, which is what the API's `round()` does. */
 const DECIMAL_FACTOR = 10;
@@ -37,7 +38,12 @@ export function formatBytes(bytes: number): string {
 	return `${sizeFormat.format(rounded(value))} ${UNITS[unit]}`;
 }
 
-/** A size the API gives in MB (a quota, a memory limit): `256 MB`, `5 GB`. */
+/**
+ * A size the API gives in MB (a quota, a memory limit): `256 MB`, `5 GB`. Nothing reads `0 MB`, the
+ * unit it was set in, not `0 B`.
+ */
 export function formatMegabytes(megabytes: number): string {
-	return formatBytes(megabytes * BYTES_PER_MB);
+	return megabytes === 0
+		? `${sizeFormat.format(0)} ${UNITS[MEGABYTE_UNIT]}`
+		: formatBytes(megabytes * BYTES_PER_MB);
 }

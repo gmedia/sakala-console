@@ -35,7 +35,7 @@ test.describe('monitoring', () => {
 		await expect(page.getByRole('radio', { name: '24 jam' })).toBeChecked();
 		await expect(page.locator('figure canvas')).toHaveCount(4);
 		await expect(page.getByRole('figure', { name: 'Memori' })).toContainText(
-			'Batas 1 GiB untuk 2 replika (512 MiB per replika).'
+			'Batas 1 GB untuk 2 replika (512 MB per replika).'
 		);
 		await page.screenshot({ path: testInfo.outputPath('monitoring-24h.png'), fullPage: true });
 		// The rendered page, for the HTML audit (`audit_html.py`) a reviewer may run on it.
