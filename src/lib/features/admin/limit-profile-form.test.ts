@@ -6,9 +6,14 @@ import {
 	invalidProfileLabels,
 	PROFILE_GROUPS,
 	PROFILE_NUMBER_FIELDS,
+	profileFieldProblem,
+	profileFollowsDefault,
 	profilePayload,
+	profileValuesFrom,
 	regionOptions
 } from './limit-profile-form';
+import { parseLimitProfile } from '$lib/api/resources/admin/accounts';
+import { getCampusFixture } from '$lib/testing/campus-fixtures';
 
 describe('limit profile form', () => {
 	it('puts every field in one of the three groups, the optional ones last', () => {
@@ -170,5 +175,42 @@ describe('limit profile form', () => {
 		expect(regionOptions(['jkt', 'sby'], 'sby')).toEqual(['jkt', 'sby']);
 		expect(regionOptions(['jkt'], 'id-jog-1')).toEqual(['jkt', 'id-jog-1']);
 		expect(regionOptions([], ANY_REGION)).toEqual([]);
+	});
+
+	describe('the campus profile, whose base fields follow the default', () => {
+		const campus = parseLimitProfile(getCampusFixture('admin-limit-profile-campus').body);
+		const followsDefault = profileFollowsDefault(campus);
+		const values = profileValuesFrom(campus);
+
+		it('finds the five null base fields, and none on an ordinary profile', () => {
+			expect([...followsDefault]).toEqual([
+				'max_projects',
+				'max_active_containers',
+				'max_active_deployments',
+				'max_memory_mb',
+				'max_cpu_millis'
+			]);
+			const ordinary = { ...campus, max_projects: 3, max_active_containers: 3 };
+			expect([...profileFollowsDefault(ordinary)]).not.toContain('max_projects');
+		});
+
+		it('lets them stay empty, but still checks a number typed into one', () => {
+			expect(invalidProfileLabels(campus.name, values, followsDefault)).toEqual([]);
+			expect(invalidProfileLabels(campus.name, values)).toContain('Container berjalan');
+			const projects = PROFILE_NUMBER_FIELDS.find((field) => field.key === 'max_projects')!;
+			expect(profileFieldProblem(projects, { ...values, max_projects: '0' }, followsDefault)).toBe(
+				'Bilangan bulat 1 sampai 1.000.'
+			);
+		});
+
+		it('leaves the empty ones out of the update, because PATCH refuses null for them', () => {
+			// The API's answer to sending null: tests/fixtures/campus/admin-limit-profile-update-campus-null-base.json.
+			const payload = profilePayload(campus.name, values, ANY_REGION, followsDefault);
+			for (const key of followsDefault) expect(payload).not.toHaveProperty(key);
+			expect(payload).toMatchObject({ max_databases: 1, max_database_storage_mb: 256 });
+			expect(
+				profilePayload(campus.name, { ...values, max_projects: '4' }, ANY_REGION, followsDefault)
+			).toMatchObject({ max_projects: 4 });
+		});
 	});
 });

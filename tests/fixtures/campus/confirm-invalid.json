@@ -1,0 +1,7 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kode salah atau sudah tidak berlaku. Periksa lagi, atau minta kode baru.",
+		"code": "CAMPUS_VERIFICATION_CODE_INVALID"
+	}
+}

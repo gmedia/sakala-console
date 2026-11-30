@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kolom email harus berupa alamat email, misalnya nama@contoh.com.",
+		"errors": {
+			"email": ["Kolom email harus berupa alamat email, misalnya nama@contoh.com."]
+		}
+	}
+}

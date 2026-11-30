@@ -33,6 +33,7 @@
 	} from '../../format';
 	import { useListUrl } from '../../list-url.svelte';
 	import { ASSIGN_PROFILE_PARAM } from '../../return-to';
+	import { claimDateText, claimDetail, claimStatusView } from '../../campus';
 
 	let { id }: { id: string } = $props();
 
@@ -185,6 +186,27 @@
 			]}
 		/>
 
+		{#if detail.campus_verification}
+			{@const claim = detail.campus_verification}
+			{@const claimNote = claimDetail(claim)}
+			<section aria-labelledby="campus-heading" class="flex flex-col gap-3">
+				<h2 id="campus-heading" class="text-base">Verifikasi kampus</h2>
+				<DescriptionList
+					columns={2}
+					items={[
+						{ label: 'Status', content: campusStatus },
+						{ label: 'Email kampus', value: claim.email ?? '-' },
+						{ label: 'Institusi', value: claim.institution_domain, mono: true },
+						{ label: 'Tanggal', value: claimDateText(claim) },
+						...(claimNote ? [{ label: 'Catatan', value: claimNote }] : [])
+					]}
+				/>
+			</section>
+			{#snippet campusStatus()}
+				{@const view = claimStatusView(claim.status)}
+				<Badge tone={view.tone}>{view.label}</Badge>
+			{/snippet}
+		{/if}
 		<section aria-labelledby="workspaces-heading" class="flex flex-col gap-3">
 			<h2 id="workspaces-heading" class="text-base">Workspace</h2>
 			<AdminTable

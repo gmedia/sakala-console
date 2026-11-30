@@ -167,6 +167,42 @@ export const CUSTOM_DOMAIN_ERROR_CODES = {
 	taken: 'DOMAIN_TAKEN'
 } as const;
 
+/**
+ * Refusals of campus email verification (InstitutionVerificationRuleException in sakala-api,
+ * ADR-025). `rateLimited` carries `retry_after_seconds` in the body, read through
+ * `parseCampusRefusal()` in `api/resources/campus-refusals.ts`.
+ */
+export const CAMPUS_ERROR_CODES = {
+	/** 422: not an address under an allowed suffix (`ac.id` on Sakala). Nothing was sent. */
+	notEligible: 'CAMPUS_EMAIL_NOT_ELIGIBLE',
+	/** 422: an admin or the server blocks the address's domain. */
+	domainBlocked: 'CAMPUS_EMAIL_DOMAIN_BLOCKED',
+	/** 422: an admin revoked this account's claim on this address and has not allowed it again. */
+	revoked: 'CAMPUS_EMAIL_REVOKED',
+	/** 422: active claims across the installation reached the server's maximum. */
+	full: 'CAMPUS_VERIFICATION_FULL',
+	/** 429 with `retry_after_seconds`: too many code requests. */
+	rateLimited: 'CAMPUS_VERIFICATION_RATE_LIMITED',
+	/** 503: the campus profile is not installed on the server. */
+	unavailable: 'CAMPUS_VERIFICATION_UNAVAILABLE',
+	/** 422: wrong, expired, or spent code, or no code waiting; one answer for all. */
+	codeInvalid: 'CAMPUS_VERIFICATION_CODE_INVALID',
+	/** 409: another account confirmed the same address first. */
+	taken: 'CAMPUS_EMAIL_TAKEN',
+	/** 403: the account email itself is not verified yet. */
+	accountUnverified: 'CAMPUS_VERIFICATION_ACCOUNT_UNVERIFIED'
+} as const;
+
+/** Refusals of the admin campus endpoints and of deleting the campus profile (ADR-025). */
+export const ADMIN_CAMPUS_ERROR_CODES = {
+	/** 409 on revoke: the claim already ended. Carries `status`. */
+	notActive: 'INSTITUTION_VERIFICATION_NOT_ACTIVE',
+	/** 409 on allow-reclaim: the claim does not hold its address back. */
+	notBlocking: 'INSTITUTION_VERIFICATION_NOT_BLOCKING',
+	/** 409 on deleting a limit profile the API attaches on its own. Carries `automatic_grant`. */
+	profileAutomatic: 'LIMIT_PROFILE_AUTOMATIC'
+} as const;
+
 export type ValidationErrors = Record<string, string[]>;
 
 export type ApiErrorMeta = {

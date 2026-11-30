@@ -9,9 +9,28 @@
 	import DeleteAccountSection from '$lib/features/settings/components/DeleteAccountSection.svelte';
 	import NotificationSettingsTab from '$lib/features/settings/components/NotificationSettingsTab.svelte';
 	import { ACCOUNT_HELP_LINKS, ACCOUNT_PANEL_COPY } from '$lib/features/settings/panel';
-	import { SETTINGS_TABS, settingsHref, settingsTabFrom } from '$lib/features/settings/tabs';
+	import { settingsHref, settingsTabFrom, visibleSettingsTabs } from '$lib/features/settings/tabs';
+	import CampusSettingsTab from '$lib/features/campus/components/CampusSettingsTab.svelte';
+	import CampusReleaseSection from '$lib/features/campus/components/CampusReleaseSection.svelte';
+	import { campusVerificationEnabled } from '$lib/features/campus/presentation';
+	import { createCampusVerificationQuery } from '$lib/features/campus/queries';
+	import { CAMPUS_STATUS } from '$lib/api/resources/institution-verification';
+	import { createPilotLimitsQuery } from '$lib/features/projects/queries';
 
-	const activeTab = $derived(settingsTabFrom(page.url.searchParams.get('tab')));
+	// Kampus (ADR-025) exists only where the server turned campus verification on.
+	const limits = createPilotLimitsQuery();
+	const features = $derived({ campus: campusVerificationEnabled(limits.data) });
+	const tabs = $derived(visibleSettingsTabs(features));
+	const requestedTab = $derived(page.url.searchParams.get('tab'));
+	const activeTab = $derived(settingsTabFrom(requestedTab, features));
+	// A link to Kampus waits for the server's answer instead of flashing Profil first.
+	const waitingForTab = $derived(requestedTab === 'campus' && limits.isPending);
+
+	const campus = createCampusVerificationQuery(() => activeTab === 'campus');
+	// Releasing is offered only for a verified claim; in grace it would change nothing.
+	const campusReleasable = $derived(
+		activeTab === 'campus' && campus.data?.status === CAMPUS_STATUS.verified
+	);
 </script>
 
 <svelte:head>
@@ -26,20 +45,24 @@
 	<DeleteAccountSection />
 {/snippet}
 
+{#snippet campusDanger()}
+	<CampusReleaseSection />
+{/snippet}
+
 <div class="flex flex-col gap-4">
 	<!-- Links, so a tab can be bookmarked or opened from elsewhere (`/profile` opens Profil). Each
 	     switch is its own history entry, so Back returns to the tab before instead of leaving. -->
 	<nav aria-label={ACCOUNT_PANEL_COPY.nav} data-testid="account-settings-sections">
 		<ul class="flex flex-wrap gap-1">
-			{#each SETTINGS_TABS as tab (tab.id)}
+			{#each tabs as tab (tab.id)}
 				<li>
 					<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, plus a query -->
 					<a
 						href={settingsHref(tab.id)}
-						aria-current={activeTab === tab.id ? 'page' : undefined}
+						aria-current={!waitingForTab && activeTab === tab.id ? 'page' : undefined}
 						data-sveltekit-noscroll
 						data-sveltekit-keepfocus
-						class={sectionNavLinkClass(activeTab === tab.id)}
+						class={sectionNavLinkClass(!waitingForTab && activeTab === tab.id)}
 					>
 						{tab.label}
 					</a>
@@ -54,12 +77,16 @@
 	<FormPageLayout
 		panelLabel={ACCOUNT_PANEL_COPY.label}
 		{panel}
-		after={activeTab === 'account' ? danger : undefined}
+		after={activeTab === 'account' ? danger : campusReleasable ? campusDanger : undefined}
 	>
-		{#if activeTab === 'profile'}
+		{#if waitingForTab}
+			<div class="skeleton h-40 w-full rounded-card" role="status" aria-label="Memuat"></div>
+		{:else if activeTab === 'profile'}
 			<ProfilePanel />
 		{:else if activeTab === 'account'}
 			<AccountSettingsTab />
+		{:else if activeTab === 'campus'}
+			<CampusSettingsTab />
 		{:else}
 			<NotificationSettingsTab />
 		{/if}

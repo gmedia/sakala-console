@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Klaim ini tidak sedang menahan alamatnya, jadi tidak ada yang perlu dibuka.",
+		"code": "INSTITUTION_VERIFICATION_NOT_BLOCKING"
+	}
+}

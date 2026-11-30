@@ -1,0 +1,7 @@
+{
+	"status": 403,
+	"body": {
+		"message": "Verifikasi email akunmu dulu, lalu minta kode verifikasi kampus.",
+		"code": "CAMPUS_VERIFICATION_ACCOUNT_UNVERIFIED"
+	}
+}

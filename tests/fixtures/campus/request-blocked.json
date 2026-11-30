@@ -1,0 +1,7 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Email dari domain ini belum bisa dipakai untuk verifikasi kampus. Kalau menurutmu ini keliru, hubungi admin Sakala.",
+		"code": "CAMPUS_EMAIL_DOMAIN_BLOCKED"
+	}
+}

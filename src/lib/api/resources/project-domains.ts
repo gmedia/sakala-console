@@ -100,20 +100,11 @@ export const projectDomainSchema = z.object({
 	waiting_for_node: z.boolean(),
 	created_at: z.string().nullable()
 }) satisfies z.ZodType<
-	Omit<
-		GeneratedDomain,
-		'kind' | 'status' | 'dns_records' | 'last_check' | 'waiting_for_node' | 'created_at'
-	> & {
+	Omit<GeneratedDomain, 'kind' | 'status' | 'dns_records' | 'last_check' | 'created_at'> & {
 		kind: string;
 		status: string;
 		dns_records: DnsRecord[];
 		last_check: { checked_at: string | null; reasons: DomainCheckReason[] };
-		/**
-		 * The generated document types this as `string`: Scramble reads the resource's property
-		 * through `withWaitingForNode()`. The API sends a boolean (see the captured fixtures). To fix
-		 * in sakala-api with an `@var bool` on the field.
-		 */
-		waiting_for_node: boolean;
 		created_at: string | null;
 	},
 	unknown

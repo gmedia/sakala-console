@@ -1,0 +1,7 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Verifikasi email kampus ini dicabut admin Sakala, jadi alamat ini belum bisa dipakai lagi di akunmu. Hubungi admin Sakala kalau menurutmu ini keliru.",
+		"code": "CAMPUS_EMAIL_REVOKED"
+	}
+}

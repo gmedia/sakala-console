@@ -92,7 +92,9 @@ export const queryKeys = {
 			['admin', 'agent-command', agentId, commandId] as const,
 		feedback: (params: QueryParams) => ['admin', 'feedback', params] as const,
 		audit: (params: QueryParams) => ['admin', 'audit', params] as const,
-		customDomains: (params: QueryParams) => ['admin', 'custom-domains', params] as const
+		customDomains: (params: QueryParams) => ['admin', 'custom-domains', params] as const,
+		campusClaims: (params: QueryParams) => ['admin', 'campus-claims', params] as const,
+		institutionDomains: (params: QueryParams) => ['admin', 'institution-domains', params] as const
 	},
 	/**
 	 * A project's worker processes and schedules (ADR-022). Everything about one project starts with
@@ -113,6 +115,8 @@ export const queryKeys = {
 	customDomains: {
 		list: (projectId: string) => ['custom-domains', projectId] as const
 	},
+	/** The signed-in account's campus email verification (ADR-025). */
+	campusVerification: ['campus-verification'] as const,
 	domainPreview: (name: string) => ['domain-preview', name] as const,
 	regions: ['regions'] as const,
 	pilotLimits: ['pilot-limits'] as const

@@ -6,8 +6,9 @@
 	import { toast } from 'svelte-sonner';
 	import Plus from 'phosphor-svelte/lib/Plus';
 	import Button from '$lib/components/ui/Button.svelte';
-	import { ApiError } from '$lib/api/errors';
-	import type { LimitProfile } from '$lib/api/resources/admin/accounts';
+	import { ADMIN_CAMPUS_ERROR_CODES, ApiError } from '$lib/api/errors';
+	import { AUTOMATIC_GRANT, type LimitProfile } from '$lib/api/resources/admin/accounts';
+	import Badge from '$lib/components/ui/Badge.svelte';
 	import ListPageLayout from '$lib/components/layout/templates/ListPageLayout.svelte';
 	import AdminPageHeader from '../AdminPageHeader.svelte';
 	import AdminError from '../AdminError.svelte';
@@ -21,6 +22,7 @@
 	import { readListState, toApiParams } from '../../url-state';
 	import {
 		formatNumber,
+		formatProfileBase,
 		formatProfileBuildsPerHour,
 		formatProfileIdleSleep,
 		formatProfileMaxReplicas
@@ -68,6 +70,18 @@
 
 	const inUse = $derived(
 		deleteError instanceof ApiError && deleteError.code === 'LIMIT_PROFILE_IN_USE'
+	);
+	/** The campus profile (ADR-025): the API attaches it on its own and refuses to delete it. */
+	const isAutomatic = (profile: LimitProfile) =>
+		profile.automatic_grant === AUTOMATIC_GRANT.campusEmail;
+	const AUTOMATIC_DELETE_TEXT =
+		'Profil ini dipasang otomatis untuk email kampus terverifikasi, jadi tidak bisa dihapus. Ubah angkanya saja kalau perlu.';
+	// An API that does not report `automatic_grant` still shows the button; its 409 says why.
+	const deleteErrorText = $derived(
+		deleteError instanceof ApiError &&
+			deleteError.code === ADMIN_CAMPUS_ERROR_CODES.profileAutomatic
+			? AUTOMATIC_DELETE_TEXT
+			: null
 	);
 </script>
 
@@ -120,20 +134,26 @@
 				{#snippet rows()}
 					{#each query.data?.data ?? [] as profile (profile.id)}
 						<tr>
-							<th scope="row" class="px-4 py-3 text-left font-medium">{profile.name}</th>
-							<td class="px-4 py-3 text-right tabular-nums">{formatNumber(profile.max_projects)}</td
+							<th scope="row" class="px-4 py-3 text-left font-medium">
+								{profile.name}
+								{#if isAutomatic(profile)}
+									<Badge tone="info" class="ml-1">Otomatis</Badge>
+								{/if}
+							</th>
+							<td class="px-4 py-3 text-right tabular-nums"
+								>{formatProfileBase(profile.max_projects)}</td
 							>
 							<td class="px-4 py-3 text-right tabular-nums"
-								>{formatNumber(profile.max_active_containers)}</td
+								>{formatProfileBase(profile.max_active_containers)}</td
 							>
 							<td class="px-4 py-3 text-right tabular-nums"
-								>{formatNumber(profile.max_active_deployments)}</td
+								>{formatProfileBase(profile.max_active_deployments)}</td
 							>
 							<td class="px-4 py-3 text-right whitespace-nowrap tabular-nums"
-								>{formatNumber(profile.max_memory_mb)} MB</td
+								>{formatProfileBase(profile.max_memory_mb, 'MB')}</td
 							>
 							<td class="px-4 py-3 text-right whitespace-nowrap tabular-nums"
-								>{formatNumber(profile.max_cpu_millis)} m</td
+								>{formatProfileBase(profile.max_cpu_millis, 'm')}</td
 							>
 							<td class="px-4 py-3 text-right whitespace-nowrap tabular-nums"
 								>{formatProfileBuildsPerHour(profile.max_builds_per_hour)}</td
@@ -160,18 +180,20 @@
 										href={resolve(`/admin/limit-profiles/${profile.id}`)}
 										aria-label={`Ubah ${profile.name}`}>Ubah</Button
 									>
-									<Button
-										size="sm"
-										variant="secondary"
-										class="text-error hover:border-error hover:text-error"
-										aria-label={`Hapus ${profile.name}`}
-										onclick={() => {
-											deleteError = null;
-											deleting = profile;
-										}}
-									>
-										Hapus
-									</Button>
+									{#if !isAutomatic(profile)}
+										<Button
+											size="sm"
+											variant="secondary"
+											class="text-error hover:border-error hover:text-error"
+											aria-label={`Hapus ${profile.name}`}
+											onclick={() => {
+												deleteError = null;
+												deleting = profile;
+											}}
+										>
+											Hapus
+										</Button>
+									{/if}
 								</div>
 							</td>
 						</tr>
@@ -197,6 +219,7 @@
 	confirmLabel="Hapus profil"
 	variant="destructive"
 	error={deleteError}
+	errorText={deleteErrorText}
 	onCancel={() => (deleting = null)}
 	onConfirm={remove}
 >

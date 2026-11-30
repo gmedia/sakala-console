@@ -18,6 +18,8 @@
 	import SakalaLogo from '$lib/components/brand/SakalaLogo.svelte';
 	import { useCurrentUser } from '$lib/features/auth/queries';
 	import { customDomainsEnabled } from '$lib/features/domains/presentation';
+	import { CampusIcon } from '$lib/components/icons';
+	import { adminCampusEnabled } from '../campus';
 	import { createPilotLimitsQuery } from '$lib/features/projects/queries';
 	import { cn } from '$lib/utils/cn';
 
@@ -33,6 +35,14 @@
 		match: ['/admin/custom-domains'],
 		label: 'Custom domain',
 		icon: Globe
+	};
+
+	// Campus verification (ADR-025): one entry for its claims and its institution domains.
+	const campusItem = {
+		href: resolve('/admin/institution-verifications'),
+		match: ['/admin/institution-verifications', '/admin/institution-domains'],
+		label: 'Verifikasi kampus',
+		icon: CampusIcon
 	};
 
 	// Paths stay literal so `resolve` checks each one against the route tree.
@@ -77,18 +87,22 @@
 		},
 		{ href: resolve('/admin/audit'), match: ['/admin/audit'], label: 'Audit', icon: ClipboardText }
 	];
-	// Right after Proyek, the domains' owners.
-	const afterProjects =
-		baseNavigation.findIndex((item) => item.match.includes('/admin/projects')) + 1;
-	const navigation = $derived(
-		customDomainsEnabled(limitsQuery.data)
+	// Custom domains go right after Proyek, the domains' owners.
+	// Right after Profil batas, which it grants.
+	const afterProfiles =
+		baseNavigation.findIndex((item) => item.match.includes('/admin/limit-profiles')) + 1;
+	const navigation = $derived.by(() => {
+		const withCampus = adminCampusEnabled(limitsQuery.data)
 			? [
-					...baseNavigation.slice(0, afterProjects),
-					customDomainsItem,
-					...baseNavigation.slice(afterProjects)
+					...baseNavigation.slice(0, afterProfiles),
+					campusItem,
+					...baseNavigation.slice(afterProfiles)
 				]
-			: baseNavigation
-	);
+			: baseNavigation;
+		if (!customDomainsEnabled(limitsQuery.data)) return withCampus;
+		const index = withCampus.findIndex((item) => item.match.includes('/admin/projects')) + 1;
+		return [...withCampus.slice(0, index), customDomainsItem, ...withCampus.slice(index)];
+	});
 
 	function isActive(item: (typeof baseNavigation)[number]): boolean {
 		const path = page.url.pathname;

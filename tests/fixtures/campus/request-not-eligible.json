@@ -1,0 +1,7 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Pakai email kampus dengan akhiran .ac.id, misalnya nama@mhs.kampusmu.ac.id.",
+		"code": "CAMPUS_EMAIL_NOT_ELIGIBLE"
+	}
+}

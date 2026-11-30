@@ -22,6 +22,13 @@ import {
 	disableAdminCustomDomain,
 	enableAdminCustomDomain
 } from '$lib/api/resources/admin/custom-domains';
+import {
+	allowAdminCampusReclaim,
+	revokeAdminCampusClaim,
+	saveInstitutionDomain,
+	updateInstitutionDomain,
+	type InstitutionDomainChange
+} from '$lib/api/resources/admin/institutions';
 
 /**
  * Every admin change refreshes every admin read. One change touches several views at once (a
@@ -129,5 +136,27 @@ export function createCustomDomainControlMutation() {
 			input.action === 'disable'
 				? disableAdminCustomDomain(input.id, input.reason)
 				: enableAdminCustomDomain(input.id)
+	);
+}
+
+/** Revoke a campus claim, or let its account claim the address again (ADR-025). */
+export function createCampusClaimControlMutation() {
+	return createAdminMutation(
+		(input: WithReason & { id: string; action: 'revoke' | 'allow-reclaim' }) =>
+			input.action === 'revoke'
+				? revokeAdminCampusClaim(input.id, input.reason)
+				: allowAdminCampusReclaim(input.id, input.reason)
+	);
+}
+
+/** Create or update an institution domain: `id` null posts by domain, an id patches that row. */
+export function createSaveInstitutionDomainMutation() {
+	return createAdminMutation(
+		(input: InstitutionDomainChange & { id: string | null; domain?: string }) => {
+			const { id, domain, ...change } = input;
+			return id === null
+				? saveInstitutionDomain({ ...change, domain: domain ?? '' })
+				: updateInstitutionDomain(id, change);
+		}
 	);
 }

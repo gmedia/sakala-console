@@ -48,6 +48,14 @@ type BucketsContract = Omit<GeneratedPilotLimits['buckets'], 'default_quota_mb'>
 	default_quota_mb: number;
 };
 
+type GeneratedLimitProfile = NonNullable<GeneratedPilotLimits['limit_profile']>;
+/**
+ * `source` came with campus verification (ADR-025) and is absent from an older API; it stays a
+ * plain string so a new kind of source shows as "not the campus one" instead of failing the page.
+ */
+type LimitProfileContract =
+	(Omit<GeneratedLimitProfile, 'source'> & { source?: string | null }) | null;
+
 /**
  * The part of the resource the Console reads. The workspace, container, replica, idle sleep, and
  * database availability fields stay optional because an older API does not send them.
@@ -59,7 +67,7 @@ type PilotLimitsContract = Pick<
 	quotas: Omit<GeneratedQuotas, OptionalQuotaKey> &
 		Partial<Pick<GeneratedQuotas, OptionalQuotaKey>>;
 	workspace_id?: GeneratedPilotLimits['workspace_id'];
-	limit_profile?: GeneratedPilotLimits['limit_profile'];
+	limit_profile?: LimitProfileContract;
 	project_idle_sleep_minutes?: GeneratedPilotLimits['project_idle_sleep_minutes'];
 	databases?: GeneratedPilotLimits['databases'];
 	buckets?: BucketsContract;
@@ -68,12 +76,20 @@ type PilotLimitsContract = Pick<
 	schedules?: GeneratedPilotLimits['schedules'];
 	valkeys?: GeneratedPilotLimits['valkeys'];
 	custom_domains?: GeneratedPilotLimits['custom_domains'];
+	campus_verification?: GeneratedPilotLimits['campus_verification'];
 };
 
 const pilotLimitsResponseSchema = z.object({
 	data: z.object({
 		workspace_id: z.string().optional(),
-		limit_profile: z.object({ id: z.string(), name: z.string() }).nullable().optional(),
+		/**
+		 * `source`: who attached the profile, `admin` or `institution` (the "Kampus terverifikasi"
+		 * profile of a verified campus email). Absent from an API before ADR-025.
+		 */
+		limit_profile: z
+			.object({ id: z.string(), name: z.string(), source: z.string().nullable().optional() })
+			.nullable()
+			.optional(),
 		quotas: z.object({
 			max_projects_per_user: z.number(),
 			max_active_deployments_per_user: z.number(),
@@ -190,7 +206,13 @@ const pilotLimitsResponseSchema = z.object({
 		 * is off. `target` is the name a domain points at with a CNAME, never an IP address. Absent
 		 * from an API before them; either way the Console shows no custom domain.
 		 */
-		custom_domains: z.object({ enabled: z.boolean(), target: z.string() }).optional()
+		custom_domains: z.object({ enabled: z.boolean(), target: z.string() }).optional(),
+		/**
+		 * Campus email verification (ADR-025). `enabled` follows the server's
+		 * `SAKALA_CAMPUS_VERIFICATION_ENABLED`, off by default, and the verification endpoints answer
+		 * 404 while it is off. Absent from an API before it; either way the Console shows no Kampus tab.
+		 */
+		campus_verification: z.object({ enabled: z.boolean() }).optional()
 	})
 }) satisfies z.ZodType<{ data: PilotLimitsContract }>;
 

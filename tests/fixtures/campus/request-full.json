@@ -1,0 +1,7 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kuota verifikasi kampus sedang penuh. Coba lagi nanti.",
+		"code": "CAMPUS_VERIFICATION_FULL"
+	}
+}

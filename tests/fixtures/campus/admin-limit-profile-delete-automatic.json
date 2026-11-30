@@ -1,0 +1,8 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Profil ini dipasang otomatis oleh Sakala (misalnya untuk verifikasi kampus), jadi tidak bisa dihapus. Ubah angkanya saja kalau perlu.",
+		"code": "LIMIT_PROFILE_AUTOMATIC",
+		"automatic_grant": "campus_email"
+	}
+}
