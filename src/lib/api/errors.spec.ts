@@ -65,6 +65,7 @@ describe('apiErrorFromResponse', () => {
 	it.each([
 		[403, 'This action is unauthorized.'],
 		[409, 'SQLSTATE[23000]: Integrity constraint violation'],
+		// What an API before sakala-api ed468ed sent for a missing ID; still never shown.
 		[404, 'No query results for model [App\\Models\\Project] 12'],
 		[403, 'x'.repeat(501)],
 		[403, '   '],
@@ -74,6 +75,14 @@ describe('apiErrorFromResponse', () => {
 
 		expect(error.message).not.toBe(apiMessage);
 		expect(error.message).not.toContain('App\\Models');
+		expect(error.message.length).toBeGreaterThan(0);
+	});
+
+	it('reads the generic 404 of sakala-api as its own text', () => {
+		// Since ed468ed every missing ID answers this, with no code and no model name.
+		const error = apiErrorFromResponse(404, { apiMessage: 'Data tidak ditemukan.' });
+
+		expect(error.message).toBe(apiErrorFromResponse(404).message);
 		expect(error.message.length).toBeGreaterThan(0);
 	});
 

@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import {
+	matchBranchHint,
 	normalizeGithubRepositoryUrl,
 	REPOSITORY_URL_MESSAGES,
 	validateRepositoryUrl
 } from './repositoryUrl';
+import fixture from './github-repository-urls.fixture.json';
 
 const CANONICAL = 'https://github.com/owner/repo';
 
@@ -59,7 +61,7 @@ describe('normalizeGithubRepositoryUrl', () => {
 		['a name with spaces', 'https://github.com/owner/my repo', REPOSITORY_URL_MESSAGES.unreadable],
 		['a dot for a name', 'https://github.com/owner/..', REPOSITORY_URL_MESSAGES.missingRepository]
 	])('refuses %s with a message that shows an example', (_label, input, message) => {
-		expect(normalizeGithubRepositoryUrl(input)).toEqual({ ok: false, message });
+		expect(normalizeGithubRepositoryUrl(input)).toMatchObject({ ok: false, message });
 		expect(message).toContain('https://github.com/owner/repo');
 	});
 });
@@ -70,5 +72,56 @@ describe('validateRepositoryUrl', () => {
 		expect(validateRepositoryUrl('https://gitlab.com/owner/repo')).toBe(
 			REPOSITORY_URL_MESSAGES.notGithub
 		);
+	});
+});
+
+/*
+ * The fixture sakala-api runs too (tests/Fixtures/contracts/github-repository-urls.json there): the
+ * API accepts exactly what this field accepts, and stores the same canonical address.
+ */
+const snakeCase = (reason: string) =>
+	reason.replace(/[A-Z]/g, (letter) => `_${letter.toLowerCase()}`);
+
+describe('the shared repository URL fixture', () => {
+	it.each(fixture.accepted.map((c) => [c.input, c] as const))('accepts %j', (input, expected) => {
+		expect(normalizeGithubRepositoryUrl(input)).toMatchObject({
+			ok: true,
+			url: expected.url,
+			fullName: expected.full_name,
+			branch: expected.branch
+		});
+	});
+
+	it.each(fixture.rejected.map((c) => [c.input, c.reason] as const))(
+		'refuses %j as %s',
+		(input, reason) => {
+			const result = normalizeGithubRepositoryUrl(input);
+			expect(result.ok).toBe(false);
+			if (!result.ok) {
+				expect(snakeCase(result.reason)).toBe(reason);
+				expect(result.message).toBe(REPOSITORY_URL_MESSAGES[result.reason]);
+			}
+		}
+	);
+
+	it('names every reason the field can give', () => {
+		const reasons = new Set(fixture.rejected.map((c) => c.reason));
+		expect(Object.keys(REPOSITORY_URL_MESSAGES).map(snakeCase).sort()).toEqual([...reasons].sort());
+	});
+});
+
+describe('matchBranchHint', () => {
+	const branches = ['main', 'feat', 'feat/login', 'release/1.0'];
+
+	it.each([
+		['main', 'main'],
+		['feat/login', 'feat/login'],
+		['feat/login/src/app', 'feat/login'],
+		['feat/other', 'feat'],
+		['release/1.0/docs', 'release/1.0'],
+		['gone', null],
+		['mainline', null]
+	])('reads %s as %s', (hint, branch) => {
+		expect(matchBranchHint(hint, branches)).toBe(branch);
 	});
 });

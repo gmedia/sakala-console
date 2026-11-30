@@ -3,6 +3,7 @@ import type { ProcessCrash, ProcessPayload, ProjectProcess } from '$lib/api/reso
 import { LARAVEL_FRAMEWORK } from '$lib/features/projects/build-help';
 import { commandError, parseWholeNumber, PROCESS_RULES } from './rules';
 import { formatZonedTime } from './time';
+import { formatMegabytes } from '$lib/utils/bytes';
 
 export const PROCESS_COPY = {
 	section: 'Proses',
@@ -181,7 +182,9 @@ export function processErrorsFromApi(errors: Record<string, string[]>): ProcessD
 }
 
 export function processResourcesText(process: Pick<ProjectProcess, 'memory_mb' | 'cpu_millis'>) {
-	const memory = process.memory_mb ? `${process.memory_mb} MB` : PROCESS_COPY.followsProject;
+	const memory = process.memory_mb
+		? formatMegabytes(process.memory_mb)
+		: PROCESS_COPY.followsProject;
 	const cpu = process.cpu_millis ? `${process.cpu_millis} millicore` : PROCESS_COPY.followsProject;
 	return `Memori ${memory}, CPU ${cpu}`;
 }

@@ -1,0 +1,8 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kelas ini sudah penuh, jadi undangan yang kedaluwarsa belum bisa dikirim ulang. Cabut undangan lain yang tidak dipakai, atau minta admin Sakala menaikkan batas peserta kelas.",
+		"code": "CLASSROOM_FULL",
+		"limit": 5
+	}
+}

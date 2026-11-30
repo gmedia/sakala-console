@@ -1,0 +1,37 @@
+import { z } from 'zod';
+
+/*
+ * The fields sakala-api adds to a refused Learn request (docs/LEARN.md, "Error"). Kept apart from
+ * `classrooms.ts`, which pulls in the HTTP client: presentation code reads these from an `ApiError`
+ * without it.
+ */
+
+const schemas = {
+	CLASSROOM_LIMIT_REACHED: z.object({ limit: z.number().int(), current: z.number().int() }),
+	CLASSROOM_FULL: z.object({ limit: z.number().int() }),
+	/** The seat of the account that already joined; null when it is gone. */
+	CLASSROOM_ALREADY_JOINED: z.object({ seat_workspace_id: z.string().nullable() }),
+	CLASSROOM_NOT_EMPTY: z.object({ participants: z.number().int() }),
+	/** Every class that would lose its last teacher. */
+	CLASSROOM_LAST_TEACHER: z.object({ classroom_ids: z.array(z.string()) }),
+	CLASSROOM_ROSTER_INVALID: z.object({ reason: z.string() }),
+	/**
+	 * Emails of this request that could still go out now (within the class and installation limits,
+	 * and only to addresses below their own). `retry_after` is read into `ApiError.retryAfterSeconds`.
+	 */
+	CLASSROOM_INVITE_RATE_LIMITED: z.object({ remaining: z.number().int().nonnegative() })
+} as const;
+
+export type ClassroomRefusalCode = keyof typeof schemas;
+export type ClassroomRefusalDetails<Code extends ClassroomRefusalCode> = z.output<
+	(typeof schemas)[Code]
+>;
+
+/** The documented fields of a refusal, or `null` when an API sent them in another shape. */
+export function parseClassroomRefusal<Code extends ClassroomRefusalCode>(
+	code: Code,
+	details: Record<string, unknown>
+): ClassroomRefusalDetails<Code> | null {
+	const parsed = schemas[code].safeParse(details);
+	return parsed.success ? (parsed.data as ClassroomRefusalDetails<Code>) : null;
+}

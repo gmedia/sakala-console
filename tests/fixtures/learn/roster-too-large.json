@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Ukuran file paling besar 256 kilobyte.",
+		"errors": {
+			"file": ["Ukuran file paling besar 256 kilobyte."]
+		}
+	}
+}

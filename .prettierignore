@@ -11,3 +11,6 @@ bun.lockb
 # Generated: kept byte for byte as the tools write them, so `pnpm api:types:check` can compare
 /src/lib/api/generated/openapi.json
 /src/lib/api/generated/schema.d.ts
+
+# Copied byte for byte from sakala-api resources/data/secret-key-rules.json
+src/lib/features/secrets/secret-key-rules.json

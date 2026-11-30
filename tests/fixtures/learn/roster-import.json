@@ -1,0 +1,10 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"invited_count": 3,
+			"skipped_count": 0,
+			"invalid_count": 0
+		}
+	}
+}

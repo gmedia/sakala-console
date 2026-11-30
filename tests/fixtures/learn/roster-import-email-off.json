@@ -1,0 +1,7 @@
+{
+	"status": 503,
+	"body": {
+		"message": "Sakala belum bisa mengirim email untuk saat ini, jadi pendaftaran, reset kata sandi, verifikasi, dan ganti email lewat email belum tersedia. Kalau belum punya akun, masuk lewat GitHub atau hubungi admin Sakala.",
+		"code": "EMAIL_DELIVERY_UNAVAILABLE"
+	}
+}

@@ -1,0 +1,8 @@
+{
+	"status": 422,
+	"body": {
+		"message": "File CSV harus berencoding UTF-8. Di Excel, simpan dengan \"CSV UTF-8\".",
+		"code": "CLASSROOM_ROSTER_INVALID",
+		"reason": "encoding"
+	}
+}

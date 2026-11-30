@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Format student number tidak sesuai ketentuan.",
+		"errors": {
+			"student_number": ["Format student number tidak sesuai ketentuan."]
+		}
+	}
+}

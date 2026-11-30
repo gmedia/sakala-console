@@ -29,3 +29,5 @@ export { default as SettingsIcon } from 'phosphor-svelte/lib/GearSix';
 export { default as EditIcon } from 'phosphor-svelte/lib/PencilSimple';
 /** Campus email verification (ADR-025): the admin menu entry for claims and institution domains. */
 export { default as CampusIcon } from 'phosphor-svelte/lib/GraduationCap';
+/** Classes of Sakala Learn (ADR-026): the Kelas menu and a participant's class seat. */
+export { default as ClassroomIcon } from 'phosphor-svelte/lib/ChalkboardTeacher';

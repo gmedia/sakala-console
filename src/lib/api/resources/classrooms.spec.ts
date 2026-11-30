@@ -1,0 +1,356 @@
+import { describe, expect, it } from 'vitest';
+import { LEARN_ERROR_CODES } from '$lib/api/errors';
+import {
+	errorFromLearnFixture,
+	getLearnFixture,
+	learnFixtureNames
+} from '$lib/testing/learn-fixtures';
+import {
+	parseClassroom,
+	parseClassroomEnrollment,
+	parseClassroomInvite,
+	parseClassroomJoinLink,
+	parseClassroomList
+} from './classrooms';
+import { parseClassroomRefusal } from './classroom-refusals';
+import {
+	parseClassroomStaff,
+	parseClassroomStaffList,
+	parseParticipant,
+	parseParticipantPage,
+	parseRosterImport,
+	parseRosterPreview
+} from './classroom-roster';
+import { parsePilotLimitsResponse } from './pilot-limits';
+import { parseMemberList, parseWorkspaceList } from './workspaces';
+
+/** Each captured success, with the parser that reads it. A new fixture must be added here. */
+const PARSERS: Record<string, (body: unknown) => unknown> = {
+	'classrooms-empty': parseClassroomList,
+	classrooms: parseClassroomList,
+	'classrooms-mentor': parseClassroomList,
+	'classrooms-host-member': parseClassroomList,
+	'classroom-create': parseClassroom,
+	'classroom-create-second': parseClassroom,
+	'classroom-show': parseClassroom,
+	'classroom-show-linked': parseClassroom,
+	'classroom-show-joined': parseClassroom,
+	'classroom-show-revoked': parseClassroom,
+	'classroom-show-mentor': parseClassroom,
+	'join-link-create': parseClassroomJoinLink,
+	'join-link-show': parseClassroomJoinLink,
+	'join-link-replace': parseClassroomJoinLink,
+	invite: parseClassroomInvite,
+	'invite-no-nim': parseClassroomInvite,
+	accept: parseClassroomEnrollment,
+	'pilot-limits-off': parsePilotLimitsResponse,
+	'pilot-limits-host-empty': parsePilotLimitsResponse,
+	'pilot-limits-host': parsePilotLimitsResponse,
+	'pilot-limits-personal': parsePilotLimitsResponse,
+	'pilot-limits-seat': parsePilotLimitsResponse,
+	'pilot-limits-seat-teacher': parsePilotLimitsResponse,
+	'workspaces-teacher': parseWorkspaceList,
+	'workspaces-student': parseWorkspaceList,
+	'workspaces-student-before': parseWorkspaceList,
+	'seat-members-teacher': parseMemberList,
+	'seat-members-student': parseMemberList,
+	// Slice A2: staff, the roster, CSV imports, and invitations (sakala-api 1692d7a).
+	'classroom-show-invited': parseClassroom,
+	'classroom-show-roster': parseClassroom,
+	'classroom-show-full': parseClassroom,
+	'classroom-show-mentor-staff': parseClassroom,
+	'invite-invitation': parseClassroomInvite,
+	'invite-invitation-no-nim': parseClassroomInvite,
+	'accept-invitation': parseClassroomEnrollment,
+	'host-members': parseMemberList,
+	'host-members-mentor': parseMemberList,
+	staff: parseClassroomStaffList,
+	'staff-only-teacher': parseClassroomStaffList,
+	'staff-mentor': parseClassroomStaffList,
+	'staff-add-mentor': parseClassroomStaff,
+	'staff-add-teacher': parseClassroomStaff,
+	'staff-update': parseClassroomStaff,
+	participants: parseParticipantPage,
+	'participants-expired-only': parseParticipantPage,
+	'participants-invited': parseParticipantPage,
+	'participants-page-1': parseParticipantPage,
+	'participants-page-2': parseParticipantPage,
+	'invitation-resend': parseParticipant,
+	'roster-preview': parseRosterPreview,
+	'roster-preview-mixed': parseRosterPreview,
+	'roster-preview-again': parseRosterPreview,
+	'roster-preview-not-fit': parseRosterPreview,
+	'roster-import': parseRosterImport
+};
+
+describe('Learn contract (captured from sakala-api)', () => {
+	it.each(Object.entries(PARSERS))('parses %s', (name, parse) => {
+		const fixture = getLearnFixture(name);
+		expect(fixture.status).toBeLessThan(300);
+		expect(() => parse(fixture.body)).not.toThrow();
+	});
+
+	it('covers every captured success with a parser', () => {
+		const successes = learnFixtureNames().filter((name) => {
+			const { status, body } = getLearnFixture(name);
+			return status < 300 && body !== null;
+		});
+		expect(successes.sort()).toEqual(Object.keys(PARSERS).sort());
+	});
+
+	it('reads a class as its teacher, a mentor, and a host member who is not staff', () => {
+		const linked = parseClassroom(getLearnFixture('classroom-show-linked').body);
+		expect(linked).toMatchObject({ role: 'teacher', status: 'active', asks_student_number: true });
+		expect(linked.join_link_expires_at).not.toBeNull();
+		expect(parseClassroom(getLearnFixture('classroom-show-mentor').body).role).toBe('mentor');
+		const asMember = parseClassroomList(getLearnFixture('classrooms-host-member').body);
+		expect(asMember.every((classroom) => classroom.role === null)).toBe(true);
+		expect(asMember.every((classroom) => classroom.join_link_expires_at === null)).toBe(true);
+	});
+
+	it('takes the class seat type and the classroom profile source', () => {
+		const teacher = parseWorkspaceList(getLearnFixture('workspaces-teacher').body);
+		expect(teacher.map((workspace) => [workspace.type, workspace.role])).toEqual([
+			['personal', 'owner'],
+			['team', 'owner'],
+			['class_seat', 'viewer']
+		]);
+		const seatLimits = parsePilotLimitsResponse(getLearnFixture('pilot-limits-seat').body);
+		expect(seatLimits.limit_profile?.source).toBe('classroom');
+		expect(seatLimits.project_idle_sleep_minutes).toBe(10);
+		expect(seatLimits.learn).toEqual({
+			enabled: true,
+			max_classrooms: 0,
+			current_classrooms_count: 0
+		});
+		const enrollment = parseClassroomEnrollment(getLearnFixture('accept').body);
+		expect(enrollment.seat_workspace?.type).toBe('class_seat');
+	});
+
+	it('reads the flag from pilot-limits', () => {
+		expect(parsePilotLimitsResponse(getLearnFixture('pilot-limits-off').body).learn?.enabled).toBe(
+			false
+		);
+		expect(parsePilotLimitsResponse(getLearnFixture('pilot-limits-host').body).learn).toEqual({
+			enabled: true,
+			max_classrooms: 2,
+			current_classrooms_count: 2
+		});
+	});
+
+	it.each([
+		['classroom-create-limit', 422, LEARN_ERROR_CODES.limitReached],
+		['accept-full', 422, LEARN_ERROR_CODES.full],
+		['accept-archived', 409, LEARN_ERROR_CODES.archived],
+		['invite-archived', 409, LEARN_ERROR_CODES.archived],
+		['join-link-create-archived', 409, LEARN_ERROR_CODES.archived],
+		['invite-invalid', 404, LEARN_ERROR_CODES.inviteInvalid],
+		['accept-invalid', 404, LEARN_ERROR_CODES.inviteInvalid],
+		['accept-already-joined', 409, LEARN_ERROR_CODES.alreadyJoined],
+		['join-link-missing', 404, LEARN_ERROR_CODES.joinLinkMissing],
+		['classroom-delete-not-empty', 409, LEARN_ERROR_CODES.notEmpty],
+		['accept-unverified', 403, LEARN_ERROR_CODES.emailVerificationRequired],
+		['workspace-delete-host', 409, 'WORKSPACE_NOT_EMPTY']
+	])('%s answers %i %s', (name, status, code) => {
+		const error = errorFromLearnFixture(name);
+		expect(error.status).toBe(status);
+		expect(error.code).toBe(code);
+	});
+
+	it('reads the extra fields of each refusal', () => {
+		expect(
+			parseClassroomRefusal(
+				'CLASSROOM_LIMIT_REACHED',
+				errorFromLearnFixture('classroom-create-limit').details
+			)
+		).toEqual({ limit: 2, current: 2 });
+		expect(
+			parseClassroomRefusal('CLASSROOM_FULL', errorFromLearnFixture('accept-full').details)
+		).toEqual({ limit: 1 });
+		const seat = parseClassroomRefusal(
+			'CLASSROOM_ALREADY_JOINED',
+			errorFromLearnFixture('accept-already-joined').details
+		);
+		expect(seat?.seat_workspace_id).toBe(
+			parseClassroomEnrollment(getLearnFixture('accept').body).seat_workspace?.id
+		);
+		expect(
+			parseClassroomRefusal(
+				'CLASSROOM_NOT_EMPTY',
+				errorFromLearnFixture('classroom-delete-not-empty').details
+			)
+		).toEqual({ participants: 1 });
+		expect(errorFromLearnFixture('workspace-delete-host').details).toMatchObject({
+			classrooms: 2,
+			projects: 0
+		});
+	});
+
+	it('reads the roster: every status, both sources, and the account that accepted', () => {
+		const page = parseParticipantPage(getLearnFixture('participants').body);
+		expect(page.data.map((row) => [row.status, row.source])).toEqual([
+			['expired', 'csv'],
+			['active', 'link'],
+			['invited', 'csv'],
+			['invited', 'csv'],
+			['active', 'csv'],
+			['ended', 'link']
+		]);
+		const forwarded = page.data[4];
+		expect(forwarded.invited_email).toBe('citra.m@mhs.kampus.ac.id');
+		expect(forwarded.account).toEqual({
+			id: expect.any(Number),
+			name: 'Citra M.',
+			username: 'citradev',
+			github_username: 'citra-dev'
+		});
+		// The account's own address never comes back, on any row.
+		expect(JSON.stringify(page)).not.toContain('citra.dev@gmail.test');
+		const ended = page.data[5];
+		expect(ended).toMatchObject({ account: null, invited_name: null, seat_workspace_id: null });
+		expect(page.meta).toMatchObject({ current_page: 1, last_page: 1, total: 6 });
+		expect(parseParticipantPage(getLearnFixture('participants-page-2').body).meta).toMatchObject({
+			current_page: 2,
+			per_page: 2,
+			last_page: 3
+		});
+	});
+
+	it('counts live invitations next to the participants', () => {
+		expect(parseClassroom(getLearnFixture('classroom-show-roster').body)).toMatchObject({
+			participants_count: 2,
+			invitations_count: 2,
+			expired_invitations_count: 1,
+			max_participants: 10
+		});
+		const full = parseClassroom(getLearnFixture('classroom-show-full').body);
+		expect(full.participants_count + full.invitations_count).toBe(full.max_participants);
+	});
+
+	it('reads an API without invitations as having none', () => {
+		const { data } = getLearnFixture('classroom-show').body as { data: Record<string, unknown> };
+		delete data.invitations_count;
+		delete data.expired_invitations_count;
+		expect(parseClassroom({ data })).toMatchObject({
+			invitations_count: 0,
+			expired_invitations_count: 0
+		});
+		const invite = getLearnFixture('invite').body as { data: Record<string, unknown> };
+		delete invite.data.kind;
+		delete invite.data.student_number_provided;
+		expect(parseClassroomInvite(invite)).toMatchObject({
+			kind: 'link',
+			student_number_provided: null
+		});
+	});
+
+	it('tells a class link from an invitation email', () => {
+		expect(parseClassroomInvite(getLearnFixture('invite').body).kind).toBe('link');
+		expect(parseClassroomInvite(getLearnFixture('invite-invitation').body).kind).toBe('invitation');
+		// Whether the CSV row brought a NIM: never for a link, and never the NIM itself.
+		expect(parseClassroomInvite(getLearnFixture('invite').body).student_number_provided).toBeNull();
+		expect(
+			parseClassroomInvite(getLearnFixture('invite-invitation').body).student_number_provided
+		).toBe(true);
+		expect(
+			parseClassroomInvite(getLearnFixture('invite-invitation-no-nim').body).student_number_provided
+		).toBe(false);
+		expect(JSON.stringify(getLearnFixture('invite-invitation').body)).not.toContain('2207411004');
+		expect(parseClassroomEnrollment(getLearnFixture('accept-invitation').body).source).toBe('csv');
+	});
+
+	it('reads every roster issue the API sends, name_invalid included', () => {
+		const preview = parseRosterPreview(getLearnFixture('roster-preview-mixed').body);
+		const issues = new Set(preview.rows.flatMap((row) => row.issues));
+		expect([...issues].sort()).toEqual(
+			[
+				'already_invited',
+				'duplicate_email',
+				'duplicate_student_number',
+				'email_invalid',
+				'email_missing',
+				'malformed',
+				'name_invalid',
+				'name_missing',
+				'name_too_long',
+				'student_number_invalid',
+				'student_number_taken'
+			].sort()
+		);
+		expect(preview).toMatchObject({ delimiter: ';', ready_count: 4, fits: true });
+		const again = parseRosterPreview(getLearnFixture('roster-preview-again').body);
+		expect(again.rows.map((row) => row.issues)).toEqual([
+			['already_invited'],
+			['already_invited'],
+			['already_participant']
+		]);
+		expect(parseRosterPreview(getLearnFixture('roster-preview-not-fit').body)).toMatchObject({
+			places_left: 1,
+			fits: false
+		});
+	});
+
+	it.each([
+		['staff-update-last-teacher', 409, LEARN_ERROR_CODES.lastTeacher],
+		['staff-remove-last-teacher', 409, LEARN_ERROR_CODES.lastTeacher],
+		['staff-add-not-eligible', 422, LEARN_ERROR_CODES.staffNotEligible],
+		['staff-update-not-eligible', 422, LEARN_ERROR_CODES.staffNotEligible],
+		['staff-add-already', 409, LEARN_ERROR_CODES.alreadyStaff],
+		['roster-invalid-header', 422, LEARN_ERROR_CODES.rosterInvalid],
+		['roster-invalid-encoding', 422, LEARN_ERROR_CODES.rosterInvalid],
+		['roster-invalid-empty', 422, LEARN_ERROR_CODES.rosterInvalid],
+		['roster-invalid-too-many-rows', 422, LEARN_ERROR_CODES.rosterInvalid],
+		['roster-import-rate-limited', 429, LEARN_ERROR_CODES.inviteRateLimited],
+		['invitation-resend-rate-limited', 429, LEARN_ERROR_CODES.inviteRateLimited],
+		['roster-import-full', 422, LEARN_ERROR_CODES.full],
+		['invitation-resend-full', 422, LEARN_ERROR_CODES.full],
+		['roster-import-email-off', 503, 'EMAIL_DELIVERY_UNAVAILABLE'],
+		['accept-invitation-already-joined', 409, LEARN_ERROR_CODES.alreadyJoined]
+	])('%s answers %i %s', (name, status, code) => {
+		const error = errorFromLearnFixture(name);
+		expect(error.status).toBe(status);
+		expect(error.code).toBe(code);
+	});
+
+	it('reads the extra fields of the slice A2 refusals', () => {
+		const lastTeacher = parseClassroomRefusal(
+			'CLASSROOM_LAST_TEACHER',
+			errorFromLearnFixture('staff-remove-last-teacher').details
+		);
+		expect(lastTeacher?.classroom_ids).toHaveLength(1);
+		expect(
+			['header', 'encoding', 'empty', 'too_many_rows'].map(
+				(reason) =>
+					parseClassroomRefusal(
+						'CLASSROOM_ROSTER_INVALID',
+						errorFromLearnFixture(`roster-invalid-${reason.replaceAll('_', '-')}`).details
+					)?.reason
+			)
+		).toEqual(['header', 'encoding', 'empty', 'too_many_rows']);
+		const limited = errorFromLearnFixture('roster-import-rate-limited');
+		expect(parseClassroomRefusal('CLASSROOM_INVITE_RATE_LIMITED', limited.details)).toEqual({
+			remaining: 2
+		});
+		expect(limited.retryAfterSeconds).toBe(86400);
+		expect(
+			parseClassroomRefusal(
+				'CLASSROOM_INVITE_RATE_LIMITED',
+				errorFromLearnFixture('invitation-resend-rate-limited').details
+			)
+		).toEqual({ remaining: 0 });
+		expect(errorFromLearnFixture('roster-too-large').errors.file).toHaveLength(1);
+		// A mentor and the flag-off answers carry no code.
+		expect(errorFromLearnFixture('staff-add-forbidden')).toMatchObject({
+			status: 403,
+			code: undefined
+		});
+	});
+
+	it('answers 404 without a code while the flag is off', () => {
+		for (const name of ['classrooms-off', 'invite-off']) {
+			const error = errorFromLearnFixture(name);
+			expect(error.status).toBe(404);
+			expect(error.code).toBeUndefined();
+		}
+	});
+});

@@ -1,0 +1,32 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"delimiter": ",",
+			"rows_count": 2,
+			"ready_count": 2,
+			"skipped_count": 0,
+			"invalid_count": 0,
+			"places_left": 1,
+			"fits": false,
+			"rows": [
+				{
+					"line": 2,
+					"status": "ready",
+					"issues": [],
+					"name": "Qori Amalia",
+					"email": "qori@mhs.kampus.ac.id",
+					"student_number": "2207411017"
+				},
+				{
+					"line": 3,
+					"status": "ready",
+					"issues": [],
+					"name": "Rudi Hermawan",
+					"email": "rudi@mhs.kampus.ac.id",
+					"student_number": "2207411018"
+				}
+			]
+		}
+	}
+}

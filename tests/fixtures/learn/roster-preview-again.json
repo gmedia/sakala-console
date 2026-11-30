@@ -1,0 +1,40 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"delimiter": ",",
+			"rows_count": 3,
+			"ready_count": 0,
+			"skipped_count": 3,
+			"invalid_count": 0,
+			"places_left": 6,
+			"fits": true,
+			"rows": [
+				{
+					"line": 2,
+					"status": "skipped",
+					"issues": ["already_invited"],
+					"name": "Ani Lestari",
+					"email": "ani.lestari@mhs.kampus.ac.id",
+					"student_number": "2207411002"
+				},
+				{
+					"line": 3,
+					"status": "skipped",
+					"issues": ["already_invited"],
+					"name": "Budi Hartono",
+					"email": "budi.hartono@mhs.kampus.ac.id",
+					"student_number": "2207411003"
+				},
+				{
+					"line": 4,
+					"status": "skipped",
+					"issues": ["already_participant"],
+					"name": "Citra Maharani",
+					"email": "citra.m@mhs.kampus.ac.id",
+					"student_number": "2207411004"
+				}
+			]
+		}
+	}
+}

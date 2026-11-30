@@ -5,7 +5,7 @@ import {
 	FAILURE_SUMMARY_LOG_LINES,
 	FAILURE_SUMMARY_WARNING
 } from './failure-summary';
-import { REDACTED } from './redact-secrets';
+import { REDACTED } from '../secrets/redact-secrets';
 
 const line = (sequence: number, stream: DeploymentLogLine['stream'], message: string) => ({
 	sequence,

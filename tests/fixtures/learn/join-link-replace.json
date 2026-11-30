@@ -1,0 +1,10 @@
+{
+	"status": 201,
+	"body": {
+		"data": {
+			"classroom_id": "01a22e1c-8529-75a5-9fce-8c517a3f31bd",
+			"token": "Zhm8RhRCt4rZrxSSlac_s6FnzAKqwkEYpB4ykaCbyvE",
+			"expires_at": "2026-12-14T03:00:00+00:00"
+		}
+	}
+}

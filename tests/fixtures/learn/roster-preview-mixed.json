@@ -1,0 +1,152 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"delimiter": ";",
+			"rows_count": 17,
+			"ready_count": 4,
+			"skipped_count": 1,
+			"invalid_count": 12,
+			"places_left": 9,
+			"fits": true,
+			"rows": [
+				{
+					"line": 2,
+					"status": "ready",
+					"issues": [],
+					"name": "Ani Lestari",
+					"email": "ani.lestari@mhs.kampus.ac.id",
+					"student_number": "2207411002"
+				},
+				{
+					"line": 3,
+					"status": "ready",
+					"issues": [],
+					"name": "Budi Hartono",
+					"email": "budi.hartono@mhs.kampus.ac.id",
+					"student_number": "2207411003"
+				},
+				{
+					"line": 4,
+					"status": "ready",
+					"issues": [],
+					"name": "Citra Maharani",
+					"email": "citra.m@mhs.kampus.ac.id",
+					"student_number": "2207411004"
+				},
+				{
+					"line": 5,
+					"status": "skipped",
+					"issues": ["already_invited"],
+					"name": "Gita Permata",
+					"email": "gita.permata@mhs.kampus.ac.id",
+					"student_number": "2207411009"
+				},
+				{
+					"line": 6,
+					"status": "invalid",
+					"issues": ["email_invalid"],
+					"name": "Eko Prasetyo",
+					"email": "eko.prasetyo@mhs",
+					"student_number": "2207411005"
+				},
+				{
+					"line": 7,
+					"status": "invalid",
+					"issues": ["name_missing"],
+					"name": "",
+					"email": "fani@mhs.kampus.ac.id",
+					"student_number": "2207411006"
+				},
+				{
+					"line": 8,
+					"status": "invalid",
+					"issues": ["student_number_invalid"],
+					"name": "Hadi Wijaya",
+					"email": "hadi@mhs.kampus.ac.id",
+					"student_number": "22/07 411"
+				},
+				{
+					"line": 9,
+					"status": "invalid",
+					"issues": ["duplicate_email"],
+					"name": "Indah Sari",
+					"email": "indah@mhs.kampus.ac.id",
+					"student_number": "2207411007"
+				},
+				{
+					"line": 10,
+					"status": "invalid",
+					"issues": ["duplicate_email"],
+					"name": "Indra Sari",
+					"email": "indah@mhs.kampus.ac.id",
+					"student_number": "2207411008"
+				},
+				{
+					"line": 11,
+					"status": "invalid",
+					"issues": ["name_invalid"],
+					"name": "Joko‮Susilo",
+					"email": "joko@mhs.kampus.ac.id",
+					"student_number": "2207411010"
+				},
+				{
+					"line": 12,
+					"status": "invalid",
+					"issues": ["student_number_taken"],
+					"name": "Kartika Dewi",
+					"email": "kartika@mhs.kampus.ac.id",
+					"student_number": "2207411001"
+				},
+				{
+					"line": 13,
+					"status": "invalid",
+					"issues": ["malformed"],
+					"name": "Lukman, S.Kom",
+					"email": "lukman@mhs.kampus.ac.id",
+					"student_number": "2207411011"
+				},
+				{
+					"line": 14,
+					"status": "ready",
+					"issues": [],
+					"name": "=HYPERLINK(\"x\")",
+					"email": "mira@mhs.kampus.ac.id",
+					"student_number": "2207411012"
+				},
+				{
+					"line": 15,
+					"status": "invalid",
+					"issues": ["email_missing"],
+					"name": "Oki Saputra",
+					"email": "",
+					"student_number": "2207411023"
+				},
+				{
+					"line": 16,
+					"status": "invalid",
+					"issues": ["name_too_long"],
+					"name": "Panjang Panjang Panjang Panjang Panjang Panjang Panjang Panjang Panjang Panjang Panjang Panjang Panjang Panjang Panjang Panjang",
+					"email": "panjang@mhs.kampus.ac.id",
+					"student_number": "2207411024"
+				},
+				{
+					"line": 17,
+					"status": "invalid",
+					"issues": ["duplicate_student_number"],
+					"name": "Wulan Sari",
+					"email": "wulan@mhs.kampus.ac.id",
+					"student_number": "2207411025"
+				},
+				{
+					"line": 18,
+					"status": "invalid",
+					"issues": ["duplicate_student_number"],
+					"name": "Wulan Sari",
+					"email": "wulan.sari@mhs.kampus.ac.id",
+					"student_number": "2207411025"
+				}
+			]
+		}
+	}
+}

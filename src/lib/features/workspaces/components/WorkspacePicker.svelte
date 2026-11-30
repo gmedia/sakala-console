@@ -17,7 +17,7 @@
 	let { workspaces, value, limits, onChange, readOnly = false }: Props = $props();
 
 	const selected = $derived(workspaces.find((workspace) => workspace.id === value) ?? null);
-	const teamName = $derived(selected?.type === 'team' ? selected.name : undefined);
+	const teamName = $derived(selected && selected.type !== 'personal' ? selected.name : undefined);
 </script>
 
 <!-- One workspace means no choice: someone working alone sees the quota line as before. -->
@@ -45,11 +45,18 @@
 			{/each}
 		</select>
 		<p id="project-workspace-hint" class="text-xs text-muted">
-			{teamName
-				? 'Proyek dimiliki workspace tim, jadi pemilik dan anggotanya ikut mengelola.'
-				: 'Proyek di workspace pribadi hanya bisa dibuka olehmu.'}
+			{selected?.type === 'class_seat'
+				? 'Proyek di ruang kelas bisa dilihat pengajar dan mentor kelas.'
+				: teamName
+					? 'Proyek dimiliki workspace tim, jadi pemilik dan anggotanya ikut mengelola.'
+					: 'Proyek di workspace pribadi hanya bisa dibuka olehmu.'}
 		</p>
 	</div>
 {/if}
-<!-- A badge while there is room; the sentence only once the quota stops a new project. -->
-<PilotQuotaNotice {limits} workspaceName={teamName} compact />
+<!-- A badge while there is room; the sentence only once the quota stops a new project.
+     A class seat is the participant's own, so its quota reads like a personal one. -->
+<PilotQuotaNotice
+	{limits}
+	workspaceName={selected?.type === 'team' ? teamName : undefined}
+	compact
+/>

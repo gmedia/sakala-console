@@ -1,0 +1,34 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a22e1c-85eb-7b06-85ad-abea3e6fc698",
+				"name": "Dewi Anggraini",
+				"slug": "dewi",
+				"type": "personal",
+				"role": "owner",
+				"limit_profile": null,
+				"default_region": null,
+				"projects_count": 0,
+				"active_deployments_count": 0,
+				"created_at": "2026-11-30T03:00:00+00:00"
+			},
+			{
+				"id": "01a22e1c-8616-734f-a484-bc84dc65a38f",
+				"name": "Pemrograman Web A · Kursi 1",
+				"slug": "pemrograman-web-a-kursi-1",
+				"type": "class_seat",
+				"role": "owner",
+				"limit_profile": {
+					"id": "01a22e1c-85df-7e93-ae07-8bb26cb7eb80",
+					"name": "Ruang peserta pilot"
+				},
+				"default_region": null,
+				"projects_count": 0,
+				"active_deployments_count": 0,
+				"created_at": "2026-11-30T03:00:00+00:00"
+			}
+		]
+	}
+}

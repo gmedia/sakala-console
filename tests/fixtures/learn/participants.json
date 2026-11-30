@@ -1,0 +1,130 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a22e1c-8700-7b81-bcba-170a6592176c",
+				"status": "expired",
+				"source": "csv",
+				"invited_name": "Gita Permata",
+				"invited_email": "gita.permata@mhs.kampus.ac.id",
+				"student_number": "2207411009",
+				"account": null,
+				"seat_workspace_id": null,
+				"invited_at": "2026-11-15T03:00:00+00:00",
+				"invite_expires_at": "2026-11-29T03:00:00+00:00",
+				"joined_at": null
+			},
+			{
+				"id": "01a22e1c-8715-7e1c-a87f-8c7ed62a4b1d",
+				"status": "active",
+				"source": "link",
+				"invited_name": null,
+				"invited_email": null,
+				"student_number": "2207411001",
+				"account": {
+					"id": 2,
+					"name": "Dewi Anggraini",
+					"username": "dewi",
+					"github_username": null
+				},
+				"seat_workspace_id": "01a22e1c-8714-7abc-b50e-7f435baf1fcd",
+				"invited_at": null,
+				"invite_expires_at": null,
+				"joined_at": "2026-11-30T03:00:00+00:00"
+			},
+			{
+				"id": "01a22e1c-872a-7451-b4c8-d4595531beb2",
+				"status": "invited",
+				"source": "csv",
+				"invited_name": "Ani Lestari",
+				"invited_email": "ani.lestari@mhs.kampus.ac.id",
+				"student_number": "2207411002",
+				"account": null,
+				"seat_workspace_id": null,
+				"invited_at": "2026-11-30T03:00:00+00:00",
+				"invite_expires_at": "2026-12-14T03:00:00+00:00",
+				"joined_at": null
+			},
+			{
+				"id": "01a22e1c-872a-7cc0-b4c8-d45955d1689a",
+				"status": "invited",
+				"source": "csv",
+				"invited_name": "Budi Hartono",
+				"invited_email": "budi.hartono@mhs.kampus.ac.id",
+				"student_number": "2207411003",
+				"account": null,
+				"seat_workspace_id": null,
+				"invited_at": "2026-11-30T03:00:00+00:00",
+				"invite_expires_at": "2026-12-14T03:00:00+00:00",
+				"joined_at": null
+			},
+			{
+				"id": "01a22e1c-872b-7439-923c-78a4bef66b6f",
+				"status": "active",
+				"source": "csv",
+				"invited_name": "Citra Maharani",
+				"invited_email": "citra.m@mhs.kampus.ac.id",
+				"student_number": "2207411004",
+				"account": {
+					"id": 3,
+					"name": "Citra M.",
+					"username": "citradev",
+					"github_username": "citra-dev"
+				},
+				"seat_workspace_id": "01a22e1c-873d-72a7-bbf7-4e7262fd7080",
+				"invited_at": "2026-11-30T03:00:00+00:00",
+				"invite_expires_at": null,
+				"joined_at": "2026-11-30T03:00:00+00:00"
+			},
+			{
+				"id": "01a22e1c-8753-7df7-a6ac-8992fe271ed0",
+				"status": "ended",
+				"source": "link",
+				"invited_name": null,
+				"invited_email": null,
+				"student_number": null,
+				"account": null,
+				"seat_workspace_id": null,
+				"invited_at": null,
+				"invite_expires_at": null,
+				"joined_at": "2026-11-30T03:00:00+00:00"
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22e1c-86e9-7ad4-96b7-7469afe1e420/participants?page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22e1c-86e9-7ad4-96b7-7469afe1e420/participants?page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22e1c-86e9-7ad4-96b7-7469afe1e420/participants?page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a22e1c-86e9-7ad4-96b7-7469afe1e420/participants",
+			"per_page": 25,
+			"to": 6,
+			"total": 6
+		}
+	}
+}

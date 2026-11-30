@@ -1,0 +1,9 @@
+{
+	"status": 429,
+	"body": {
+		"message": "Batas email undangan kelas hari ini tercapai. Coba lagi nanti, atau undang lebih sedikit peserta sekaligus.",
+		"code": "CLASSROOM_INVITE_RATE_LIMITED",
+		"retry_after": 86400,
+		"remaining": 2
+	}
+}
