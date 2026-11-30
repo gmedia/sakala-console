@@ -4,6 +4,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-07
+
 ### Added
 
 - Campus email verification (ADR-025, requires gmedia/sakala-api#222 with `SAKALA_CAMPUS_VERIFICATION_ENABLED`). Nothing new shows, and no campus endpoint is called, unless the personal `pilot-limits` says `campus_verification.enabled`.
@@ -20,6 +22,7 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 - Kampus tab under an admin's limit profile (`profile_source: admin`): grace says "Email ini tetap tercatat di akunmu sampai ...", renewal near the end says only "Berakhir ...", and releasing says the address stays 30 days and the admin's limits do not change, instead of the campus limits "tetap berlaku" (ADR-025 staging test, 30 November).
 - `CAMPUS_EMAIL_NOT_ELIGIBLE` with `reason: address` (quotes, brackets, or accented letters before the `@`) asks to write the address without them, instead of asking for an .ac.id ending it already has. Needs gmedia/sakala-api#224; an API without `reason` gets the .ac.id sentence as before.
+- Email addresses in tables (campus claims, admin users and user detail, workspace members, profile) break only after `@` or a dot and keep a minimum column width, instead of breaking mid-word (#182).
 
 ## [0.14.0] - 2026-11-29
 
@@ -357,7 +360,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - `static/icons/load.svg`, whose origin is not recorded, the 1.26 MB `bg.png`, and unused logo files.
 - Dead code: `ApiStatusCard`, `ConfirmDialog`, `Select`, the system status resource, and `api/envelope.ts`.
 
-[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/gmedia/sakala-console/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/gmedia/sakala-console/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/gmedia/sakala-console/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/gmedia/sakala-console/compare/v0.12.0...v0.12.1
