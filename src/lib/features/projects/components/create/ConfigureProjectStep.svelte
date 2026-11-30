@@ -95,6 +95,12 @@
 	});
 	const branchesQuery = createRepositoryBranchesQuery(() => branchSource);
 
+	// A pasted `.../tree/<branch>` address picks that branch once the list can confirm it.
+	$effect(() => {
+		const fetched = branchesQuery.data;
+		if (fetched) wizard.applyBranchHint(fetched);
+	});
+
 	// The default branch is a fact from the repository, even when the list failed or was cut off.
 	const branchOptions = $derived.by(() => {
 		const fetched = branchesQuery.data ?? [];

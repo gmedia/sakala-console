@@ -4,6 +4,7 @@
 	import { idleSleepLine, replicasLine } from '$lib/features/workspaces/limits';
 	import AdminEditButton from './AdminEditButton.svelte';
 	import { formatNumber } from '../format';
+	import { formatMegabytes } from '$lib/utils/bytes';
 
 	type Props = {
 		quota: WorkspaceQuota;
@@ -31,7 +32,7 @@
 
 	const perProject = $derived(
 		[
-			`Per proyek: memori ${formatNumber(quota.limits.max_memory_mb)} MB, CPU ${formatNumber(quota.limits.max_cpu_millis)} millicore, ${formatNumber(quota.limits.max_active_deployments_per_project)} deployment berjalan.`,
+			`Per proyek: memori ${formatMegabytes(quota.limits.max_memory_mb)}, CPU ${formatNumber(quota.limits.max_cpu_millis)} millicore, ${formatNumber(quota.limits.max_active_deployments_per_project)} deployment berjalan.`,
 			quota.limits.idle_sleep_minutes !== undefined
 				? idleSleepLine(quota.limits.idle_sleep_minutes)
 				: null,

@@ -46,8 +46,8 @@ describe('the overview charts', () => {
 			})
 		);
 		const memory = chart(summary, 'memory');
-		expect(memory?.latest).toBe('Terakhir 256 MiB dari batas 1 GiB.');
-		expect(memory?.peak).toBe('Maks 300 MiB');
+		expect(memory?.latest).toBe('Terakhir 256 MB dari batas 1 GB.');
+		expect(memory?.peak).toBe('Maks 300 MB');
 		expect(memory?.columns).toEqual([
 			[at(0), at(1)],
 			[100 * MIB, 256 * MIB],
@@ -61,7 +61,7 @@ describe('the overview charts', () => {
 		const summary = summarizeMetrics(
 			metrics({ memory_bytes: [{ t: at(0), avg: 64 * MIB, max: 64 * MIB }] })
 		);
-		expect(chart(summary, 'memory')?.latest).toBe('Terakhir 64 MiB.');
+		expect(chart(summary, 'memory')?.latest).toBe('Terakhir 64 MB.');
 	});
 
 	it('give CPU in percent of one core, with its peak', () => {

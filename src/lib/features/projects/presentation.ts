@@ -25,6 +25,7 @@ import { getReplicaHealth, MIN_REPLICAS, REPLICAS_COPY, type ReplicaHealth } fro
 import { ACTIVE_DEPLOYMENT_STATUSES, type Deployment, type Project } from './type';
 import { VARIABLE_BUILD_REASONS, type VariableBuildDecision } from './variable-build';
 import { valkeyDeployRefusalMessage } from '$lib/features/valkeys/deploy-refusals';
+import { formatMegabytes } from '$lib/utils/bytes';
 
 export type RuntimeStatusPresentation = {
 	label: string;
@@ -753,7 +754,7 @@ const decimal = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 2 });
 export function formatPilotRuntime(limits: Pick<PilotLimits, 'runtime_defaults' | 'timeouts'>) {
 	const { memory_mb: memory, cpu_millis: cpu } = limits.runtime_defaults;
 	const buildMinutes = decimal.format(limits.timeouts.build_timeout_seconds / 60);
-	return `Selama pilot, aplikasi berjalan dengan memori ${memory} MB dan CPU ${decimal.format(cpu / 1000)} vCPU, dan build dibatasi ${buildMinutes} menit.`;
+	return `Selama pilot, aplikasi berjalan dengan memori ${formatMegabytes(memory)} dan CPU ${decimal.format(cpu / 1000)} vCPU, dan build dibatasi ${buildMinutes} menit.`;
 }
 
 /**

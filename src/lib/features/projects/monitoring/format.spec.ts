@@ -26,11 +26,11 @@ describe('formatBytes', () => {
 	it.each([
 		[0, '0 B'],
 		[512, '512 B'],
-		[1536, '1,5 KiB'],
-		[512 * MIB, '512 MiB'],
-		[300.25 * MIB, '300,3 MiB'],
-		[1.5 * GIB, '1,5 GiB'],
-		[GIB, '1 GiB']
+		[1536, '1,5 KB'],
+		[512 * MIB, '512 MB'],
+		[300.25 * MIB, '300,3 MB'],
+		[1.5 * GIB, '1,5 GB'],
+		[GIB, '1 GB']
 	])('%d bytes reads %s', (bytes, text) => {
 		expect(formatBytes(bytes)).toBe(text);
 	});
@@ -59,7 +59,7 @@ describe('summaries', () => {
 			limitCoversRange: true
 		};
 		expect(memorySummary(chart, metricsRangeOption('7d'))).toBe(
-			'Terakhir 256 MiB, tertinggi 1,5 GiB dalam 7 hari terakhir.'
+			'Terakhir 256 MB, tertinggi 1,5 GB dalam 7 hari terakhir.'
 		);
 	});
 
@@ -101,18 +101,18 @@ describe('memoryLimitNote', () => {
 	};
 
 	it('names the limit of a single replica', () => {
-		expect(memoryLimitNote(base)).toBe('Batas 512 MiB.');
+		expect(memoryLimitNote(base)).toBe('Batas 512 MB.');
 	});
 
 	it("names the total and one replica's share when several run", () => {
 		expect(memoryLimitNote({ ...base, limit: 1.5 * GIB, latestReplicas: 3 })).toBe(
-			'Batas 1,5 GiB untuk 3 replika (512 MiB per replika).'
+			'Batas 1,5 GB untuk 3 replika (512 MB per replika).'
 		);
 	});
 
 	it('says where the line starts when the replica count changed in the range', () => {
 		expect(memoryLimitNote({ ...base, limitCoversRange: false })).toBe(
-			`Batas 512 MiB. ${MONITORING_COPY.limitSince}`
+			`Batas 512 MB. ${MONITORING_COPY.limitSince}`
 		);
 	});
 

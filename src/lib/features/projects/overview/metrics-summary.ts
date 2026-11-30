@@ -27,7 +27,7 @@ export type MiniChart = {
 	title: string;
 	/** The newest value in words, shown at once and read instead of the canvas. */
 	latest: string;
-	/** `Maks 512 MiB`: the highest point of the day, in the chart's header. */
+	/** `Maks 512 MB`: the highest point of the day, in the chart's header. */
 	peak: string | null;
 	/**
 	 * `[times, values...]` with gaps as `null`, exactly as the Metrik tab draws them: memory is

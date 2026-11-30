@@ -1,3 +1,4 @@
+import { formatBytes } from '$lib/utils/bytes';
 import type { CountChart, MemoryChart, StatChart } from './chart-data';
 import type { MetricsRangeOption } from './ranges';
 
@@ -52,7 +53,6 @@ export const MONITORING_COPY = {
 
 const percentFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
 const countFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 0 });
-const sizeFormat = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
 
 /** CPU as percent of one core: `12,5%`. */
 export function formatPercent(value: number): string {
@@ -63,14 +63,9 @@ export function formatCount(value: number): string {
 	return countFormat.format(value);
 }
 
-/*
- * Binary units, like the container limit itself (Docker's 512m is 512 MiB). `Intl` only knows
- * decimal byte units, so these few lines stay here instead of pulling in a package.
- */
-const BYTE_UNITS = ['B', 'KiB', 'MiB', 'GiB', 'TiB'] as const;
 const BYTES_PER_UNIT = 1024;
 
-/** Ticks on the memory axis: powers of two from 1 MiB, so they read 256 MiB, 512 MiB, 1 GiB. */
+/** Ticks on the memory axis: powers of two from 1 MB, so they read 256 MB, 512 MB, 1 GB. */
 export const BYTE_AXIS_STEPS: readonly number[] = Array.from(
 	{ length: 21 },
 	(_, power) => 2 ** power * BYTES_PER_UNIT ** 2
@@ -79,16 +74,8 @@ export const BYTE_AXIS_STEPS: readonly number[] = Array.from(
 /** Ticks on a count axis: whole numbers only. */
 export const COUNT_AXIS_STEPS: readonly number[] = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000];
 
-/** `512 MiB`, `1,5 GiB`. */
-export function formatBytes(bytes: number): string {
-	let value = bytes;
-	let unit = 0;
-	while (Math.abs(value) >= BYTES_PER_UNIT && unit < BYTE_UNITS.length - 1) {
-		value /= BYTES_PER_UNIT;
-		unit++;
-	}
-	return `${sizeFormat.format(value)} ${BYTE_UNITS[unit]}`;
-}
+/** Memory in the units the quotas use (`512 MB`, `1,5 GB`), from the one size helper. */
+export { formatBytes };
 
 const shortTimeFormat = new Intl.DateTimeFormat('id-ID', { hour: '2-digit', minute: '2-digit' });
 const shortDayFormat = new Intl.DateTimeFormat('id-ID', { day: 'numeric', month: 'short' });

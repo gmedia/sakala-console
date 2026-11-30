@@ -5,6 +5,7 @@ import {
 	mapCreateProjectErrors
 } from './createProjectSchema';
 import { ApiError, NetworkError } from '$lib/api/errors';
+import { REPOSITORY_URL_MESSAGES } from './repositoryUrl';
 
 describe('createProjectFormSchema', () => {
 	it('memvalidasi form dengan input github_installation yang valid', () => {
@@ -99,8 +100,24 @@ describe('createProjectFormSchema', () => {
 		const result = createProjectFormSchema.safeParse(input);
 		expect(result.success).toBe(false);
 		if (!result.success) {
-			expect(result.error.flatten().fieldErrors.repository).toBeDefined();
+			expect(result.error.flatten().fieldErrors.repository).toEqual([
+				REPOSITORY_URL_MESSAGES.notGithub
+			]);
 		}
+	});
+
+	it('memakai aturan field URL, bukan regex kedua', () => {
+		const parse = (url: string) =>
+			createProjectFormSchema.safeParse({
+				name: 'valid-name',
+				branch: 'main',
+				repository: { type: 'public_url' as const, url }
+			}).success;
+
+		expect(parse('https://github.com/user/repo')).toBe(true);
+		expect(parse('git@github.com:user/repo.git')).toBe(true);
+		// The old regex took an underscore in the owner, which GitHub never allows.
+		expect(parse('https://github.com/user_name/repo')).toBe(false);
 	});
 });
 
