@@ -2,6 +2,7 @@
 	import { tick } from 'svelte';
 	import { toast } from 'svelte-sonner';
 	import Badge from '$lib/components/ui/Badge.svelte';
+	import BreakableUrl from '$lib/components/ui/BreakableUrl.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import FormField from '$lib/components/ui/FormField.svelte';
 	import LearnMore from '$lib/components/ui/LearnMore.svelte';
@@ -170,7 +171,9 @@
 			</div>
 			{#if view.active && status.email}
 				<p class="text-sm text-muted" data-testid="campus-claim">
-					<strong class="font-semibold wrap-anywhere text-foreground">{status.email}</strong>
+					<strong class="font-semibold wrap-anywhere text-foreground"
+						><BreakableUrl text={status.email} /></strong
+					>
 					{#if institutionLabel(status.institution)}
 						<span aria-hidden="true">·</span>
 						{institutionLabel(status.institution)}

@@ -2,6 +2,7 @@
 	import { resolve } from '$app/paths';
 	import { toast } from 'svelte-sonner';
 	import Badge from '$lib/components/ui/Badge.svelte';
+	import BreakableUrl from '$lib/components/ui/BreakableUrl.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { useCurrentUser } from '$lib/features/auth/queries';
 	import AdminPageHeader from '../AdminPageHeader.svelte';
@@ -160,6 +161,10 @@
 		/>
 	{/snippet}
 
+	{#snippet userEmail()}
+		<BreakableUrl text={user.email} />
+	{/snippet}
+
 	<FormPageLayout
 		panelLabel={ADMIN_PANEL_COPY.label}
 		{panel}
@@ -168,7 +173,7 @@
 		<DescriptionList
 			columns={2}
 			items={[
-				{ label: 'Email', value: user.email },
+				{ label: 'Email', content: userEmail },
 				{ label: 'Terdaftar', value: formatWibDateTime(user.created_at) },
 				{
 					label: 'Terakhir masuk',
@@ -195,13 +200,16 @@
 					columns={2}
 					items={[
 						{ label: 'Status', content: campusStatus },
-						{ label: 'Email kampus', value: claim.email ?? '-' },
+						{ label: 'Email kampus', content: campusEmail },
 						{ label: 'Institusi', value: claim.institution_domain, mono: true },
 						{ label: 'Tanggal', value: claimDateText(claim) },
 						...(claimNote ? [{ label: 'Catatan', value: claimNote }] : [])
 					]}
 				/>
 			</section>
+			{#snippet campusEmail()}
+				{#if claim.email}<BreakableUrl text={claim.email} />{:else}-{/if}
+			{/snippet}
 			{#snippet campusStatus()}
 				{@const view = claimStatusView(claim.status)}
 				<Badge tone={view.tone}>{view.label}</Badge>

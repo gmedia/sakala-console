@@ -4,6 +4,7 @@
 	import { ADMIN_CAMPUS_ERROR_CODES, ApiError } from '$lib/api/errors';
 	import type { AdminCampusClaim } from '$lib/api/resources/admin/institutions';
 	import Badge from '$lib/components/ui/Badge.svelte';
+	import BreakableUrl from '$lib/components/ui/BreakableUrl.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import EmptyState from '$lib/components/feedback/EmptyState.svelte';
 	import ListPageLayout from '$lib/components/layout/templates/ListPageLayout.svelte';
@@ -175,8 +176,12 @@
 										<p class="text-xs text-muted">@{claim.user.username}</p>
 									{:else}-{/if}
 								</td>
-								<td class="px-4 py-3">
-									<span class="wrap-anywhere">{claim.email ?? '-'}</span>
+								<td class="px-4 py-3 wrap-break-word">
+									<!-- Room for a typical campus address such as rani.putri@mhs.uinsaizu.ac.id on one
+									line; a longer one breaks after its @ or a dot, never inside a word. -->
+									<span class="block min-w-[24ch]">
+										{#if claim.email}<BreakableUrl text={claim.email} />{:else}-{/if}
+									</span>
 								</td>
 								<td class="px-4 py-3 font-mono whitespace-nowrap">{claim.institution_domain}</td>
 								<td class="px-4 py-3">

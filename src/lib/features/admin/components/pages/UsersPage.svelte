@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { resolve } from '$app/paths';
 	import Badge from '$lib/components/ui/Badge.svelte';
+	import BreakableUrl from '$lib/components/ui/BreakableUrl.svelte';
 	import ListPageLayout from '$lib/components/layout/templates/ListPageLayout.svelte';
 	import AdminPageHeader from '../AdminPageHeader.svelte';
 	import AdminError from '../AdminError.svelte';
@@ -98,7 +99,7 @@
 								</Badge>
 							</td>
 							<td class="px-4 py-3">
-								<p class="wrap-anywhere">{user.email}</p>
+								<p class="wrap-break-word"><BreakableUrl text={user.email} /></p>
 								<p class="text-xs {user.email_verified ? 'text-muted' : 'text-warning'}">
 									{user.email_verified ? 'Terverifikasi' : 'Belum terverifikasi'}
 								</p>
