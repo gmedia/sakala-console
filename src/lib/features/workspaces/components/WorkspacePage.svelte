@@ -30,6 +30,7 @@
 		ROLE_LABELS,
 		canManageWorkspace,
 		deleteGuard,
+		isClassSeat,
 		leaveGuard,
 		limitsWorkspaceId,
 		memberGuard,
@@ -46,6 +47,7 @@
 	import InviteMemberDialog from './InviteMemberDialog.svelte';
 	import RemoveMemberDialog from './RemoveMemberDialog.svelte';
 	import WorkspacePanel from './WorkspacePanel.svelte';
+	import { LEARN_COPY } from '$lib/features/learn/presentation';
 
 	let { workspaceId }: { workspaceId: string } = $props();
 
@@ -53,9 +55,11 @@
 	const workspaces = useActiveWorkspace();
 	const workspace = $derived(workspaces.workspaces.find((item) => item.id === workspaceId) ?? null);
 	const isTeam = $derived(workspace?.type === 'team');
-	const isOwner = $derived(canManageWorkspace(workspace?.role));
+	// A class seat (ADR-026) has members too, but the class manages them: nothing here changes it.
+	const isSeat = $derived(isClassSeat(workspace));
+	const isOwner = $derived(isTeam && canManageWorkspace(workspace?.role));
 
-	const membersQuery = createWorkspaceMembersQuery(() => (isTeam ? workspaceId : null));
+	const membersQuery = createWorkspaceMembersQuery(() => (isTeam || isSeat ? workspaceId : null));
 	const invitationsQuery = createWorkspaceInvitationsQuery(
 		() => workspaceId,
 		() => isTeam && isOwner
@@ -71,7 +75,12 @@
 	const invitations = $derived(invitationsQuery.data ?? []);
 	const myId = $derived(userQuery.data?.id);
 	const leaveBlocked = $derived(leaveGuard(workspace?.role, members));
-	const deleteBlocked = $derived(deleteGuard(limitsQuery.data?.quotas.current_projects_count));
+	const deleteBlocked = $derived(
+		deleteGuard(
+			limitsQuery.data?.quotas.current_projects_count,
+			limitsQuery.data?.learn?.current_classrooms_count
+		)
+	);
 	const limitRows = $derived(limitsQuery.data ? workspaceLimitRows(limitsQuery.data) : []);
 
 	const RENAME_EDITOR_ID = 'workspace-rename';
@@ -334,7 +343,7 @@
 
 	<!-- The form template: the workspace's people left, how roles and limits work right, leaving and
 	     deleting last on every screen. -->
-	<FormPageLayout panelLabel={COPY.panelLabel} {panel} after={danger}>
+	<FormPageLayout panelLabel={COPY.panelLabel} {panel} after={isSeat ? undefined : danger}>
 		<section class="flex min-w-0 flex-col gap-2" aria-labelledby="workspace-title">
 			<div class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
 				<h2
@@ -376,7 +385,12 @@
 					<span class="sr-only">{COPY.yourRole}</span>
 					{ROLE_LABELS[workspace.role]}
 				</Badge>
-				<span class="text-foreground">{COPY.team}</span>
+				{#if isSeat}
+					<Badge tone="info">{LEARN_COPY.seatBadge}</Badge>
+					<span class="text-foreground">{LEARN_COPY.seatType}</span>
+				{:else}
+					<span class="text-foreground">{COPY.team}</span>
+				{/if}
 				<span aria-hidden="true">·</span>
 				{#if limitsQuery.data}
 					<span data-testid="limit-profile">
@@ -411,6 +425,9 @@
 			{/if}
 		</section>
 
+		{#if isSeat}
+			<p class="text-sm text-muted" data-testid="seat-managed-note">{LEARN_COPY.seatManaged}</p>
+		{/if}
 		{#if workspace.role === 'viewer'}
 			<p class="text-sm text-muted" data-testid="viewer-note">
 				Kamu pengamat di workspace ini. {ROLE_DESCRIPTIONS.viewer}

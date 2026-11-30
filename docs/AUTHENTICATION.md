@@ -100,7 +100,7 @@ Login dengan email dan kata sandi tetap ditawarkan saat email mati, karena akun 
 | `/email-changed?status=`        | Link konfirmasi ganti email, dengan aturan `status` yang sama.                              |
 | `/reset-password?token=&email=` | Link reset. Keduanya dibaca sekali ke memori, lalu dihapus dari address bar.                |
 
-Token reset tidak boleh disimpan di storage atau ditulis ke log. Akibatnya, memuat ulang halaman reset menghilangkan token, dan halaman meminta user mengambil tautan baru.
+Token reset tidak boleh disimpan di storage atau ditulis ke log. Tautan kelas (`/kelas/gabung/{token}`, ADR-026) bisa dibuka tanpa sesi. Kalau orangnya perlu masuk dulu, token disimpan di `sessionStorage` tab itu dan `returnTo` hanya `/kelas/gabung`, supaya token tidak ikut ke `return_url` OAuth di API, ke `localStorage`, atau ke alamat halaman login; `/kelas/gabung` mengambilnya sekali lalu menghapusnya. Akibatnya, memuat ulang halaman reset menghilangkan token, dan halaman meminta user mengambil tautan baru.
 
 Teks lupa kata sandi dan kirim ulang verifikasi selalu generik ("kalau email ini terdaftar..."), mengikuti API yang menjawab sama untuk email terdaftar maupun tidak. Aturan kata sandi di UI hanya minimal 8 karakter, sesuai `Password::defaults()` di `sakala-api`.
 

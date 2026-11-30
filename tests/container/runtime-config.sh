@@ -116,6 +116,14 @@ for path in / /index.html /admin /projects; do
     expect_equal "shell $path: X-Frame-Options" 'DENY' "$(header_value X-Frame-Options "$response")"
     expect_equal "shell $path: Referrer-Policy" 'strict-origin-when-cross-origin' "$(header_value Referrer-Policy "$response")"
 done
+# A class link holds its token in the path (ADR-026), so its page sends no Referer at all.
+for path in /kelas/gabung/V5cOWTUeB5DrIunN2iO4h1_xRsgxf6jRteJMcpny-eE /kelas/gabung; do
+    response=$(headers "$path")
+    expect_contains "class link $path: served as the SPA shell" 'Content-Type: text/html' "$response"
+    expect_equal "class link $path: Referrer-Policy" 'no-referrer' "$(header_value Referrer-Policy "$response")"
+    expect_contains "class link $path: keeps the CSP" "Content-Security-Policy: default-src 'self'" "$response"
+done
+expect_equal "class pages: /kelas keeps the default Referrer-Policy" 'strict-origin-when-cross-origin' "$(header_value Referrer-Policy "$(headers /kelas)")"
 compressed=$(curl -sS -D - -o /dev/null -H 'Accept-Encoding: gzip' "http://127.0.0.1:$port/admin" | tr -d '\r')
 expect_equal "shell: still gzip-compressed by Caddy" 'gzip' "$(header_value Content-Encoding "$compressed")"
 expect_equal "shell: compressed response keeps no-transform" 'no-cache, no-transform' "$(header_value Cache-Control "$compressed")"

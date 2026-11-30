@@ -1,0 +1,8 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kelas ini sudah penuh. Hubungi pengajarmu.",
+		"code": "CLASSROOM_FULL",
+		"limit": 1
+	}
+}

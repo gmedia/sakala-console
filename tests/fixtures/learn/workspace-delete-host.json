@@ -1,0 +1,12 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Workspace ini masih punya kelas. Hapus semuanya dulu, lalu hapus workspace-nya.",
+		"code": "WORKSPACE_NOT_EMPTY",
+		"projects": 0,
+		"databases": 0,
+		"buckets": 0,
+		"valkeys": 0,
+		"classrooms": 2
+	}
+}

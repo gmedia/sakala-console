@@ -49,6 +49,8 @@ export const queryKeys = {
 		valkeys: (workspaceId: string) => ['workspaces', 'valkeys', workspaceId] as const,
 		valkey: (workspaceId: string, valkeyId: string) =>
 			['workspaces', 'valkeys', workspaceId, valkeyId] as const,
+		/** A host team's classes (ADR-026); leaving or deleting the team drops them with it. */
+		classrooms: (workspaceId: string) => ['workspaces', 'classrooms', workspaceId] as const,
 		/** Under `pilot-limits`, so invalidating that prefix still refreshes every workspace's limits. */
 		limits: (workspaceId: string | null) => ['pilot-limits', workspaceId ?? 'personal'] as const
 	},
@@ -115,6 +117,17 @@ export const queryKeys = {
 	customDomains: {
 		list: (projectId: string) => ['custom-domains', projectId] as const
 	},
+	/** One class and its link (ADR-026), read by its staff. */
+	classrooms: {
+		all: ['classrooms'] as const,
+		detail: (classroomId: string) => ['classrooms', classroomId] as const,
+		joinLink: (classroomId: string) => ['classrooms', classroomId, 'join-link'] as const
+	},
+	/**
+	 * The public side of a class link. Read once: the token either works or it does not, and the
+	 * API limits these reads per IP.
+	 */
+	classroomInvite: (token: string) => ['classroom-invite', token] as const,
 	/** The signed-in account's campus email verification (ADR-025). */
 	campusVerification: ['campus-verification'] as const,
 	domainPreview: (name: string) => ['domain-preview', name] as const,
@@ -135,7 +148,8 @@ export function workspaceIdOfQueryKey(key: QueryKey): string | null {
 			kind === 'invitations' ||
 			kind === 'databases' ||
 			kind === 'buckets' ||
-			kind === 'valkeys')
+			kind === 'valkeys' ||
+			kind === 'classrooms')
 	) {
 		return typeof scope === 'string' && scope ? scope : null;
 	}

@@ -1,0 +1,72 @@
+import { createQuery } from '@tanstack/svelte-query';
+import { queryKeys } from '$lib/api/query-keys';
+import {
+	getClassroom,
+	getClassroomInvite,
+	getClassroomJoinLink,
+	listClassrooms
+} from '$lib/api/resources/classrooms';
+
+/** A host team's classes; asked only while the server's flag is on, since off it answers 404. */
+export function createClassroomsQuery(
+	workspaceId: () => string | null,
+	options: () => { enabled?: boolean } = () => ({})
+) {
+	return createQuery(() => {
+		const id = workspaceId();
+		return {
+			queryKey: queryKeys.workspaces.classrooms(id ?? ''),
+			queryFn: () => listClassrooms(id ?? ''),
+			enabled: Boolean(id) && (options().enabled ?? true)
+		};
+	});
+}
+
+export function createClassroomQuery(classroomId: () => string) {
+	return createQuery(() => {
+		const id = classroomId();
+		return {
+			queryKey: queryKeys.classrooms.detail(id),
+			queryFn: () => getClassroom(id),
+			enabled: Boolean(id),
+			// A 403 or 404 does not change on a second try.
+			retry: false
+		};
+	});
+}
+
+/**
+ * The class link to copy again, for teachers while the class says one is valid. A missing one is a
+ * 404 with a code, which the card reads as "no link".
+ */
+export function createClassroomJoinLinkQuery(classroomId: () => string, enabled: () => boolean) {
+	return createQuery(() => {
+		const id = classroomId();
+		return {
+			queryKey: queryKeys.classrooms.joinLink(id),
+			queryFn: () => getClassroomJoinLink(id),
+			enabled: Boolean(id) && enabled(),
+			retry: false,
+			refetchOnWindowFocus: false
+		};
+	});
+}
+
+/**
+ * The public side of a class link. Read once: the token either works or not, and the API limits
+ * these reads per IP, which a whole class behind one campus NAT shares.
+ */
+export function createClassroomInviteQuery(token: () => string) {
+	return createQuery(() => {
+		const value = token();
+		return {
+			queryKey: queryKeys.classroomInvite(value),
+			queryFn: () => getClassroomInvite(value),
+			enabled: Boolean(value),
+			retry: false,
+			staleTime: Infinity,
+			refetchOnWindowFocus: false,
+			refetchOnReconnect: false
+		};
+	});
+}

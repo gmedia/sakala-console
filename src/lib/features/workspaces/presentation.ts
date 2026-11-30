@@ -36,11 +36,46 @@ export function workspaceLabel(workspace: Pick<WorkspaceSummary, 'name' | 'type'
 	return workspace.type === 'personal' ? 'Pribadi' : workspace.name;
 }
 
+/**
+ * A participant's class seat (ADR-026). Its name and members belong to the class: the API refuses
+ * renaming, deleting, inviting, changing roles, and leaving with a plain 403, so the Console never
+ * offers them.
+ */
+export function isClassSeat(workspace: Pick<WorkspaceSummary, 'type'> | null | undefined): boolean {
+	return workspace?.type === 'class_seat';
+}
+
+/** Owners manage a team; nobody manages a class seat or a personal workspace by hand. */
+export function canManageWorkspaceOf(
+	workspace: Pick<Workspace, 'type' | 'role'> | null | undefined
+): boolean {
+	return workspace?.type === 'team' && canManageWorkspace(workspace.role);
+}
+
+/**
+ * The workspaces offered in the switcher. A class seat where the user is a viewer belongs to a
+ * class they teach: thirty of them would bury the user's own workspaces, so they open from the
+ * Kelas page instead. The active one stays, so the switcher still says where the user is.
+ */
+export function switcherWorkspaces<T extends Pick<Workspace, 'id' | 'type' | 'role'>>(
+	workspaces: readonly T[],
+	activeId: string | null | undefined
+): { own: T[]; seats: T[] } {
+	const visible = workspaces.filter(
+		(workspace) =>
+			!(workspace.type === 'class_seat' && workspace.role === 'viewer') || workspace.id === activeId
+	);
+	return {
+		own: visible.filter((workspace) => workspace.type !== 'class_seat'),
+		seats: visible.filter((workspace) => workspace.type === 'class_seat')
+	};
+}
+
 /** The pilot-limits parameter: the personal workspace is the API's default and is asked without it. */
 export function limitsWorkspaceId(
 	workspace: Pick<Workspace, 'id' | 'type'> | null | undefined
 ): string | null {
-	return workspace && workspace.type === 'team' ? workspace.id : null;
+	return workspace && workspace.type !== 'personal' ? workspace.id : null;
 }
 
 export function countOwners(members: readonly Pick<WorkspaceMember, 'role'>[]): number {
@@ -86,9 +121,17 @@ export function workspaceCountsLabel(
 		: projects;
 }
 
-export function deleteGuard(projectCount: number | undefined): string | null {
-	if (!projectCount) return null;
-	return `Workspace ini masih punya ${projectCount} proyek. Hapus proyeknya dulu lewat tab Pengaturan di halaman proyek, lalu hapus workspace-nya.`;
+export function deleteGuard(
+	projectCount: number | undefined,
+	classroomCount: number | undefined = 0
+): string | null {
+	if (projectCount) {
+		return `Workspace ini masih punya ${projectCount} proyek. Hapus proyeknya dulu lewat tab Pengaturan di halaman proyek, lalu hapus workspace-nya.`;
+	}
+	if (classroomCount) {
+		return `Workspace ini masih punya ${classroomCount} kelas. Hapus kelasnya dulu lewat menu Kelas, lalu hapus workspace-nya.`;
+	}
+	return null;
 }
 
 /**

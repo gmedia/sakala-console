@@ -203,6 +203,29 @@ export const ADMIN_CAMPUS_ERROR_CODES = {
 	profileAutomatic: 'LIMIT_PROFILE_AUTOMATIC'
 } as const;
 
+/**
+ * Refusals of Sakala Learn (ADR-026, sakala-api docs/LEARN.md). The extra fields are read through
+ * `parseClassroomRefusal()` in `api/resources/classroom-refusals.ts`.
+ */
+export const LEARN_ERROR_CODES = {
+	/** 422 with `limit` and `current`: the host already holds as many classes as it may. */
+	limitReached: 'CLASSROOM_LIMIT_REACHED',
+	/** 422 with `limit`: the class has as many active participants as it may. */
+	full: 'CLASSROOM_FULL',
+	/** 409: the class ended (or its end date passed); no joining, no new link. */
+	archived: 'CLASSROOM_ARCHIVED',
+	/** 404: wrong, replaced, revoked, or expired link; one answer for all. */
+	inviteInvalid: 'CLASSROOM_INVITE_INVALID',
+	/** 409 with `seat_workspace_id`: this account already takes part in the class. */
+	alreadyJoined: 'CLASSROOM_ALREADY_JOINED',
+	/** 404: the class has no valid link to copy again. */
+	joinLinkMissing: 'CLASSROOM_JOIN_LINK_MISSING',
+	/** 409 with `participants`: a class with active participants is not deleted. */
+	notEmpty: 'CLASSROOM_NOT_EMPTY',
+	/** 403: joining needs a verified account email. */
+	emailVerificationRequired: 'EMAIL_VERIFICATION_REQUIRED'
+} as const;
+
 export type ValidationErrors = Record<string, string[]>;
 
 export type ApiErrorMeta = {

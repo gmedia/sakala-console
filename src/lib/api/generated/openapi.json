@@ -1934,6 +1934,7 @@
                                 "usage_signal",
                                 "institution_verification",
                                 "institution_domain",
+                                "classroom",
                                 "system",
                                 "github_app",
                                 "github_installation"
@@ -1975,6 +1976,7 @@
                                 "usage_signal",
                                 "institution_verification",
                                 "institution_domain",
+                                "classroom",
                                 "system",
                                 "github_app",
                                 "github_installation"
@@ -3533,6 +3535,948 @@
                         "in": "path",
                         "required": true,
                         "description": "The project ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/workspaces/{workspace}/classrooms": {
+            "get": {
+                "operationId": "v1.app.workspaces.classrooms.index",
+                "summary": "The workspace's classes, newest first, for any of its members. `role` says whether the caller teaches or\nmentors each one; members who are neither see the class and its participant count only. Whether the\nworkspace may create one more is in `learn` of `GET app/pilot-limits`",
+                "tags": [
+                    "Classroom"
+                ],
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ClassroomResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ClassroomResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.app.workspaces.classrooms.store",
+                "summary": "Create a class on a team whose limit profile allows one more, with the caller as its teacher. Owners and\nmembers of the team only",
+                "tags": [
+                    "Classroom"
+                ],
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreClassroomRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`ClassroomResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ClassroomResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The workspace holds `limit` classes, active and archived, which is all its limit profile allows (`learn.max_classrooms` in `GET app/pilot-limits`). A personal workspace and a class seat never host classes (`limit` 0). Counted under the workspace row lock.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The workspace holds `limit` classes, active and archived, which is all its limit profile allows (`learn.max_classrooms` in `GET app/pilot-limits`). A personal workspace and a class seat never host classes (`limit` 0). Counted under the workspace row lock.",
+                                                    "enum": [
+                                                        "CLASSROOM_LIMIT_REACHED"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                },
+                                                "current": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "limit",
+                                                "current"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/classrooms/{classroom}": {
+            "get": {
+                "operationId": "v1.app.classrooms.show",
+                "summary": "A class, for its teachers and mentors",
+                "tags": [
+                    "Classroom"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ClassroomResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ClassroomResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "v1.app.classrooms.update",
+                "summary": "Change a class's name, end date, archive days, or whether it asks for a student number. Teachers only",
+                "tags": [
+                    "Classroom"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateClassroomRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`ClassroomResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ClassroomResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.app.classrooms.destroy",
+                "summary": "Delete a class nobody takes part in, with its staff. Teachers only. Its team can then be deleted",
+                "tags": [
+                    "Classroom"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomNotEmptyException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/classroom-invites/{token}/accept": {
+            "post": {
+                "operationId": "v1.app.classroom-invites.accept",
+                "summary": "Join the class: needs a verified account email. Makes the caller's class seat, a workspace they own where the\nclass staff are viewers, under the class's seat limits",
+                "tags": [
+                    "ClassroomInvite"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/JoinClassroomRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`ClassroomEnrollmentResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ClassroomEnrollmentResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The account email is not verified yet. Joining a class needs a verified one; reading the class link does not.\n\nAuthorization error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The account email is not verified yet. Joining a class needs a verified one; reading the class link does not.",
+                                                    "enum": [
+                                                        "EMAIL_VERIFICATION_REQUIRED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ClassroomInviteInvalidException"
+                    },
+                    "409": {
+                        "description": "The class is no longer `active`, or its `ends_at` has passed: joining and making a class link are refused.\n\nThe account already takes part in this class. `seat_workspace_id` is its class seat, to open instead.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The class is no longer `active`, or its `ends_at` has passed: joining and making a class link are refused.",
+                                                    "enum": [
+                                                        "CLASSROOM_ARCHIVED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The account already takes part in this class. `seat_workspace_id` is its class seat, to open instead.",
+                                                    "enum": [
+                                                        "CLASSROOM_ALREADY_JOINED"
+                                                    ]
+                                                },
+                                                "seat_workspace_id": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "seat_workspace_id"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The class has `limit` active participants, all its host allows. Counted under the class row lock, so two joins cannot both take the last place. Nothing was created.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The class has `limit` active participants, all its host allows. Counted under the class row lock, so two joins cannot both take the last place. Nothing was created.",
+                                                    "enum": [
+                                                        "CLASSROOM_FULL"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "limit"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/public/classroom-invites/{token}": {
+            "get": {
+                "operationId": "v1.public.classroom-invites.show",
+                "summary": "Read the class behind a link without a session and without joining: the class and host names, the teachers'\nnames, whether it asks for a student number, and when the link expires. Rate limited per IP",
+                "tags": [
+                    "ClassroomInvite"
+                ],
+                "parameters": [
+                    {
+                        "name": "token",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ClassroomInviteResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ClassroomInviteResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ClassroomInviteInvalidException"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomArchivedException"
+                    }
+                },
+                "security": []
+            }
+        },
+        "/v1/app/classrooms/{classroom}/join-link": {
+            "get": {
+                "operationId": "v1.app.classrooms.join-link.show",
+                "summary": "The class link that works now, for its teachers to copy again",
+                "tags": [
+                    "ClassroomJoinLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ClassroomJoinLinkResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ClassroomJoinLinkResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "description": "The class has no class link, it was revoked, or it expired. `POST .../join-link` makes a new one.\n\nNot found",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The class has no class link, it was revoked, or it expired. `POST .../join-link` makes a new one.",
+                                                    "enum": [
+                                                        "CLASSROOM_JOIN_LINK_MISSING"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.app.classrooms.join-link.store",
+                "summary": "Make a new class link. It replaces the current one, which stops working at once",
+                "tags": [
+                    "ClassroomJoinLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "201": {
+                        "description": "`ClassroomJoinLinkResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ClassroomJoinLinkResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomArchivedException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.app.classrooms.join-link.destroy",
+                "summary": "Stop the class link. `204` also when there is none",
+                "tags": [
+                    "ClassroomJoinLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
                         "schema": {
                             "type": "string",
                             "format": "uuid"
@@ -9729,7 +10673,7 @@
                         }
                     },
                     "422": {
-                        "description": "The address is not a campus email this installation accepts: its domain is not under an allowed suffix (`ac.id` on Sakala), it is the suffix itself, or it is not a valid address. Nothing was sent.\n\nAddresses under this domain are not accepted for campus verification (an admin block or `SAKALA_CAMPUS_EMAIL_BLOCKED_DOMAINS`). Existing claims are not affected. Nothing was sent.\n\nAn admin revoked this account's verification of this address (canonical form). The account cannot claim it again until an admin allows it. Other accounts and other addresses are not affected. Nothing was sent.\n\nVerified and grace claims across the installation reached `SAKALA_CAMPUS_VERIFICATION_MAX_ACTIVE`. Answered before any email is sent, and again on confirm if the last place was taken meanwhile. Renewing or changing the address of an active claim never counts again.\n\nValidation error",
+                        "description": "The address is not a campus email this installation accepts. `reason` is `domain` when its domain is not under an allowed suffix (`ac.id` on Sakala) or is the suffix itself, and `address` when the address is written in a form verification does not take: quotes, comments, or non-ASCII letters before the `@`, or a host that is not a valid domain. Nothing was sent.\n\nAddresses under this domain are not accepted for campus verification (an admin block or `SAKALA_CAMPUS_EMAIL_BLOCKED_DOMAINS`). Existing claims are not affected. Nothing was sent.\n\nAn admin revoked this account's verification of this address (canonical form). The account cannot claim it again until an admin allows it. Other accounts and other addresses are not affected. Nothing was sent.\n\nVerified and grace claims across the installation reached `SAKALA_CAMPUS_VERIFICATION_MAX_ACTIVE`. Answered before any email is sent, and again on confirm if the last place was taken meanwhile. Renewing or changing the address of an active claim never counts again.\n\nValidation error",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -9743,15 +10687,19 @@
                                                 },
                                                 "code": {
                                                     "type": "string",
-                                                    "description": "The address is not a campus email this installation accepts: its domain is not under an allowed suffix (`ac.id` on Sakala), it is the suffix itself, or it is not a valid address. Nothing was sent.",
+                                                    "description": "The address is not a campus email this installation accepts. `reason` is `domain` when its domain is not under an allowed suffix (`ac.id` on Sakala) or is the suffix itself, and `address` when the address is written in a form verification does not take: quotes, comments, or non-ASCII letters before the `@`, or a host that is not a valid domain. Nothing was sent.",
                                                     "enum": [
                                                         "CAMPUS_EMAIL_NOT_ELIGIBLE"
                                                     ]
+                                                },
+                                                "reason": {
+                                                    "type": "string"
                                                 }
                                             },
                                             "required": [
                                                 "message",
-                                                "code"
+                                                "code",
+                                                "reason"
                                             ]
                                         },
                                         {
@@ -12206,7 +13154,7 @@
         "/v1/app/pilot-limits": {
             "get": {
                 "operationId": "v1.app.pilot-limits.show",
-                "summary": "Quotas, usage, and runtime maximums of one workspace: the one named by\n`workspace_id`, or the caller's personal workspace, plus whether this\ninstallation offers managed databases (`databases.available`) and\nbuckets (`buckets.available`) and Valkey stores (`valkeys.available`)\nright now",
+                "summary": "Quotas, usage, and runtime maximums of one workspace: the one named by\n`workspace_id`, or the caller's personal workspace, plus whether this\ninstallation offers managed databases (`databases.available`) and\nbuckets (`buckets.available`) and Valkey stores (`valkeys.available`)\nright now, and how many classes the workspace may hold (`learn`)",
                 "tags": [
                     "PilotLimits"
                 ],
@@ -19582,7 +20530,7 @@
         "/v1/app/workspaces/{workspace}/members": {
             "get": {
                 "operationId": "v1.app.workspaces.members.index",
-                "summary": "Members of the workspace. Any member may list them; only owners see email addresses",
+                "summary": "Members of the workspace. Any member may list them; only owners see email addresses, and nobody on a class seat",
                 "tags": [
                     "WorkspaceMember"
                 ],
@@ -20142,6 +21090,46 @@
                                     ]
                                 }
                             },
+                            "classroom_enrollments": {
+                                "type": "array",
+                                "description": "Places in classes (ADR-026): the class, the status, the student number given when joining, and\nwhen. An enrollment that ended with a deleted account is no longer linked to it.",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "classroom_id": {
+                                            "type": "string"
+                                        },
+                                        "classroom_name": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "status": {
+                                            "type": "string"
+                                        },
+                                        "student_number": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "joined_at": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "classroom_id",
+                                        "classroom_name",
+                                        "status",
+                                        "student_number",
+                                        "joined_at"
+                                    ]
+                                }
+                            },
                             "workspaces": {
                                 "type": "array",
                                 "items": {
@@ -20160,7 +21148,8 @@
                                             "type": "string",
                                             "enum": [
                                                 "personal",
-                                                "team"
+                                                "team",
+                                                "class_seat"
                                             ]
                                         },
                                         "role": {
@@ -20213,6 +21202,7 @@
                             "oauth_accounts",
                             "github_installations",
                             "institution_verifications",
+                            "classroom_enrollments",
                             "workspaces"
                         ]
                     },
@@ -22382,7 +23372,8 @@
                         "description": "`personal` or `team`.",
                         "enum": [
                             "personal",
-                            "team"
+                            "team",
+                            "class_seat"
                         ]
                     },
                     "limit_profile": {
@@ -22409,10 +23400,11 @@
                             "string",
                             "null"
                         ],
-                        "description": "Who attached the profile: `admin`, or `institution` for the campus profile of a verified campus email\n(ADR-025); null without a profile. Only `institution` is ever detached automatically.",
+                        "description": "Who attached the profile: `admin`, `institution` for the campus profile of a verified campus email\n(ADR-025), or `classroom` for the seat profile of a class seat (ADR-026); null without a profile. Only\n`institution` is ever detached automatically.",
                         "enum": [
                             "admin",
                             "institution",
+                            "classroom",
                             null
                         ]
                     },
@@ -24361,6 +25353,228 @@
                 ],
                 "title": "ChangePasswordRequest"
             },
+            "ClassroomEnrollmentResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "classroom_id": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "`active` right after joining; `ended` once the participant's account is deleted.",
+                        "enum": [
+                            "active",
+                            "ended"
+                        ]
+                    },
+                    "source": {
+                        "type": "string",
+                        "description": "How the participant joined: `link`.",
+                        "const": "link"
+                    },
+                    "student_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The student number given on joining; null when the class does not ask for one."
+                    },
+                    "joined_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "seat_workspace": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The participant's class seat: a workspace of type `class_seat` they own, with the class staff as\nviewers. It also appears in `GET app/workspaces`.",
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "slug": {
+                                "type": "string"
+                            },
+                            "type": {
+                                "type": "string",
+                                "const": "class_seat"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "slug",
+                            "type"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "classroom_id",
+                    "status",
+                    "source",
+                    "student_number",
+                    "joined_at",
+                    "seat_workspace"
+                ],
+                "title": "ClassroomEnrollmentResource"
+            },
+            "ClassroomInviteResource": {
+                "type": "object",
+                "properties": {
+                    "classroom_name": {
+                        "type": "string"
+                    },
+                    "host_name": {
+                        "type": "string",
+                        "description": "The name of the team that hosts the class."
+                    },
+                    "teacher_names": {
+                        "type": "array",
+                        "description": "Names of the class's teachers, oldest first.",
+                        "items": {
+                            "type": "string"
+                        }
+                    },
+                    "asks_student_number": {
+                        "type": "boolean",
+                        "description": "Whether joining asks for a student number (NIM)."
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "description": "When this link stops working."
+                    }
+                },
+                "required": [
+                    "classroom_name",
+                    "host_name",
+                    "teacher_names",
+                    "asks_student_number",
+                    "expires_at"
+                ],
+                "title": "ClassroomInviteResource"
+            },
+            "ClassroomJoinLinkResource": {
+                "type": "object",
+                "properties": {
+                    "classroom_id": {
+                        "type": "string"
+                    },
+                    "token": {
+                        "type": "string",
+                        "description": "The class link token, 43 characters of base64url. Shown only in this response: the API keeps its\nhash. The Console builds `/kelas/gabung/{token}` from it."
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "description": "When the link stops working: 14 days from now."
+                    }
+                },
+                "required": [
+                    "classroom_id",
+                    "token",
+                    "expires_at"
+                ],
+                "title": "ClassroomJoinLinkResource"
+            },
+            "ClassroomResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "host_workspace_id": {
+                        "type": "string",
+                        "description": "The team workspace the class belongs to."
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "type": "string",
+                        "description": "`active` for now; `archived` and `purged` arrive with the end-of-class sweep.",
+                        "enum": [
+                            "active",
+                            "archived",
+                            "purged"
+                        ]
+                    },
+                    "ends_at": {
+                        "type": "string"
+                    },
+                    "archive_days": {
+                        "type": "integer",
+                        "description": "Days participant data is kept after the class ends (7 to 90)."
+                    },
+                    "asks_student_number": {
+                        "type": "boolean",
+                        "description": "Whether joining asks for a student number (NIM)."
+                    },
+                    "participants_count": {
+                        "type": "integer",
+                        "description": "Active participants."
+                    },
+                    "max_participants": {
+                        "type": "integer",
+                        "description": "Active participants the class may have, from the host's limit profile or the installation default."
+                    },
+                    "role": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The caller's role in the class: `teacher`, `mentor`, or null for a host member who is not staff.",
+                        "enum": [
+                            "teacher",
+                            "mentor",
+                            null
+                        ]
+                    },
+                    "join_link_expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the current class link expires; null when there is none, it expired, or the caller is not staff.\nThe link itself is only in the response that made it."
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "host_workspace_id",
+                    "name",
+                    "status",
+                    "ends_at",
+                    "archive_days",
+                    "asks_student_number",
+                    "participants_count",
+                    "max_participants",
+                    "role",
+                    "join_link_expires_at",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "ClassroomResource"
+            },
             "CleanupAgentNodeRequest": {
                 "type": "object",
                 "properties": {
@@ -24786,7 +26000,8 @@
                                 "type": "string",
                                 "enum": [
                                     "personal",
-                                    "team"
+                                    "team",
+                                    "class_seat"
                                 ]
                             }
                         },
@@ -26675,7 +27890,8 @@
                                 "type": "string",
                                 "enum": [
                                     "personal",
-                                    "team"
+                                    "team",
+                                    "class_seat"
                                 ]
                             }
                         },
@@ -27019,10 +28235,11 @@
                             "string",
                             "null"
                         ],
-                        "description": "Who attached the personal workspace's limit profile: `admin`, `institution` (this verification), or\nnull without one.",
+                        "description": "Who attached the personal workspace's limit profile: `admin`, `institution` (this verification), or\nnull without one. `classroom` only ever appears on a class seat, never on a personal workspace.",
                         "enum": [
                             "admin",
                             "institution",
+                            "classroom",
                             null
                         ]
                     }
@@ -27041,6 +28258,21 @@
                     "profile_source"
                 ],
                 "title": "InstitutionVerificationStatusResource"
+            },
+            "JoinClassroomRequest": {
+                "type": "object",
+                "properties": {
+                    "student_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Student number (NIM): letters, digits, dots, and hyphens, up to 32 characters. Required when the class\nhas `asks_student_number`; ignored otherwise.",
+                        "pattern": "^[A-Za-z0-9.\\-]+$",
+                        "maxLength": 32
+                    }
+                },
+                "title": "JoinClassroomRequest"
             },
             "LatestDeploymentResource": {
                 "type": "object",
@@ -27271,6 +28503,41 @@
                         ],
                         "description": "Scheduled runs the workspace runs at once. `null` follows the global `SAKALA_SCHEDULE_DEFAULT_MAX_CONCURRENT_RUNS`; `0` runs none."
                     },
+                    "max_classrooms": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Classes a team under this profile may hold (ADR-026). `null` follows `SAKALA_CLASSROOM_DEFAULT_MAX_COUNT` (0)."
+                    },
+                    "max_classroom_participants": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Active participants per class. `null` follows `SAKALA_CLASSROOM_DEFAULT_MAX_PARTICIPANTS` (10)."
+                    },
+                    "classroom_seat_limit_profile_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Profile attached to each new class seat of such a team; `null` for the class seat defaults."
+                    },
+                    "max_classroom_active_containers": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Running containers of all seats of one class together; stored, enforced from a later release."
+                    },
+                    "max_classroom_builds_per_hour": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Builds of all seats of one class per rolling hour; stored, enforced from a later release."
+                    },
                     "workspaces_count": {
                         "type": [
                             "integer",
@@ -27315,6 +28582,11 @@
                     "max_schedules",
                     "min_schedule_interval_minutes",
                     "max_concurrent_job_runs",
+                    "max_classrooms",
+                    "max_classroom_participants",
+                    "classroom_seat_limit_profile_id",
+                    "max_classroom_active_containers",
+                    "max_classroom_builds_per_hour",
                     "created_at",
                     "updated_at"
                 ],
@@ -27536,7 +28808,7 @@
                             "object",
                             "null"
                         ],
-                        "description": "The limit profile attached to the workspace, or null when it runs under the default for its type.\n`source` says who attached it: `admin`, or `institution` for the \"Kampus terverifikasi\" profile of a\nverified campus email (ADR-025).",
+                        "description": "The limit profile attached to the workspace, or null when it runs under the default for its type.\n`source` says who attached it: `admin`, `institution` for the \"Kampus terverifikasi\" profile of a\nverified campus email (ADR-025), or `classroom` for the seat profile a class gave its class seat (ADR-026).",
                         "properties": {
                             "id": {
                                 "type": "string"
@@ -27552,6 +28824,7 @@
                                 "enum": [
                                     "admin",
                                     "institution",
+                                    "classroom",
                                     null
                                 ]
                             }
@@ -27926,6 +29199,26 @@
                         "required": [
                             "enabled"
                         ]
+                    },
+                    "learn": {
+                        "type": "object",
+                        "description": "Sakala Learn on this installation (ADR-026). `enabled` follows `SAKALA_LEARN_ENABLED`; while it is false\nthe class endpoints answer 404 and the Console hides the Kelas menu. `max_classrooms` is how many\nclasses this workspace may hold, active and archived, from its limit profile or\n`SAKALA_CLASSROOM_DEFAULT_MAX_COUNT` (0 by default; always 0 for a personal workspace or a class seat);\n`current_classrooms_count` how many it holds. The Console offers \"Buat kelas\" while it is below.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean"
+                            },
+                            "max_classrooms": {
+                                "type": "integer"
+                            },
+                            "current_classrooms_count": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "enabled",
+                            "max_classrooms",
+                            "current_classrooms_count"
+                        ]
                     }
                 },
                 "required": [
@@ -27944,7 +29237,8 @@
                     "schedules",
                     "valkeys",
                     "custom_domains",
-                    "campus_verification"
+                    "campus_verification",
+                    "learn"
                 ],
                 "title": "PilotLimitsResource"
             },
@@ -29372,7 +30666,8 @@
                                 "type": "string",
                                 "enum": [
                                     "personal",
-                                    "team"
+                                    "team",
+                                    "class_seat"
                                 ]
                             }
                         },
@@ -30397,6 +31692,36 @@
                 },
                 "title": "StoreBucketRequest"
             },
+            "StoreClassroomRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Up to 120 characters.",
+                        "maxLength": 120
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the class ends, ISO 8601 with an offset: in the future, at most 366 days ahead."
+                    },
+                    "archive_days": {
+                        "type": "integer",
+                        "description": "Days participant data is kept after the class ends, 7 to 90. Default 30.",
+                        "minimum": 7,
+                        "maximum": 90
+                    },
+                    "asks_student_number": {
+                        "type": "boolean",
+                        "description": "Whether joining asks for a student number (NIM). Default false."
+                    }
+                },
+                "required": [
+                    "name",
+                    "ends_at"
+                ],
+                "title": "StoreClassroomRequest"
+            },
             "StoreDatabaseRequest": {
                 "type": "object",
                 "properties": {
@@ -30728,6 +32053,50 @@
                         "description": "Scheduled runs the workspace runs at once; a due run beyond that waits. `null` (the default) follows\n`SAKALA_SCHEDULE_DEFAULT_MAX_CONCURRENT_RUNS`; `0` runs none.",
                         "minimum": 0,
                         "maximum": 100
+                    },
+                    "max_classrooms": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Classes a team under this profile may hold, active and archived (ADR-026). `null` (the default) follows\n`SAKALA_CLASSROOM_DEFAULT_MAX_COUNT` (0); only team workspaces host classes.",
+                        "minimum": 0,
+                        "maximum": 100
+                    },
+                    "max_classroom_participants": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Active participants per class of such a team. `null` (the default) follows\n`SAKALA_CLASSROOM_DEFAULT_MAX_PARTICIPANTS` (10).",
+                        "minimum": 0,
+                        "maximum": 500
+                    },
+                    "classroom_seat_limit_profile_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid",
+                        "description": "Limit profile attached to each class seat made from now on in such a team's classes. `null` (the\ndefault) leaves seats on the class seat defaults: 2 projects, 1 container, 256 MB, 500 milli CPU, 4\nbuilds per hour, sleep after 10 minutes, nothing managed. A seat profile's null fields follow the\nsame defaults. Not this profile itself."
+                    },
+                    "max_classroom_active_containers": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Running containers of all seats of one class together. Stored now; enforced from a later release.",
+                        "minimum": 0,
+                        "maximum": 1000
+                    },
+                    "max_classroom_builds_per_hour": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Builds of all seats of one class per rolling hour. Stored now; enforced from a later release.",
+                        "minimum": 0,
+                        "maximum": 1000
                     }
                 },
                 "required": [
@@ -31192,6 +32561,32 @@
                     }
                 },
                 "title": "UpdateBucketRequest"
+            },
+            "UpdateClassroomRequest": {
+                "type": "object",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "Up to 120 characters.",
+                        "maxLength": 120
+                    },
+                    "ends_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When the class ends: in the future, at most 366 days ahead."
+                    },
+                    "archive_days": {
+                        "type": "integer",
+                        "description": "Days participant data is kept after the class ends, 7 to 90.",
+                        "minimum": 7,
+                        "maximum": 90
+                    },
+                    "asks_student_number": {
+                        "type": "boolean",
+                        "description": "Whether joining asks for a student number (NIM). Applies to joins from now on."
+                    }
+                },
+                "title": "UpdateClassroomRequest"
             },
             "UpdateDatabaseRequest": {
                 "type": "object",
@@ -32558,7 +33953,8 @@
                         "type": "string",
                         "enum": [
                             "personal",
-                            "team"
+                            "team",
+                            "class_seat"
                         ]
                     },
                     "role": {
@@ -32641,10 +34037,11 @@
             },
             "WorkspaceType": {
                 "type": "string",
-                "description": "| |\n|---|\n| `personal` <br/> Created with every account; one per user, cannot be renamed, shared, or left. |\n| `team` <br/>  |",
+                "description": "| |\n|---|\n| `personal` <br/> Created with every account; one per user, cannot be renamed, shared, or left. |\n| `team` <br/>  |\n| `class_seat` <br/> A class seat (ADR-026): made when a participant joins a class, owned by that participant, with the class staff as viewers. Its members change only through the class, never through the workspace endpoints. |",
                 "enum": [
                     "personal",
-                    "team"
+                    "team",
+                    "class_seat"
                 ],
                 "title": "WorkspaceType"
             }
@@ -32967,6 +34364,91 @@
                                 "message",
                                 "code",
                                 "status"
+                            ]
+                        }
+                    }
+                }
+            },
+            "ClassroomNotEmptyException": {
+                "description": "The class still has `participants` active participants, each with a class seat. Counted under the class row lock. Ending a class with participants arrives with the end-of-class cycle.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview, in Indonesian."
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "description": "The class still has `participants` active participants, each with a class seat. Counted under the class row lock. Ending a class with participants arrives with the end-of-class cycle.",
+                                    "enum": [
+                                        "CLASSROOM_NOT_EMPTY"
+                                    ]
+                                },
+                                "participants": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "code",
+                                "participants"
+                            ]
+                        }
+                    }
+                }
+            },
+            "ClassroomArchivedException": {
+                "description": "The class is no longer `active`, or its `ends_at` has passed: joining and making a class link are refused.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview, in Indonesian."
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "description": "The class is no longer `active`, or its `ends_at` has passed: joining and making a class link are refused.",
+                                    "enum": [
+                                        "CLASSROOM_ARCHIVED"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "code"
+                            ]
+                        }
+                    }
+                }
+            },
+            "ClassroomInviteInvalidException": {
+                "description": "The class link is wrong, was replaced or revoked by the teacher, or expired. The answer is the same in every case.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview, in Indonesian."
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "description": "The class link is wrong, was replaced or revoked by the teacher, or expired. The answer is the same in every case.",
+                                    "enum": [
+                                        "CLASSROOM_INVITE_INVALID"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "code"
                             ]
                         }
                     }

@@ -9,7 +9,10 @@ import {
 	acceptBlockedProblem,
 	canManageProjects,
 	canManageWorkspace,
+	canManageWorkspaceOf,
 	deleteGuard,
+	isClassSeat,
+	switcherWorkspaces,
 	invitationProblem,
 	leaveGuard,
 	limitsWorkspaceId,
@@ -58,6 +61,8 @@ describe('deleteGuard', () => {
 		expect(deleteGuard(2)).toMatch(/masih punya 2 proyek/);
 		expect(deleteGuard(0)).toBeNull();
 		expect(deleteGuard(undefined)).toBeNull();
+		expect(deleteGuard(0, 2)).toMatch(/masih punya 2 kelas/);
+		expect(deleteGuard(1, 2)).toMatch(/masih punya 1 proyek/);
 	});
 });
 
@@ -83,6 +88,8 @@ describe('labels and parameters', () => {
 	it('asks for the personal workspace’s limits without a parameter', () => {
 		expect(limitsWorkspaceId({ id: 'p', type: 'personal' })).toBeNull();
 		expect(limitsWorkspaceId({ id: 't', type: 'team' })).toBe('t');
+		// A class seat has its own limits (ADR-026), so it is asked by id like a team.
+		expect(limitsWorkspaceId({ id: 's', type: 'class_seat' })).toBe('s');
 		expect(limitsWorkspaceId(null)).toBeNull();
 	});
 });
@@ -166,5 +173,30 @@ describe('invitationProblem', () => {
 
 	it('treats anything else as a generic problem', () => {
 		expect(invitationProblem(new Error('boom'))).toBe('other');
+	});
+});
+
+describe('class seats in the switcher (ADR-026)', () => {
+	const own = { id: 'p', type: 'personal' as const, role: 'owner' as const };
+	const team = { id: 't', type: 'team' as const, role: 'owner' as const };
+	const mine = { id: 's1', type: 'class_seat' as const, role: 'owner' as const };
+	const taught = { id: 's2', type: 'class_seat' as const, role: 'viewer' as const };
+
+	it("groups the user's own seats and leaves the ones they teach out", () => {
+		expect(switcherWorkspaces([own, team, mine, taught], 'p')).toEqual({
+			own: [own, team],
+			seats: [mine]
+		});
+	});
+
+	it('keeps a taught seat while it is the active one', () => {
+		expect(switcherWorkspaces([own, taught], 's2').seats).toEqual([taught]);
+	});
+
+	it('manages a team as its owner only, never a seat', () => {
+		expect(canManageWorkspaceOf(team)).toBe(true);
+		expect(canManageWorkspaceOf(mine)).toBe(false);
+		expect(canManageWorkspaceOf(own)).toBe(false);
+		expect(isClassSeat(mine)).toBe(true);
 	});
 });

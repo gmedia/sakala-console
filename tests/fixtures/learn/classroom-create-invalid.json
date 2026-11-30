@@ -1,0 +1,11 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kolom nama wajib diisi. (dan 2 kesalahan lainnya)",
+		"errors": {
+			"name": ["Kolom nama wajib diisi."],
+			"ends_at": ["Kolom ends at harus berupa tanggal setelah now."],
+			"archive_days": ["Kolom archive days harus bernilai 7 sampai 90."]
+		}
+	}
+}

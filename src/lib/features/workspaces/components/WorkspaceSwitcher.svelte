@@ -12,7 +12,16 @@
 	import UserIcon from 'phosphor-svelte/lib/User';
 	import { cn } from '$lib/utils/cn';
 	import { useActiveWorkspace } from '../access.svelte';
-	import { ROLE_LABELS, projectCountLabel, workspaceLabel } from '../presentation';
+	import { ClassroomIcon } from '$lib/components/icons';
+	import type { Workspace } from '$lib/api/resources/workspaces';
+	import { LEARN_COPY } from '$lib/features/learn/presentation';
+	import {
+		ROLE_LABELS,
+		canManageWorkspaceOf,
+		projectCountLabel,
+		switcherWorkspaces,
+		workspaceLabel
+	} from '../presentation';
 	import { createMyInvitationsQuery } from '../queries';
 	import CreateWorkspaceDialog from './CreateWorkspaceDialog.svelte';
 
@@ -26,6 +35,25 @@
 	let triggerRef = $state<HTMLElement | null>(null);
 
 	const active = $derived(workspaces.active);
+	// A participant's class seats get their own group; seats the user reads as staff stay out.
+	const groups = $derived(switcherWorkspaces(workspaces.workspaces, active?.id));
+
+	/** What kind of workspace this is, and the role when it is not simply the user's own. */
+	function kindLabel(workspace: Workspace): string {
+		if (workspace.type === 'personal') return 'Workspace pribadi';
+		if (workspace.type === 'class_seat') {
+			return workspace.role === 'owner'
+				? LEARN_COPY.seatType
+				: `${LEARN_COPY.seatType} · ${ROLE_LABELS[workspace.role]}`;
+		}
+		return `Workspace tim · ${ROLE_LABELS[workspace.role]}`;
+	}
+
+	function itemLabel(workspace: Workspace): string {
+		if (workspace.type === 'personal') return 'Workspace pribadi';
+		if (workspace.type === 'class_seat' && workspace.role === 'owner') return LEARN_COPY.seatType;
+		return ROLE_LABELS[workspace.role];
+	}
 
 	/**
 	 * The workspace pages have no item in the navigation: the switcher is how people get there, so
@@ -55,12 +83,32 @@
 	}
 </script>
 
+{#snippet workspaceItems(items: Workspace[])}
+	{#each items as workspace (workspace.id)}
+		<DropdownMenu.RadioItem value={workspace.id} class={itemClass}>
+			{#snippet children({ checked })}
+				<span class="flex min-w-0 flex-1 flex-col py-1.5">
+					<span class="truncate font-medium">{workspaceLabel(workspace)}</span>
+					<span class="truncate text-xs text-muted">
+						{itemLabel(workspace)} · {projectCountLabel(workspace.projects_count)}
+					</span>
+				</span>
+				<Check
+					size={16}
+					class={cn('shrink-0 text-primary-dark', !checked && 'invisible')}
+					aria-hidden="true"
+				/>
+			{/snippet}
+		</DropdownMenu.RadioItem>
+	{/each}
+{/snippet}
+
 {#if active}
 	<DropdownMenu.Root>
 		<DropdownMenu.Trigger
 			bind:ref={triggerRef}
 			data-testid="workspace-switcher"
-			aria-label={`Workspace aktif: ${workspaceLabel(active)}. Ganti workspace`}
+			aria-label={`Workspace aktif: ${workspaceLabel(active)}${active.type === 'class_seat' ? ` (${LEARN_COPY.seatType.toLowerCase()})` : ''}. Ganti workspace`}
 			aria-current={isWorkspaceLocation ? 'page' : undefined}
 			class={cn(
 				'flex w-full cursor-pointer items-center gap-3 rounded-control border px-3 py-2 text-left transition-colors',
@@ -75,6 +123,8 @@
 			>
 				{#if active.type === 'personal'}
 					<UserIcon size={16} />
+				{:else if active.type === 'class_seat'}
+					<ClassroomIcon size={16} />
 				{:else}
 					<UsersThree size={16} />
 				{/if}
@@ -82,9 +132,7 @@
 			<span class="flex min-w-0 flex-1 flex-col">
 				<span class="truncate text-sm font-semibold text-foreground">{workspaceLabel(active)}</span>
 				<span class="truncate text-xs text-muted">
-					{active.type === 'personal'
-						? `Workspace pribadi · ${projectCountLabel(active.projects_count)}`
-						: `Workspace tim · ${ROLE_LABELS[active.role]} · ${projectCountLabel(active.projects_count)}`}
+					{kindLabel(active)} · {projectCountLabel(active.projects_count)}
 				</span>
 			</span>
 			{#if invitationCount > 0}
@@ -104,44 +152,36 @@
 				align="start"
 				class="z-50 w-(--bits-dropdown-menu-anchor-width) min-w-60 rounded-overlay border border-border bg-surface p-1 shadow-overlay"
 			>
-				<DropdownMenu.Group>
-					<DropdownMenu.GroupHeading class="px-3 pt-2 pb-1 text-xs font-medium text-muted">
-						Workspace
-					</DropdownMenu.GroupHeading>
-					<DropdownMenu.RadioGroup value={active.id} onValueChange={handleSelect}>
-						{#each workspaces.workspaces as workspace (workspace.id)}
-							<DropdownMenu.RadioItem value={workspace.id} class={itemClass}>
-								{#snippet children({ checked })}
-									<span class="flex min-w-0 flex-1 flex-col py-1.5">
-										<span class="truncate font-medium">{workspaceLabel(workspace)}</span>
-										<span class="truncate text-xs text-muted">
-											{workspace.type === 'personal'
-												? 'Workspace pribadi'
-												: ROLE_LABELS[workspace.role]} · {projectCountLabel(
-												workspace.projects_count
-											)}
-										</span>
-									</span>
-									<Check
-										size={16}
-										class={cn('shrink-0 text-primary-dark', !checked && 'invisible')}
-										aria-hidden="true"
-									/>
-								{/snippet}
-							</DropdownMenu.RadioItem>
-						{/each}
-					</DropdownMenu.RadioGroup>
-				</DropdownMenu.Group>
+				<DropdownMenu.RadioGroup value={active.id} onValueChange={handleSelect}>
+					<DropdownMenu.Group>
+						<DropdownMenu.GroupHeading class="px-3 pt-2 pb-1 text-xs font-medium text-muted">
+							Workspace
+						</DropdownMenu.GroupHeading>
+						{@render workspaceItems(groups.own)}
+					</DropdownMenu.Group>
+					{#if groups.seats.length > 0}
+						<DropdownMenu.Group data-testid="class-seat-group">
+							<DropdownMenu.GroupHeading class="px-3 pt-2 pb-1 text-xs font-medium text-muted">
+								{LEARN_COPY.nav}
+							</DropdownMenu.GroupHeading>
+							{@render workspaceItems(groups.seats)}
+						</DropdownMenu.Group>
+					{/if}
+				</DropdownMenu.RadioGroup>
 
 				<DropdownMenu.Separator class="my-1 h-px bg-border" />
 
-				{#if active.type === 'team'}
+				{#if active.type !== 'personal'}
 					<DropdownMenu.Item
 						class={itemClass}
 						onSelect={() => navigate(resolve(`/workspaces/${active.id}`))}
 					>
 						<GearSix size={16} class="shrink-0" aria-hidden="true" />
-						{active.role === 'owner' ? 'Kelola workspace' : 'Anggota workspace'}
+						{canManageWorkspaceOf(active)
+							? 'Kelola workspace'
+							: active.type === 'class_seat'
+								? 'Anggota ruang kelas'
+								: 'Anggota workspace'}
 					</DropdownMenu.Item>
 				{/if}
 				{#if invitationCount > 0}

@@ -36,6 +36,7 @@ import {
 	mockCampusApi
 } from './fixtures/campus';
 import { mockWizardApi } from './fixtures/create-project';
+import { LEARN_PAGES } from './fixtures/learn-pages';
 import { attachedDatabase, laravelInspection } from './fixtures/wizard-env-database';
 import { cacheValkey, mockValkeyApi, QUEUE_ID, queueValkey } from './fixtures/valkeys';
 import { mockWorkspaceApi, TEAM } from './fixtures/workspaces';
@@ -1128,7 +1129,11 @@ test.describe('the page templates', () => {
 		...Object.entries(LEFTOVER_PAGES).map(
 			([name, { open }]) => [name, open] as [string, (page: Page) => Promise<void>]
 		),
-		...Object.entries(ADMIN_PAGES)
+		...Object.entries(ADMIN_PAGES),
+		// Sakala Learn (ADR-026): the Kelas pages, the class link, and the class seat.
+		...Object.entries(LEARN_PAGES).map(
+			([name, open]) => [`learn ${name}`, open] as [string, (page: Page) => Promise<void>]
+		)
 	];
 
 	/**

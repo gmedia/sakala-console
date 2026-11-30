@@ -11,10 +11,16 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - Admin: "Verifikasi kampus" in the menu (only with the flag on) opens two pages joined by a section navigation. "Klaim" (`/admin/institution-verifications`) lists every claim with account, address, institution, status, and the date that matters, filters by search, status, and "Berakhir > 90 hari", and revokes a claim or allows a revoked address again, each with a reason. "Domain institusi" (`/admin/institution-domains`) adds a domain with a display name and an optional block, renames, blocks with a note for other admins, and unblocks.
 - Admin user detail shows the account's campus claim and links to its claims.
 
+- Sakala Learn, first slice (ADR-026, requires gmedia/sakala-api#227 with `SAKALA_LEARN_ENABLED`). Nothing new shows, and no class endpoint is called, unless `pilot-limits` says `learn.enabled`.
+- "Kelas" in the menu for a team opened for classes: the list with the class quota as a badge, "Buat kelas" (`/kelas/baru`: name, end date, archive days 7 to 90 with 30 by default, ask for NIM), and a class page (`/kelas/{id}`) with status, participants against the limit, the class link (make, copy again after a reload, replace, revoke, valid until), and deleting an empty class. A class with participants explains why it stays (`CLASSROOM_NOT_EMPTY`). Mentors read the page without the link or deleting.
+- The class link page `/kelas/gabung/{token}` works without signing in: class, workspace, teachers, NIM, and how long the link runs. Signing in comes back to it without the token in the sign-in address; "Gabung" asks for the NIM when the class does, then opens the participant's class seat. Every refusal (`CLASSROOM_INVITE_INVALID`, `CLASSROOM_ARCHIVED`, `CLASSROOM_FULL`, `CLASSROOM_ALREADY_JOINED` with a way into the seat, `EMAIL_VERIFICATION_REQUIRED`) has its own title and sentence. The page and the image send `Referrer-Policy: no-referrer`.
+- Class seats (`class_seat`) get their own "Kelas" group in the workspace switcher and a "Kelas" badge with the class name in the header. Renaming, deleting, inviting, and leaving are not offered there, and the seat's limits come from its own `pilot-limits`. Seats a teacher reads as a viewer stay out of the switcher and open from the Kelas page.
+
 ### Changed
 
+- Deleting a team that still hosts classes is refused before trying, with the class count (`WORKSPACE_NOT_EMPTY` now carries `classrooms`).
 - Limit profiles: the campus profile's five base fields arrive as `null` and show as "Ikut default" in the list, the assign dialog, and the form, where they may stay empty and are left out of the update (the API refuses `null` there). The profile carries an "Otomatis" badge and has no delete button; a delete refused with `LIMIT_PROFILE_AUTOMATIC` says why. Creating a profile still requires all five.
-- The OpenAPI export follows sakala-api main bda5a5f. `waiting_for_node` is a boolean there now, so the Console's override for it is gone.
+- The OpenAPI export follows sakala-api main 66512d1 (was bda5a5f). `waiting_for_node` is a boolean there now, so the Console's override for it is gone.
 
 ### Fixed
 

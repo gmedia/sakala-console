@@ -10,7 +10,11 @@ import { apiRequest } from '../client';
 export const workspaceRoleSchema = z.enum(['owner', 'member', 'viewer']);
 export type WorkspaceRole = z.infer<typeof workspaceRoleSchema>;
 
-export const workspaceTypeSchema = z.enum(['personal', 'team']);
+/**
+ * `class_seat`: a participant's own workspace in a class (ADR-026), owned by the participant with
+ * the class staff as viewers. Its members and name are managed by the class, never by hand.
+ */
+export const workspaceTypeSchema = z.enum(['personal', 'team', 'class_seat']);
 export type WorkspaceType = z.infer<typeof workspaceTypeSchema>;
 
 export const limitProfileRefSchema = z.object({ id: z.string(), name: z.string() });

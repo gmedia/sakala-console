@@ -13,6 +13,11 @@
 	import { useDatabaseRoute } from '$lib/features/databases/route-state.svelte';
 	import { useBucketRoute } from '$lib/features/buckets/route-state.svelte';
 	import { useValkeyRoute } from '$lib/features/valkeys/route-state.svelte';
+	import { useClassroomRoute } from '$lib/features/learn/route-state.svelte';
+	import { LEARN_COPY, seatClassName } from '$lib/features/learn/presentation';
+	import { useActiveWorkspace } from '$lib/features/workspaces/access.svelte';
+	import { isClassSeat } from '$lib/features/workspaces/presentation';
+	import Badge from '$lib/components/ui/Badge.svelte';
 
 	type Props = {
 		onToggleMobile?: () => void;
@@ -33,6 +38,12 @@
 	const databaseRoute = useDatabaseRoute();
 	const bucketRoute = useBucketRoute();
 	const valkeyRoute = useValkeyRoute();
+	const classroomRoute = useClassroomRoute();
+
+	// Working in a class seat is said next to the title, so a participant (or a teacher reading one)
+	// always knows the projects on screen belong to the class.
+	const workspaces = useActiveWorkspace();
+	const seat = $derived(isClassSeat(workspaces.active) ? workspaces.active : null);
 
 	// The one page heading. Pages below it do not repeat it.
 	const pageTitle = $derived.by(() => {
@@ -46,6 +57,8 @@
 		if (path.startsWith('/databases')) return 'Database';
 		if (path.startsWith('/buckets')) return 'Bucket';
 		if (path.startsWith('/valkeys')) return 'Valkey';
+		if (path.startsWith('/kelas/baru')) return 'Kelas baru';
+		if (path.startsWith('/kelas')) return 'Kelas';
 		return 'Proyek';
 	});
 </script>
@@ -116,10 +129,29 @@
 					<span class="line-clamp-2 min-w-0 font-mono wrap-anywhere text-foreground"
 						>{valkeyRoute.name ?? '...'}</span
 					>
+				{:else if classroomRoute.classroomId}
+					<a href={resolve('/kelas')} class="font-medium text-muted hover:text-foreground">
+						Kelas
+					</a>
+					<span class="font-medium text-muted" aria-hidden="true">/</span>
+					<span class="line-clamp-2 min-w-0 wrap-anywhere text-foreground"
+						>{classroomRoute.name ?? '...'}</span
+					>
 				{:else}
 					<span class="text-foreground">{pageTitle}</span>
 				{/if}
 			</h1>
+			{#if seat}
+				<span class="flex min-w-0 shrink" data-testid="class-seat-badge">
+					<Badge tone="info" class="max-w-48 min-w-0 sm:max-w-72">
+						<span class="truncate">
+							<span class="sr-only">Workspace aktif: </span>{LEARN_COPY.seatBadge}<span
+								class="max-sm:sr-only">&nbsp;· {seatClassName(seat.name)}</span
+							>
+						</span>
+					</Badge>
+				</span>
+			{/if}
 		</div>
 
 		<NotificationPopover unreadCount={unreadCountQuery.data ?? 0} />
