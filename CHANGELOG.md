@@ -27,6 +27,10 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - Kampus tab under an admin's limit profile (`profile_source: admin`): grace says "Email ini tetap tercatat di akunmu sampai ...", renewal near the end says only "Berakhir ...", and releasing says the address stays 30 days and the admin's limits do not change, instead of the campus limits "tetap berlaku" (ADR-025 staging test, 30 November).
 - `CAMPUS_EMAIL_NOT_ELIGIBLE` with `reason: address` (quotes, brackets, or accented letters before the `@`) asks to write the address without them, instead of asking for an .ac.id ending it already has. Needs gmedia/sakala-api#224; an API without `reason` gets the .ac.id sentence as before.
 
+### Security
+
+- One set of secret rules with the API (requires the matching sakala-api change). `src/lib/features/secrets/secret-key-rules.json` is a byte-for-byte copy of sakala-api `resources/data/secret-key-rules.json`, and both repositories test its `examples`. The `.env` import now keeps `DB_PASS`, `SMTP_PWD`, `apiKey`, and other `*_PASS`, `*_PWD`, and camelCase names secret when "simpan semua sebagai secret" is off; `AUTH_GITHUB_ID`, `KEY_ID`, `*_PUBLIC_KEY`, `*_PUBLISHABLE_KEY`, and names that only contain `COOKIE`, `SIGNING`, or `ENCRYPTION` are no longer flagged by name (a credential-shaped value still flags them), and Stripe `pk_` values are no longer treated as secret. "Salin ringkasan error" masks with the API's rules in the API's order: `Authorization` keeps its scheme, URL passwords of any scheme, `Cookie` lines, GitHub `ghu_`/`ghs_`/`ghr_` and GitLab, npm, and Slack app tokens, JSON and escaped JSON pairs, and quoted values keep their quotes. The marker is now `[REDACTED]`, the same as the API stores in logs, instead of `[disamarkan]`. Rules moved from `features/deployments/redact-secrets.ts` to `features/secrets/`.
+
 ## [0.14.0] - 2026-11-29
 
 ### Added

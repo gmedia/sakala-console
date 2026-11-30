@@ -1,7 +1,7 @@
 import type { Deployment } from '$lib/api/resources/deployment';
 import type { DeploymentLogLine } from './deployment-logs';
 import { formatLogTime } from './deployment-presentation';
-import { redactSecrets } from './redact-secrets';
+import { redactSecrets } from '../secrets/redact-secrets';
 import { getDeploymentStageLabel, getRecoveryHintLabel, getStageFromStatus } from './status-config';
 
 /** Enough to see the error and what led to it, short enough to paste into a chat. */

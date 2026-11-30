@@ -4,6 +4,9 @@ import { looksLikeSecret } from './looks-like-secret';
 describe('looksLikeSecret', () => {
 	it.each([
 		['DB_PASSWORD', 'kopi'],
+		['DB_PASS', 'kopi'],
+		['SMTP_PWD', 'kopi'],
+		['apiKey', 'abc'],
 		['JWT_SECRET', 'abc'],
 		['GITHUB_TOKEN', 'abc'],
 		['STRIPE_API_KEY', 'abc'],
