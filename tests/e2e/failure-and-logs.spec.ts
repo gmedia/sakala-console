@@ -127,7 +127,7 @@ test.describe('a failed deploy points at its errors', () => {
 		expect(text).toContain('Kode: runtime_build_failed');
 		expect(text).toContain('Ringkasan: Proses build aplikasi berhenti sebelum selesai.');
 		expect(text).toContain('error during build:');
-		expect(text).toContain('postgres://kopi:[disamarkan]@db.internal');
+		expect(text).toContain('postgres://kopi:[REDACTED]@db.internal');
 		expect(text).not.toContain('rahasia-sekali');
 		// stdout lines and lines from before the failing stage stay out.
 		expect(text).not.toContain('Railpack 0.9.2');
