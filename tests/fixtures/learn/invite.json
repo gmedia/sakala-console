@@ -1,0 +1,12 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"classroom_name": "Pemrograman Web A",
+			"host_name": "Lab Pemrograman Web",
+			"teacher_names": ["Rani Wulandari"],
+			"asks_student_number": true,
+			"expires_at": "2026-12-14T03:00:00+00:00"
+		}
+	}
+}

@@ -31,6 +31,8 @@
 	import { isAdmin } from '$lib/features/admin/access';
 	import { BUCKET_COPY, bucketsInUse } from '$lib/features/buckets/presentation';
 	import { VALKEY_COPY, valkeysInUse } from '$lib/features/valkeys/presentation';
+	import { LEARN_COPY, classroomsInUse } from '$lib/features/learn/presentation';
+	import { ClassroomIcon } from '$lib/components/icons';
 	import { useActiveWorkspace } from '$lib/features/workspaces/access.svelte';
 	import { limitsWorkspaceId } from '$lib/features/workspaces/presentation';
 	import { createWorkspaceLimitsQuery } from '$lib/features/workspaces/queries';
@@ -71,6 +73,8 @@
 	const showBuckets = $derived(bucketsInUse(limitsQuery.data));
 	// Valkey the same way, and never while the server's Valkey flag is off.
 	const showValkeys = $derived(valkeysInUse(limitsQuery.data));
+	// Kelas the same way: a team opened for classes, and never while the server's Learn flag is off.
+	const showClassrooms = $derived(classroomsInUse(limitsQuery.data, workspaces.active));
 
 	// Feedback opens from the project or deployment on screen, and the form lets the user remove it.
 	const navigation: readonly NavItem[] = $derived([
@@ -78,6 +82,7 @@
 		{ href: '/databases', label: 'Database', icon: DatabaseIcon },
 		...(showBuckets ? [{ href: '/buckets', label: BUCKET_COPY.nav, icon: ArchiveIcon }] : []),
 		...(showValkeys ? [{ href: '/valkeys', label: VALKEY_COPY.nav, icon: MemoryIcon }] : []),
+		...(showClassrooms ? [{ href: '/kelas', label: LEARN_COPY.nav, icon: ClassroomIcon }] : []),
 		{
 			href: feedbackPath('/feedback', {
 				projectId: page.params.id,

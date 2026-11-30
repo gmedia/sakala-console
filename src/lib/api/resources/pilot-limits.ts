@@ -77,14 +77,16 @@ type PilotLimitsContract = Pick<
 	valkeys?: GeneratedPilotLimits['valkeys'];
 	custom_domains?: GeneratedPilotLimits['custom_domains'];
 	campus_verification?: GeneratedPilotLimits['campus_verification'];
+	learn?: GeneratedPilotLimits['learn'];
 };
 
 const pilotLimitsResponseSchema = z.object({
 	data: z.object({
 		workspace_id: z.string().optional(),
 		/**
-		 * `source`: who attached the profile, `admin` or `institution` (the "Kampus terverifikasi"
-		 * profile of a verified campus email). Absent from an API before ADR-025.
+		 * `source`: who attached the profile, `admin`, `institution` (the "Kampus terverifikasi"
+		 * profile of a verified campus email), or `classroom` (a class seat's profile, ADR-026).
+		 * Absent from an API before ADR-025.
 		 */
 		limit_profile: z
 			.object({ id: z.string(), name: z.string(), source: z.string().nullable().optional() })
@@ -212,7 +214,20 @@ const pilotLimitsResponseSchema = z.object({
 		 * `SAKALA_CAMPUS_VERIFICATION_ENABLED`, off by default, and the verification endpoints answer
 		 * 404 while it is off. Absent from an API before it; either way the Console shows no Kampus tab.
 		 */
-		campus_verification: z.object({ enabled: z.boolean() }).optional()
+		campus_verification: z.object({ enabled: z.boolean() }).optional(),
+		/**
+		 * Sakala Learn (ADR-026). `enabled` follows the server's `SAKALA_LEARN_ENABLED`, off by default,
+		 * and the class endpoints answer 404 while it is off. `max_classrooms` is always 0 for a
+		 * personal workspace and a class seat. Absent from an API before it; the Console then shows no
+		 * Kelas menu.
+		 */
+		learn: z
+			.object({
+				enabled: z.boolean(),
+				max_classrooms: z.number().int().nonnegative(),
+				current_classrooms_count: z.number().int().nonnegative()
+			})
+			.optional()
 	})
 }) satisfies z.ZodType<{ data: PilotLimitsContract }>;
 

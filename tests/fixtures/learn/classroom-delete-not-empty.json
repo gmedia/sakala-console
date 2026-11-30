@@ -1,0 +1,8 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Kelas ini masih punya 1 peserta aktif, jadi belum bisa dihapus.",
+		"code": "CLASSROOM_NOT_EMPTY",
+		"participants": 1
+	}
+}

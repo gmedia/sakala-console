@@ -1,0 +1,7 @@
+{
+	"status": 404,
+	"body": {
+		"message": "Tautan kelas ini tidak berlaku. Minta tautan baru ke pengajarmu.",
+		"code": "CLASSROOM_INVITE_INVALID"
+	}
+}

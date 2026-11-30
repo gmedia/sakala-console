@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Workspace ini sudah punya 2 dari 2 kelas yang diizinkan.",
+		"code": "CLASSROOM_LIMIT_REACHED",
+		"limit": 2,
+		"current": 2
+	}
+}

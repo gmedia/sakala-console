@@ -319,6 +319,19 @@ Kontraknya `docs/CAMPUS_VERIFICATION.md` di sakala-api (ADR-025). Console hanya 
 - `LimitProfileResource` mengirim `null` untuk lima field dasar (`max_projects`, `max_active_containers`, `max_active_deployments`, `max_memory_mb`, `max_cpu_millis`) hanya pada profil kampus, yang ditandai `automatic_grant: campus_email`. `PATCH` menolak `null` untuk kelimanya, jadi form tidak mengirim field yang masih kosong (`profileFollowsDefault()` di `features/admin/limit-profile-form.ts`). `POST` tetap mewajibkan kelimanya. Menghapus profil kampus dijawab `409 LIMIT_PROFILE_AUTOMATIC`.
 - Schema diuji terhadap respons asli di `tests/fixtures/campus`, lewat `src/lib/testing/campus-fixtures.ts`; `institution-verification.spec.ts` gagal kalau ada fixture yang tidak diuji.
 
+## Kelas (Sakala Learn)
+
+Irisan pertama ADR-026 (gmedia/sakala-api#227, kontrak `docs/LEARN.md` di API): kelas di workspace tim, tautan kelas, bergabung, dan ruang kelas peserta (workspace `class_seat`). Kontraknya di `src/lib/api/resources/classrooms.ts`, diuji terhadap respons asli di `tests/fixtures/learn`. Tipe di-generate dari sakala-api main 66512d1.
+
+- Semua hanya tampil selama `learn.enabled` di `GET app/pilot-limits`. Selama mati, endpoint kelas menjawab 404 tanpa `code`, jadi Console tidak memanggilnya sama sekali. Menu "Kelas" hanya untuk workspace tim dengan `max_classrooms > 0` atau yang masih punya kelas.
+- `status` dan `role` kelas dibaca sebagai string. Kelas yang `ends_at`-nya lewat ditampilkan "Kelas selesai" walaupun API masih menyimpan `active`, karena bergabung dan membuat tautan sudah ditolak `CLASSROOM_ARCHIVED`.
+- Tautan kelas dibaca ulang oleh pengajar lewat `GET classrooms/{id}/join-link` (token terenkripsi di API). Console membentuk alamatnya dari `PUBLIC_APP_URL` (`/kelas/gabung/{token}`). Mentor hanya melihat masa berlakunya.
+- `GET public/classroom-invites/{token}` dipanggil tanpa cookie (`anonymous`) dan dengan rate limit terpisah (60 per menit per IP). Request itu dan `POST app/classroom-invites/{token}/accept` memakai `referrerPolicy: 'no-referrer'`.
+- Penolakan dibaca dari `code` (`LEARN_ERROR_CODES` di `api/errors.ts`), field tambahannya lewat `parseClassroomRefusal()`: `CLASSROOM_LIMIT_REACHED` (`limit`, `current`), `CLASSROOM_FULL` (`limit`), `CLASSROOM_ALREADY_JOINED` (`seat_workspace_id`, tombol "Buka ruang kelasmu"), `CLASSROOM_NOT_EMPTY` (`participants`). Pesan validasi API untuk `ends_at`, `archive_days`, dan format `student_number` menyebut nama field Inggris, jadi Console memakai kalimatnya sendiri untuk ketiganya.
+- Ruang kelas (`WorkspaceResource.type = class_seat`): pilot-limits diminta dengan `workspace_id` seperti tim (`limitsWorkspaceId()`), sehingga kuota dan tidur otomatis memakai default ruang peserta dan `limit_profile.source = classroom`. API menolak ganti nama, hapus, undang, ubah peran, dan keluar dengan 403 generik, jadi Console tidak menampilkan tombolnya. Ruang yang perannya `viewer` (ruang peserta di kelas yang kamu ajar) tidak ada di pemilih workspace; ia dibuka dari halaman Kelas.
+- `WORKSPACE_NOT_EMPTY` kini membawa `classrooms`. Tombol hapus tim mati selama `learn.current_classrooms_count` lebih dari 0, dengan alasannya.
+- Belum ada di API irisan ini: daftar peserta per kelas dan tautan dari ruang peserta ke kelasnya. Halaman kelas hanya menampilkan jumlah peserta.
+
 ## Alasan Penangguhan
 
 Header membaca alasan dari `suspension.reason` di project, dan API mengosongkan `suspension` begitu penangguhan dibuka. Alasan itu ditulis admin, jadi selalu ditampilkan sebagai teks. Kalau nilainya `null`, header menyebut bahwa alasannya ada di notifikasi dan email. Kontak banding (`abuse@sakala.dev` di layanan hosted) diambil dari `PUBLIC_ABUSE_EMAIL` lewat `src/lib/config/project.ts`, jadi instalasi self-host bisa memakai alamatnya sendiri.

@@ -1,0 +1,7 @@
+{
+	"status": 404,
+	"body": {
+		"message": "Kelas ini belum punya tautan yang berlaku. Buat tautan baru.",
+		"code": "CLASSROOM_JOIN_LINK_MISSING"
+	}
+}

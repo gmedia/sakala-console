@@ -1,0 +1,8 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Kamu sudah bergabung di kelas ini.",
+		"code": "CLASSROOM_ALREADY_JOINED",
+		"seat_workspace_id": "01a22bcb-4808-7e2d-9ba3-8a4761ec8cc8"
+	}
+}

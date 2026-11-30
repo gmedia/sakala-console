@@ -1,0 +1,7 @@
+{
+	"status": 403,
+	"body": {
+		"message": "Verifikasi email akunmu dulu sebelum bergabung ke kelas.",
+		"code": "EMAIL_VERIFICATION_REQUIRED"
+	}
+}

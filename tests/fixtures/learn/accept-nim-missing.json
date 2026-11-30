@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kelas ini meminta NIM. Isi NIM kamu untuk bergabung.",
+		"errors": {
+			"student_number": ["Kelas ini meminta NIM. Isi NIM kamu untuk bergabung."]
+		}
+	}
+}
