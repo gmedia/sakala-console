@@ -1,0 +1,8 @@
+{
+	"status": 429,
+	"body": {
+		"message": "Terlalu banyak permintaan kode. Coba lagi sekitar 40 menit lagi.",
+		"code": "CAMPUS_VERIFICATION_RATE_LIMITED",
+		"retry_after_seconds": 2400
+	}
+}

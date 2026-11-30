@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Email kampus ini sudah dipakai untuk verifikasi akun lain. Kalau itu bukan kamu, hubungi admin Sakala.",
+		"code": "CAMPUS_EMAIL_TAKEN"
+	}
+}

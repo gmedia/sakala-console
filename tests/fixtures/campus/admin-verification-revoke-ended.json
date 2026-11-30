@@ -1,0 +1,8 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Klaim ini sudah berakhir, jadi tidak bisa dicabut lagi.",
+		"code": "INSTITUTION_VERIFICATION_NOT_ACTIVE",
+		"status": "revoked"
+	}
+}

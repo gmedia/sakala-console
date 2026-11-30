@@ -29,6 +29,12 @@ import {
 	succeededLogLines
 } from './fixtures/realistic-logs';
 import { ADMIN_ROUTES, ids, mockAdminApi } from './fixtures/admin';
+import {
+	CAMPUS_PROFILE_ID,
+	CAMPUS_USER_ID,
+	mockAdminCampusApi,
+	mockCampusApi
+} from './fixtures/campus';
 import { mockWizardApi } from './fixtures/create-project';
 import { attachedDatabase, laravelInspection } from './fixtures/wizard-env-database';
 import { cacheValkey, mockValkeyApi, QUEUE_ID, queueValkey } from './fixtures/valkeys';
@@ -654,6 +660,36 @@ const ACCOUNT_PAGES: Record<
 			await expect(page.getByRole('switch', { name: 'Semua notifikasi lonceng' })).toBeVisible();
 		}
 	},
+	// Campus verification (ADR-025): before, while a code waits, and verified with releasing last.
+	'settings-campus': {
+		regions: accountRegions(FORM_MAIN, APP_CONTENT),
+		open: async (page) => {
+			await signedIn(page);
+			await mockCampusApi(page);
+			await page.goto('/settings?tab=campus');
+			await expect(page.getByLabel('Email kampus')).toBeVisible();
+		}
+	},
+	'settings-campus-code': {
+		regions: accountRegions(FORM_MAIN, APP_CONTENT),
+		open: async (page) => {
+			await signedIn(page);
+			await mockCampusApi(page);
+			await page.goto('/settings?tab=campus');
+			await page.getByLabel('Email kampus').fill('rani.putri@mhs.uinsaizu.ac.id');
+			await page.getByRole('button', { name: 'Kirim kode' }).click();
+			await expect(page.getByLabel('Kode verifikasi')).toBeFocused();
+		}
+	},
+	'settings-campus-verified': {
+		regions: accountRegions(FORM_MAIN, APP_CONTENT),
+		open: async (page) => {
+			await signedIn(page);
+			await mockCampusApi(page, { initial: 'status-verified' });
+			await page.goto('/settings?tab=campus');
+			await expect(page.getByTestId('campus-danger-zone')).toBeVisible();
+		}
+	},
 	workspace: {
 		regions: accountRegions(FORM_MAIN, APP_CONTENT),
 		open: async (page) => {
@@ -997,6 +1033,33 @@ const ADMIN_PAGES: Record<string, (page: Page) => Promise<void>> = {
 		await page.goto('/admin/custom-domains');
 		await adminSettled(page);
 		await expect(page.getByTestId('admin-custom-domain').first()).toBeVisible();
+	},
+	// Campus verification (ADR-025).
+	'admin-campus-claims': async (page: Page) => {
+		await mockAdminCampusApi(page);
+		await page.goto('/admin/institution-verifications');
+		await adminSettled(page);
+		await expect(page.getByTestId('admin-campus-claim').first()).toBeVisible();
+	},
+	'admin-institution-domains': async (page: Page) => {
+		await mockAdminCampusApi(page);
+		await page.goto('/admin/institution-domains');
+		await adminSettled(page);
+		await expect(page.getByTestId('admin-institution-domain').first()).toBeVisible();
+	},
+	'admin-user-campus': async (page: Page) => {
+		await mockAdminCampusApi(page);
+		await page.goto(`/admin/users/${CAMPUS_USER_ID}`);
+		await adminSettled(page);
+		await expect(
+			page.getByRole('heading', { name: 'Verifikasi kampus', exact: true })
+		).toBeVisible();
+	},
+	'admin-limit-profile-campus': async (page: Page) => {
+		await mockAdminCampusApi(page);
+		await page.goto(`/admin/limit-profiles/${CAMPUS_PROFILE_ID}`);
+		await adminSettled(page);
+		await expect(page.getByLabel(/^Proyek/)).toHaveAttribute('placeholder', 'Ikut default');
 	}
 };
 

@@ -70,14 +70,19 @@
 		`${resolve('/admin/limit-profiles/new')}?${RETURN_TO_PARAM}=${encodeURIComponent(profileReturnPath(returnTo))}`
 	);
 
+	/** `3 proyek`, or `proyek ikut default` for a campus profile's null base field. */
+	function amount(value: number | null, unit: string, name = unit): string {
+		return value === null ? `${name} ikut default` : `${formatNumber(value)} ${unit}`;
+	}
+
 	function keyLimits(limits: KeyLimits): string {
-		return `${formatNumber(limits.max_projects)} proyek, ${formatNumber(limits.max_active_containers)} container berjalan, ${formatNumber(limits.max_active_deployments)} deployment berjalan`;
+		return `${amount(limits.max_projects, 'proyek')}, ${amount(limits.max_active_containers, 'container berjalan')}, ${amount(limits.max_active_deployments, 'deployment berjalan')}`;
 	}
 
 	const selectedProfile = $derived(profiles?.find((profile) => profile.id === selected));
 	const summary = $derived(
 		selectedProfile
-			? `${selectedProfile.name}: ${keyLimits(selectedProfile)}. Per proyek memori ${formatNumber(selectedProfile.max_memory_mb)} MB dan CPU ${formatNumber(selectedProfile.max_cpu_millis)} millicore.`
+			? `${selectedProfile.name}: ${keyLimits(selectedProfile)}. Per proyek ${amount(selectedProfile.max_memory_mb, 'MB memori', 'memori')} dan ${amount(selectedProfile.max_cpu_millis, 'millicore CPU', 'CPU')}.`
 			: defaultLimits
 				? `${defaultLabel}: ${keyLimits(defaultLimits)}, sesuai konfigurasi server.`
 				: `${defaultLabel}: batas bawaan dari konfigurasi server.`

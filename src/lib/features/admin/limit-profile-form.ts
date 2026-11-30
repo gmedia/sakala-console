@@ -269,13 +269,33 @@ export function rawProfileValue(values: ProfileNumberValues, key: ProfileNumberF
 	return String(values[key] ?? '').trim();
 }
 
+/** No field follows the default: every profile but the campus one, and every new profile. */
+export const NO_DEFAULT_FIELDS: ReadonlySet<ProfileNumberField> = new Set();
+
+/**
+ * The required fields a saved profile leaves `null`, which only the campus profile does (ADR-025):
+ * they follow the default of the workspace's type. Empty is allowed there and means just that, and
+ * the update leaves them out, because PATCH refuses `null` for them.
+ */
+export function profileFollowsDefault(profile: LimitProfile): ReadonlySet<ProfileNumberField> {
+	return new Set(
+		PROFILE_NUMBER_FIELDS.filter((field) => !field.optional && profile[field.key] === null).map(
+			(field) => field.key
+		)
+	);
+}
+
+/** One line under a field that follows the default while it stays empty. */
+export const FOLLOWS_DEFAULT_HINT = 'Kosong berarti ikut default.';
+
 export function profileFieldProblem(
 	field: ProfileNumberSpec,
-	values: ProfileNumberValues
+	values: ProfileNumberValues,
+	followsDefault: ReadonlySet<ProfileNumberField> = NO_DEFAULT_FIELDS
 ): string | null {
 	const raw = rawProfileValue(values, field.key);
 	if (!raw) {
-		return field.optional
+		return field.optional || followsDefault.has(field.key)
 			? null
 			: `Belum diisi. Isi bilangan bulat ${formatNumber(field.min)} sampai ${formatNumber(field.max)}.`;
 	}
@@ -287,12 +307,16 @@ export function profileFieldProblem(
 }
 
 /** The labels of every field that cannot be sent yet, the name first. */
-export function invalidProfileLabels(name: string, values: ProfileNumberValues): string[] {
+export function invalidProfileLabels(
+	name: string,
+	values: ProfileNumberValues,
+	followsDefault: ReadonlySet<ProfileNumberField> = NO_DEFAULT_FIELDS
+): string[] {
 	return [
 		...(name.trim() ? [] : ['Nama']),
-		...PROFILE_NUMBER_FIELDS.filter((field) => profileFieldProblem(field, values) !== null).map(
-			(field) => field.label
-		)
+		...PROFILE_NUMBER_FIELDS.filter(
+			(field) => profileFieldProblem(field, values, followsDefault) !== null
+		).map((field) => field.label)
 	];
 }
 
@@ -308,18 +332,20 @@ export function hasOptionalValue(values: ProfileNumberValues, region = ANY_REGIO
 
 /**
  * The body for create or update: integers, `null` for an empty optional field, and `null` for any
- * region.
+ * region. A field that follows the default and is still empty is left out, so it stays `null`.
  */
 export function profilePayload(
 	name: string,
 	values: ProfileNumberValues,
-	region = ANY_REGION
-): LimitProfileFields {
+	region = ANY_REGION,
+	followsDefault: ReadonlySet<ProfileNumberField> = NO_DEFAULT_FIELDS
+): Partial<LimitProfileFields> & Pick<LimitProfileFields, 'name' | 'default_region'> {
 	const numbers = Object.fromEntries(
-		PROFILE_NUMBER_FIELDS.map((field) => {
+		PROFILE_NUMBER_FIELDS.flatMap((field) => {
 			const raw = rawProfileValue(values, field.key);
-			return [field.key, raw ? Number(raw) : null];
+			if (!raw && followsDefault.has(field.key)) return [];
+			return [[field.key, raw ? Number(raw) : null]];
 		})
-	) as Pick<LimitProfileFields, ProfileNumberField>;
+	) as Partial<Pick<LimitProfileFields, ProfileNumberField>>;
 	return { ...numbers, name: name.trim(), default_region: region || null };
 }

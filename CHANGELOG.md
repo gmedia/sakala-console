@@ -4,6 +4,18 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ## [Unreleased]
 
+### Added
+
+- Campus email verification (ADR-025, requires gmedia/sakala-api#222 with `SAKALA_CAMPUS_VERIFICATION_ENABLED`). Nothing new shows, and no campus endpoint is called, unless the personal `pilot-limits` says `campus_verification.enabled`.
+- Account settings get a "Kampus" tab (`/settings?tab=campus`): type the campus email (the account email is suggested when it already ends in `.ac.id`), "Kirim kode", then type the 6-digit code from the mail. The tab shows one badge and one sentence per state: Terverifikasi with the institution and the end date, Masa tenggang with the day the profile is released, Berakhir, and Dicabut with the admin's reason. "Verifikasi ulang" appears from 60 days before the end and during grace, "Ganti email" keeps the claim in force until the new code is confirmed, and "Lepas verifikasi" sits in the danger zone behind a confirmation. When an admin's limit profile wins, one sentence says so. Every refusal code has its own sentence, placed under the email or code field it is about, and a rate limit says the wait in minutes from `retry_after_seconds`. The rules (code valid 30 minutes, 12 months plus 30 days of grace, one address per account, databases locked but not deleted) sit behind one "Pelajari".
+- Admin: "Verifikasi kampus" in the menu (only with the flag on) opens two pages joined by a section navigation. "Klaim" (`/admin/institution-verifications`) lists every claim with account, address, institution, status, and the date that matters, filters by search, status, and "Berakhir > 90 hari", and revokes a claim or allows a revoked address again, each with a reason. "Domain institusi" (`/admin/institution-domains`) adds a domain with a display name and an optional block, renames, blocks with a note for other admins, and unblocks.
+- Admin user detail shows the account's campus claim and links to its claims.
+
+### Changed
+
+- Limit profiles: the campus profile's five base fields arrive as `null` and show as "Ikut default" in the list, the assign dialog, and the form, where they may stay empty and are left out of the update (the API refuses `null` there). The profile carries an "Otomatis" badge and has no delete button; a delete refused with `LIMIT_PROFILE_AUTOMATIC` says why. Creating a profile still requires all five.
+- The OpenAPI export follows sakala-api main bda5a5f. `waiting_for_node` is a boolean there now, so the Console's override for it is gone.
+
 ## [0.14.0] - 2026-11-29
 
 ### Added

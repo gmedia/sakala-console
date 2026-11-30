@@ -168,6 +168,19 @@ export function formatNumber(value: number): string {
 	return numberFormat.format(value);
 }
 
+/** What a profile's `null` base field shows: it follows the default of the workspace's type. */
+export const PROFILE_FOLLOWS_DEFAULT = 'Ikut default';
+
+/**
+ * One of a profile's five base fields (projects, containers, deployments, memory, CPU), with its
+ * unit. `null` happens only on the campus profile (ADR-025) and follows the workspace type's
+ * default, so it says so instead of reading as 0.
+ */
+export function formatProfileBase(value: number | null, unit = ''): string {
+	if (value === null) return PROFILE_FOLLOWS_DEFAULT;
+	return unit ? `${formatNumber(value)} ${unit}` : formatNumber(value);
+}
+
 /**
  * A profile's `idle_sleep_minutes`: `null` follows the server's global setting, `0` never sleeps.
  * `undefined` is an API that does not report it yet.

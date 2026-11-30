@@ -9,6 +9,7 @@ import {
 	type WithReason
 } from './common';
 import { auditEventSchema } from './audit';
+import { adminCampusClaimSchema } from './institutions';
 
 export const adminUserSchema = z.object({
 	id: z.number(),
@@ -69,6 +70,11 @@ const userDetailSchema = z.object({
 		})
 	),
 	personal_workspace_quota: quotaSchema.nullable(),
+	/**
+	 * The account's campus email claim (ADR-025): the active one, else the newest; null without
+	 * any, and absent from an API before it. `user` is null here.
+	 */
+	campus_verification: adminCampusClaimSchema.nullable().optional(),
 	recent_audit_events: z.array(auditEventSchema)
 });
 
@@ -80,6 +86,8 @@ export const adminWorkspaceSchema = z.object({
 	slug: z.string(),
 	type: z.string(),
 	limit_profile: namedRefSchema.nullable(),
+	/** `admin`, or `institution` for the campus profile of a verified campus email (ADR-025). */
+	limit_profile_source: z.string().nullable().optional(),
 	personal_user: z.object({ id: z.number(), name: z.string(), username: z.string() }).nullable(),
 	members_count: z.number().optional(),
 	projects_count: z.number().optional(),
@@ -119,14 +127,27 @@ const workspaceDetailSchema = z.object({
 
 export type AdminWorkspaceDetail = z.infer<typeof workspaceDetailSchema>;
 
+/** Grants the API attaches on its own; only the campus profile has one (ADR-025). */
+export const AUTOMATIC_GRANT = { campusEmail: 'campus_email' } as const;
+
 export const limitProfileSchema = z.object({
 	id: z.string(),
 	name: z.string(),
-	max_projects: z.number(),
-	max_active_containers: z.number(),
-	max_active_deployments: z.number(),
-	max_memory_mb: z.number(),
-	max_cpu_millis: z.number(),
+	/**
+	 * `campus_email` on the "Kampus terverifikasi" profile, which the API attaches on its own and
+	 * refuses to delete (409 `LIMIT_PROFILE_AUTOMATIC`); null on every other. Absent before ADR-025.
+	 */
+	automatic_grant: z.string().nullable().optional(),
+	/**
+	 * The five base fields are always set on profiles made through the admin API, which still
+	 * requires them. `null` only on the campus profile: it follows the default of the workspace's
+	 * type, as without a profile. PATCH refuses `null`, so the form leaves such a field out.
+	 */
+	max_projects: z.number().nullable(),
+	max_active_containers: z.number().nullable(),
+	max_active_deployments: z.number().nullable(),
+	max_memory_mb: z.number().nullable(),
+	max_cpu_millis: z.number().nullable(),
 	max_builds_per_hour: z.number().nullable(),
 	/** `null` follows the global setting, `0` never sleeps. Missing from an older API. */
 	idle_sleep_minutes: z.number().nullable().optional(),

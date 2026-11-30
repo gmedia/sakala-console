@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Format code tidak sesuai ketentuan.",
+		"errors": {
+			"code": ["Format code tidak sesuai ketentuan."]
+		}
+	}
+}

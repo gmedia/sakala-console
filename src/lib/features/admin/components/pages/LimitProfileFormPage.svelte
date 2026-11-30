@@ -27,6 +27,9 @@
 	import {
 		ANY_REGION,
 		emptyProfileValues,
+		FOLLOWS_DEFAULT_HINT,
+		NO_DEFAULT_FIELDS,
+		profileFollowsDefault,
 		hasOptionalValue,
 		invalidProfileLabels,
 		OPTIONAL_EMPTY_RULE,
@@ -39,8 +42,11 @@
 		rawProfileValue,
 		regionOptions,
 		type ProfileFieldGroup,
+		type ProfileNumberField,
 		type ProfileNumberValues
 	} from '../../limit-profile-form';
+	import { AUTOMATIC_GRANT } from '$lib/api/resources/admin/accounts';
+	import { PROFILE_FOLLOWS_DEFAULT } from '../../format';
 	import { REASON_HINT, REASON_MAX, reasonProblem } from '../../reason';
 
 	const UNSAVED_CHANGES_PROMPT =
@@ -74,6 +80,8 @@
 	let values = $state<ProfileNumberValues>(emptyProfileValues());
 	let reason = $state('');
 	let region = $state(ANY_REGION);
+	/** Base fields the saved profile leaves null (the campus profile): empty keeps them that way. */
+	let followsDefault = $state<ReadonlySet<ProfileNumberField>>(NO_DEFAULT_FIELDS);
 	const regionsQuery = createRegionsQuery();
 	const regions = $derived(regionOptions(regionsQuery.data ?? [], region));
 	/** Which numbers a new profile started from, said in the form so nobody takes them for a rule. */
@@ -105,6 +113,7 @@
 			name = profileQuery.data.name;
 			values = profileValuesFrom(profileQuery.data);
 			region = profileQuery.data.default_region ?? ANY_REGION;
+			followsDefault = profileFollowsDefault(profileQuery.data);
 		} else {
 			return;
 		}
@@ -124,7 +133,8 @@
 	});
 
 	/** What the form holds, normalized, to compare with what it opened with. */
-	const snapshot = () => JSON.stringify([profilePayload(name, values, region), reason.trim()]);
+	const snapshot = () =>
+		JSON.stringify([profilePayload(name, values, region, followsDefault), reason.trim()]);
 	/** Set once the form is filled; empty until then, so loading never counts as a change. */
 	let baseline = $state('');
 	/** Set after a save, so going back to the list does not ask about what was just saved. */
@@ -145,13 +155,14 @@
 	const fieldError = (key: string) => getFieldError(saveError, key);
 	const nameProblem = $derived(name.trim() ? null : 'Nama belum diisi.');
 	const nameError = $derived(fieldError('name') ?? (attempted ? nameProblem : null));
-	const invalidLabels = $derived(invalidProfileLabels(name, values));
+	const invalidLabels = $derived(invalidProfileLabels(name, values, followsDefault));
 	const optionalHasError = $derived(
 		PROFILE_NUMBER_FIELDS.some(
 			(field) =>
 				field.group === 'optional' &&
 				(Boolean(fieldError(field.key)) ||
-					(rawProfileValue(values, field.key) !== '' && profileFieldProblem(field, values)))
+					(rawProfileValue(values, field.key) !== '' &&
+						profileFieldProblem(field, values, followsDefault)))
 		)
 	);
 	const optionalVisible = $derived(
@@ -186,12 +197,17 @@
 	);
 
 	const title = $derived(isNew ? 'Buat profil batas' : 'Ubah profil batas');
+	const automatic = $derived(
+		!isNew && profileQuery.data?.automatic_grant === AUTOMATIC_GRANT.campusEmail
+	);
 	const consequence = $derived(
-		!isNew
-			? 'Batas baru langsung berlaku untuk semua workspace yang memakai profil ini. Yang sudah terlewati tidak dibatalkan.'
-			: returnTarget
-				? `Setelah dibuat, kamu kembali ke ${returnTarget.kind === 'workspaces' ? 'workspace' : 'pengguna'} tadi untuk memasangnya.`
-				: undefined
+		automatic
+			? 'Dipasang otomatis untuk email kampus terverifikasi, jadi tidak bisa dihapus. Batas baru langsung berlaku untuk semua pemakainya.'
+			: !isNew
+				? 'Batas baru langsung berlaku untuk semua workspace yang memakai profil ini. Yang sudah terlewati tidak dibatalkan.'
+				: returnTarget
+					? `Setelah dibuat, kamu kembali ke ${returnTarget.kind === 'workspaces' ? 'workspace' : 'pengguna'} tadi untuk memasangnya.`
+					: undefined
 	);
 	// Where to look next while editing: the workspaces the change reaches.
 	const steps = $derived(
@@ -226,7 +242,7 @@
 		}
 
 		submitting = true;
-		const fields = profilePayload(name, values, region);
+		const fields = profilePayload(name, values, region, followsDefault);
 		try {
 			const saved = await saveMutation.mutateAsync({
 				id: profileId,
@@ -259,12 +275,16 @@
 
 {#snippet numberField(field: (typeof PROFILE_NUMBER_FIELDS)[number])}
 	{@const problem =
-		rawProfileValue(values, field.key) || attempted ? profileFieldProblem(field, values) : null}
+		rawProfileValue(values, field.key) || attempted
+			? profileFieldProblem(field, values, followsDefault)
+			: null}
 	{@const message = fieldError(field.key) ?? problem}
+	{@const followsDefaultField = followsDefault.has(field.key)}
 	<div class="space-y-1.5">
 		<label for={`profile-${field.key}`} class="block text-sm font-medium">
 			{field.label}
-			<span class="font-normal text-foreground/70">{field.optional ? '(opsional)' : '(wajib)'}</span
+			<span class="font-normal text-foreground/70"
+				>{field.optional || followsDefaultField ? '(opsional)' : '(wajib)'}</span
 			>
 		</label>
 		<input
@@ -275,7 +295,8 @@
 			max={field.max}
 			class="control-input tabular-nums"
 			bind:value={values[field.key]}
-			required={!field.optional}
+			placeholder={followsDefaultField ? PROFILE_FOLLOWS_DEFAULT : undefined}
+			required={!field.optional && !followsDefaultField}
 			oninput={() => {
 				numbersEdited = true;
 				// Emptying the last optional value must not fold the group away under the cursor.
@@ -288,7 +309,7 @@
 			id={`profile-${field.key}-hint`}
 			class="text-xs {message ? 'text-error-base' : 'text-foreground/70'}"
 		>
-			{message ?? field.short ?? field.hint}
+			{message ?? (followsDefaultField ? FOLLOWS_DEFAULT_HINT : (field.short ?? field.hint))}
 		</p>
 	</div>
 {/snippet}

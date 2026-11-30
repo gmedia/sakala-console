@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Format domain tidak sesuai ketentuan.",
+		"errors": {
+			"domain": ["Format domain tidak sesuai ketentuan."]
+		}
+	}
+}

@@ -1,0 +1,7 @@
+{
+	"status": 503,
+	"body": {
+		"message": "Verifikasi kampus sedang tidak tersedia. Coba lagi nanti atau hubungi admin Sakala.",
+		"code": "CAMPUS_VERIFICATION_UNAVAILABLE"
+	}
+}

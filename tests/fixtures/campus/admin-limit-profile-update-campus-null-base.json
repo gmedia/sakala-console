@@ -1,0 +1,12 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kolom max projects harus berupa bilangan bulat. (dan 1 kesalahan lainnya)",
+		"errors": {
+			"max_projects": [
+				"Kolom max projects harus berupa bilangan bulat.",
+				"Kolom max projects harus bernilai 1 sampai 1000."
+			]
+		}
+	}
+}

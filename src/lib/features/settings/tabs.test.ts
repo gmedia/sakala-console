@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { DEFAULT_SETTINGS_TAB, settingsHref, settingsTabFrom } from './tabs';
+import { DEFAULT_SETTINGS_TAB, settingsHref, settingsTabFrom, visibleSettingsTabs } from './tabs';
 
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
 
@@ -15,7 +15,24 @@ describe('settings tabs', () => {
 		expect(settingsTabFrom('notifications')).toBe('notifications');
 	});
 
+	it('offers Kampus only where the server has campus verification on', () => {
+		expect(visibleSettingsTabs({ campus: false }).map((tab) => tab.id)).toEqual([
+			'profile',
+			'account',
+			'notifications'
+		]);
+		expect(visibleSettingsTabs({ campus: true }).map((tab) => tab.id)).toEqual([
+			'profile',
+			'account',
+			'campus',
+			'notifications'
+		]);
+		expect(settingsTabFrom('campus')).toBe('profile');
+		expect(settingsTabFrom('campus', { campus: true })).toBe('campus');
+	});
+
 	it('links to a tab by its query parameter', () => {
 		expect(settingsHref('account')).toBe('/settings?tab=account');
+		expect(settingsHref('campus')).toBe('/settings?tab=campus');
 	});
 });

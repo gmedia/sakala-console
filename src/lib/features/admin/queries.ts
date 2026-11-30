@@ -27,6 +27,10 @@ import {
 } from '$lib/api/resources/admin/agents';
 import { listAdminFeedback, listAuditEvents } from '$lib/api/resources/admin/audit';
 import { listAdminCustomDomains } from '$lib/api/resources/admin/custom-domains';
+import {
+	listAdminCampusClaims,
+	listInstitutionDomains
+} from '$lib/api/resources/admin/institutions';
 import type { DeploymentEvent } from '$lib/api/resources/deployment';
 
 /** The API caches the overview for 60 seconds; the page reads it again every five minutes. */
@@ -245,6 +249,24 @@ export function createAuditEventsQuery(params: () => QueryParams) {
 export function createAdminCustomDomainsQuery(params: () => QueryParams, enabled: () => boolean) {
 	return createQuery(() => ({
 		...listQuery(queryKeys.admin.customDomains(params()), () => listAdminCustomDomains(params())),
+		enabled: enabled()
+	}));
+}
+
+/** Campus email claims of every account (ADR-025); 404 while the server has them off. */
+export function createAdminCampusClaimsQuery(params: () => QueryParams, enabled: () => boolean) {
+	return createQuery(() => ({
+		...listQuery(queryKeys.admin.campusClaims(params()), () => listAdminCampusClaims(params())),
+		enabled: enabled()
+	}));
+}
+
+/** Institution domains admins name or block (ADR-025); 404 while the server has them off. */
+export function createInstitutionDomainsQuery(params: () => QueryParams, enabled: () => boolean) {
+	return createQuery(() => ({
+		...listQuery(queryKeys.admin.institutionDomains(params()), () =>
+			listInstitutionDomains(params())
+		),
 		enabled: enabled()
 	}));
 }

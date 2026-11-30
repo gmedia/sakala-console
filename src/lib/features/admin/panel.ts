@@ -4,6 +4,7 @@ import type { AdminProjectDetail } from '$lib/api/resources/admin/projects';
 import type { AdminUserDetail, AdminWorkspaceDetail } from '$lib/api/resources/admin/accounts';
 import type { AdminAgent } from '$lib/api/resources/admin/agents';
 import type { AdminDeployment } from '$lib/api/resources/admin/deployments';
+import { userClaimsHref } from './campus';
 
 /**
  * The right panel of the admin detail pages (docs/UI_GUIDELINES.md): the same Berikutnya and
@@ -17,7 +18,8 @@ export const ADMIN_PANEL_COPY = {
 	limitProfile: 'Buka profil batas',
 	personalWorkspace: 'Buka workspace pribadi',
 	failedCommands: 'Lihat command gagal',
-	similarFailures: 'Lihat kegagalan serupa'
+	similarFailures: 'Lihat kegagalan serupa',
+	campusClaims: 'Lihat klaim kampus'
 } as const;
 
 /** The audit log filtered to one subject (`AUDIT_ALIASES` names the types the API knows). */
@@ -58,11 +60,22 @@ export function deriveAdminProjectSteps(detail: ProjectStepDetail): PanelStep[] 
 type UserStepDetail = {
 	user: Pick<AdminUserDetail['user'], 'id'>;
 	workspaces: Pick<AdminUserDetail['workspaces'][number], 'id' | 'type'>[];
+	campus_verification?: unknown;
 };
 
 export function deriveAdminUserSteps(detail: UserStepDetail): PanelStep[] {
 	const personal = detail.workspaces.find((workspace) => workspace.type === 'personal');
 	return [
+		// Every campus claim of the account, where an admin revokes or allows one again.
+		...(detail.campus_verification
+			? [
+					{
+						id: 'campus-claims',
+						label: ADMIN_PANEL_COPY.campusClaims,
+						href: userClaimsHref(detail.user.id)
+					}
+				]
+			: []),
 		...(personal
 			? [
 					{

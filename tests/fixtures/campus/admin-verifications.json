@@ -1,0 +1,147 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a22a74-98fd-7deb-b39e-4c8280c9e493",
+				"user": {
+					"id": 6,
+					"name": "Fajar Nugroho",
+					"username": "fajar-n"
+				},
+				"status": "expired",
+				"email": null,
+				"institution_domain": "unnes.ac.id",
+				"code_attempts": 0,
+				"code_sent_at": null,
+				"verified_at": "2025-06-28T03:00:00+00:00",
+				"verified_until": "2026-06-28T03:00:00+00:00",
+				"grace_ends_at": "2026-07-28T03:00:00+00:00",
+				"ended_at": "2026-07-28T03:00:00+00:00",
+				"revoked_reason": null,
+				"blocks_reclaim": false,
+				"reclaim_allowed_at": null,
+				"created_at": "2026-11-30T03:00:00+00:00"
+			},
+			{
+				"id": "01a22a74-98ef-7e31-b1c1-59867f7f2e9d",
+				"user": {
+					"id": 5,
+					"name": "Eko Wibowo",
+					"username": "eko-wibowo"
+				},
+				"status": "revoked",
+				"email": null,
+				"institution_domain": "unsoed.ac.id",
+				"code_attempts": 0,
+				"code_sent_at": "2026-11-30T03:00:00+00:00",
+				"verified_at": "2026-11-30T03:00:00+00:00",
+				"verified_until": "2027-11-30T03:00:00+00:00",
+				"grace_ends_at": null,
+				"ended_at": "2026-11-30T03:00:00+00:00",
+				"revoked_reason": "Akun dipakai bergantian",
+				"blocks_reclaim": true,
+				"reclaim_allowed_at": null,
+				"created_at": "2026-11-30T03:00:00+00:00"
+			},
+			{
+				"id": "01a22a74-98d7-7fbe-935d-53e3f7101f86",
+				"user": {
+					"id": 4,
+					"name": "Dina Lestari",
+					"username": "dina-lestari"
+				},
+				"status": "grace",
+				"email": "dina@student.ump.ac.id",
+				"institution_domain": "ump.ac.id",
+				"code_attempts": 0,
+				"code_sent_at": "2026-11-30T03:00:00+00:00",
+				"verified_at": "2026-11-30T03:00:00+00:00",
+				"verified_until": "2027-11-30T03:00:00+00:00",
+				"grace_ends_at": "2026-12-30T03:00:00+00:00",
+				"ended_at": null,
+				"revoked_reason": null,
+				"blocks_reclaim": false,
+				"reclaim_allowed_at": null,
+				"created_at": "2026-11-30T03:00:00+00:00"
+			},
+			{
+				"id": "01a22a74-98ce-7f37-9756-a37b9259eeae",
+				"user": {
+					"id": 3,
+					"name": "Budi Santoso",
+					"username": "budi-santoso"
+				},
+				"status": "pending",
+				"email": "budi@mhs.unsoed.ac.id",
+				"institution_domain": "unsoed.ac.id",
+				"code_attempts": 0,
+				"code_sent_at": "2026-11-30T03:00:00+00:00",
+				"verified_at": null,
+				"verified_until": null,
+				"grace_ends_at": null,
+				"ended_at": null,
+				"revoked_reason": null,
+				"blocks_reclaim": false,
+				"reclaim_allowed_at": null,
+				"created_at": "2026-11-30T03:00:00+00:00"
+			},
+			{
+				"id": "01a22a74-98bd-74f1-a940-ac68785ac4c0",
+				"user": {
+					"id": 2,
+					"name": "Rani Putri",
+					"username": "rani-putri"
+				},
+				"status": "verified",
+				"email": "rani.putri@mhs.uinsaizu.ac.id",
+				"institution_domain": "uinsaizu.ac.id",
+				"code_attempts": 0,
+				"code_sent_at": "2026-11-30T03:00:00+00:00",
+				"verified_at": "2026-11-30T03:00:00+00:00",
+				"verified_until": "2027-11-30T03:00:00+00:00",
+				"grace_ends_at": null,
+				"ended_at": null,
+				"revoked_reason": null,
+				"blocks_reclaim": false,
+				"reclaim_allowed_at": null,
+				"created_at": "2026-11-30T03:00:00+00:00"
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/admin/institution-verifications?page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/admin/institution-verifications?page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/admin/institution-verifications?page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/admin/institution-verifications",
+			"per_page": 25,
+			"to": 5,
+			"total": 5
+		}
+	}
+}

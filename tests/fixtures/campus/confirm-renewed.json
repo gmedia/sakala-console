@@ -1,0 +1,21 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"status": "verified",
+			"email": "rani.putri@mhs.uinsaizu.ac.id",
+			"institution": {
+				"domain": "uinsaizu.ac.id",
+				"name": "UIN Saizu Purwokerto"
+			},
+			"verified_at": "2027-10-30T03:00:00+00:00",
+			"verified_until": "2028-10-30T03:00:00+00:00",
+			"grace_ends_at": null,
+			"ended_at": null,
+			"revoked_reason": null,
+			"pending": null,
+			"profile_applied": true,
+			"profile_source": "institution"
+		}
+	}
+}

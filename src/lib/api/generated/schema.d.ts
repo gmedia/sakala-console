@@ -1278,6 +1278,156 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/institution-domains": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Institution domains by domain; `search` matches the domain or the name */
+        get: operations["institutionDomain.index"];
+        put?: never;
+        /**
+         * Name or block a domain. Answers `200` with the row: a domain that already has one is changed in place, so this
+         *     is safe to send again
+         */
+        post: operations["institutionDomain.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/institution-domains/{institutionDomain}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a domain's name or block. Fields left out stay as they are; unblocking clears the reason */
+        patch: operations["institutionDomain.update"];
+        trace?: never;
+    };
+    "/v1/auth/institution-verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The account's campus verification and whether its profile applies to the personal workspace */
+        get: operations["v1.auth.institution-verification.show"];
+        put?: never;
+        /**
+         * Send a 6-digit code to a campus address. The code is valid 30 minutes and replaces any earlier one
+         * @description Answers `202` with the status, the same whether or not the address is verified on another account (that address
+         *     gets a notice instead of a code, so confirming it fails). `422 CAMPUS_EMAIL_NOT_ELIGIBLE`,
+         *     `CAMPUS_EMAIL_DOMAIN_BLOCKED`, or `CAMPUS_VERIFICATION_FULL`, `429 CAMPUS_VERIFICATION_RATE_LIMITED`, and
+         *     `503 EMAIL_DELIVERY_UNAVAILABLE` or `CAMPUS_VERIFICATION_UNAVAILABLE` are answered before anything is sent.
+         */
+        post: operations["v1.auth.institution-verification.store"];
+        /**
+         * Release the verification. A verified claim enters its 30-day grace at once (the profile still applies, the
+         *     address stays held); a pending code is discarded. Releasing again changes nothing
+         */
+        delete: operations["v1.auth.institution-verification.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/institution-verification/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm the pending code. On success the claim is `verified` for 12 months and the "Kampus terverifikasi"
+         *     profile applies to the personal workspace, unless an admin's profile is attached. A previous active claim ends
+         *     as replaced. Sending the same right code again answers the same status
+         * @description `422 CAMPUS_VERIFICATION_CODE_INVALID` for a wrong, expired, or spent code (5 attempts per code), `409
+         *     CAMPUS_EMAIL_TAKEN` when another account confirmed the address first, `422 CAMPUS_VERIFICATION_FULL` when the
+         *     last place was taken meanwhile.
+         */
+        post: operations["v1.auth.institution-verification.confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/institution-verifications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Claims of every account, newest first, with filters */
+        get: operations["institutionVerification.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/institution-verifications/{verification}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Revoke a pending, verified, or grace claim for abuse, without grace. The campus profile is released when a
+         *     verification attached it, the databases lock when they no longer fit (nothing is deleted), and the user is
+         *     told the reason. The account's other pending code is discarded, and the account cannot claim the same address
+         *     again until an admin allows it (`blocks_reclaim`). `409 INSTITUTION_VERIFICATION_NOT_ACTIVE` for a claim that
+         *     already ended
+         */
+        post: operations["institutionVerification.revoke"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/institution-verifications/{verification}/allow-reclaim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Let the account of a revoked claim verify the same address again. The claim stays `revoked`.
+         *     `409 INSTITUTION_VERIFICATION_NOT_BLOCKING` when the claim does not hold the address (`blocks_reclaim` false)
+         */
+        post: operations["institutionVerification.allowReclaim"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/legal-acceptance": {
         parameters: {
             query?: never;
@@ -1330,7 +1480,8 @@ export interface paths {
         post?: never;
         /**
          * Delete a limit profile no workspace uses
-         * @description Answers 409 `LIMIT_PROFILE_IN_USE` with `workspaces` while any workspace runs under it.
+         * @description Answers 409 `LIMIT_PROFILE_IN_USE` with `workspaces` while any workspace runs under it, and 409
+         *     `LIMIT_PROFILE_AUTOMATIC` with `automatic_grant` for a profile the API attaches on its own (the campus profile).
          */
         delete: operations["limitProfile.destroy"];
         options?: never;
@@ -2764,6 +2915,18 @@ export interface components {
                     /** @enum {string} */
                     status: "active" | "suspended" | "removed";
                 }[];
+                /** @description Campus email verification claims (ADR-025); an address is cleared when its claim ends. */
+                institution_verifications: {
+                    /** @enum {string} */
+                    status: "pending" | "verified" | "grace" | "expired" | "released" | "revoked";
+                    email: string | null;
+                    institution_domain: string;
+                    verified_at: string | null;
+                    verified_until: string | null;
+                    grace_ends_at: string | null;
+                    ended_at: string | null;
+                    created_at: string | null;
+                }[];
                 workspaces: {
                     id: string;
                     name: string;
@@ -3046,6 +3209,42 @@ export interface components {
             created_at: string | null;
             updated_at: string | null;
         };
+        /** AdminInstitutionVerificationResource */
+        AdminInstitutionVerificationResource: {
+            id: string;
+            /** @description The account; null only if it was loaded without one. */
+            user: {
+                id: number;
+                name: string;
+                username: string;
+            } | null;
+            /**
+             * @description `pending`, `verified`, `grace`, `expired`, `released` (replaced by a newer claim of the account), or
+             *     `revoked`.
+             * @enum {string}
+             */
+            status: "pending" | "verified" | "grace" | "expired" | "released" | "revoked";
+            /** @description The campus address; null once the claim ended (cleared for privacy). */
+            email: string | null;
+            /** @description Registrable domain of the address under the allowed suffix. */
+            institution_domain: string;
+            /** @description Wrong codes typed for the current code (5 at most). */
+            code_attempts: number;
+            code_sent_at: string | null;
+            verified_at: string | null;
+            verified_until: string | null;
+            grace_ends_at: string | null;
+            ended_at: string | null;
+            revoked_reason: string | null;
+            /**
+             * @description True for a revoked claim whose account cannot claim the same address again until an admin allows it
+             *     (`POST .../allow-reclaim`).
+             */
+            blocks_reclaim: boolean;
+            /** @description When an admin let the account claim the revoked address again. */
+            reclaim_allowed_at: string | null;
+            created_at: string | null;
+        };
         /** AdminOverviewResource */
         AdminOverviewResource: {
             range: components["schemas"]["TimeRangeResource"];
@@ -3217,6 +3416,7 @@ export interface components {
                 } | null;
             }[];
             personal_workspace_quota: components["schemas"]["WorkspaceQuotaResource"] | null;
+            campus_verification: components["schemas"]["AdminInstitutionVerificationResource"] | null;
             /** @description The 20 newest audit events where this user is the actor or the subject. */
             recent_audit_events: components["schemas"]["AuditEventResource"][];
         };
@@ -3287,6 +3487,12 @@ export interface components {
                 id: string;
                 name: string;
             } | null;
+            /**
+             * @description Who attached the profile: `admin`, or `institution` for the campus profile of a verified campus email
+             *     (ADR-025); null without a profile. Only `institution` is ever detached automatically.
+             * @enum {string|null}
+             */
+            limit_profile_source: "admin" | "institution" | null;
             /** @description The account a personal workspace belongs to; null for a team. */
             personal_user: {
                 id: number;
@@ -3896,6 +4102,11 @@ export interface components {
         /** CompleteAgentCommandRequest */
         CompleteAgentCommandRequest: {
             result?: string[] | null;
+        };
+        /** ConfirmInstitutionVerificationRequest */
+        ConfirmInstitutionVerificationRequest: {
+            /** @description The 6-digit code from the email, digits only. */
+            code: string;
         };
         /** CreateProjectResource */
         CreateProjectResource: {
@@ -4590,6 +4801,83 @@ export interface components {
             /** @description One of `pgcrypto`, `citext`, `pg_trgm`, `unaccent`, `hstore`, `vector` (pgvector). */
             extension: components["schemas"]["DatabaseExtension"];
         };
+        /** InstitutionDomainResource */
+        InstitutionDomainResource: {
+            id: string;
+            /** @description Host or host suffix, lowercase ASCII. A block covers it and every host under it. */
+            domain: string;
+            /** @description Display name of the institution, shown to its users; null shows the domain. */
+            name: string | null;
+            blocked: boolean;
+            blocked_at: string | null;
+            blocked_reason: string | null;
+            created_at: string | null;
+            updated_at: string | null;
+        };
+        /**
+         * InstitutionVerificationStatus
+         * @description Where a campus email claim stands (ADR-025). One account holds at most one `pending` and one active (`verified` or `grace`) claim; an address is active on at most one account. Both rules are partial unique indexes.
+         *     | |
+         *     |---|
+         *     | `pending` <br/> A code was asked for and not confirmed yet. The address is not held. |
+         *     | `verified` <br/> Confirmed; the campus profile applies until `verified_until` (12 months). |
+         *     | `grace` <br/> Past `verified_until`, or released by the user: the profile still applies until `grace_ends_at` (30 days), and the address stays held. |
+         *     | `expired` <br/> The grace period ended: the profile was released and the address cleared. |
+         *     | `released` <br/> Replaced by a newer claim of the same account in the same transaction. |
+         *     | `revoked` <br/> Ended by an admin, without grace. |
+         * @enum {string}
+         */
+        InstitutionVerificationStatus: "pending" | "verified" | "grace" | "expired" | "released" | "revoked";
+        /** InstitutionVerificationStatusResource */
+        InstitutionVerificationStatusResource: {
+            /**
+             * @description `none` before any verification; else the status of the claim in force or last in force: `verified`
+             *     (profile applies until `verified_until`), `grace` (still applies until `grace_ends_at`), `expired`
+             *     (ended after grace; profile released), or `revoked` (ended by an admin). A pending code is in `pending`.
+             * @enum {string}
+             */
+            status: "none" | "verified" | "grace" | "expired" | "revoked";
+            /** @description The verified address; null for `none`, `expired`, and `revoked` (cleared when a claim ends). */
+            email: string | null;
+            /** @description The institution of the claim: its registrable domain and, when an admin named it, its name. */
+            institution: {
+                domain: string;
+                name: string | null;
+            } | null;
+            verified_at: string | null;
+            /** @description End of the 12 months; the profile still applies 30 days after it (grace). */
+            verified_until: string | null;
+            /** @description Set in `grace` (and kept after it ends): when the profile is released. */
+            grace_ends_at: string | null;
+            /** @description When the claim ended: `expired` or `revoked`. */
+            ended_at: string | null;
+            /** @description The admin's reason; only for `revoked`. */
+            revoked_reason: string | null;
+            /**
+             * @description The code waiting to be typed, or null. A new request replaces it. Renewing or changing the address of
+             *     an active claim keeps the active one in force until the new code is confirmed.
+             */
+            pending: {
+                email: string;
+                institution: {
+                    domain: string;
+                    name: string | null;
+                };
+                code_sent_at: string | null;
+                code_expires_at: string | null;
+            } | null;
+            /**
+             * @description Whether the "Kampus terverifikasi" profile applies to the personal workspace now. False while an
+             *     admin's profile is attached: the admin's profile wins.
+             */
+            profile_applied: boolean;
+            /**
+             * @description Who attached the personal workspace's limit profile: `admin`, `institution` (this verification), or
+             *     null without one.
+             * @enum {string|null}
+             */
+            profile_source: "admin" | "institution" | null;
+        };
         /** LatestDeploymentResource */
         LatestDeploymentResource: {
             id: string;
@@ -4613,14 +4901,25 @@ export interface components {
         LimitProfileResource: {
             id: string;
             name: string;
-            max_projects: number;
+            /**
+             * @description `campus_email` on the "Kampus terverifikasi" profile the API attaches on its own (ADR-025), else
+             *     `null`. Set only by `institutions:install-campus-profile`, never through this API.
+             * @enum {string|null}
+             */
+            automatic_grant: "campus_email" | null;
+            /**
+             * @description Always set on profiles created through this API. `null` only on the campus profile from
+             *     `institutions:install-campus-profile` (ADR-025): it then follows the default of the workspace's type, as
+             *     without a profile. The same holds for the next four fields.
+             */
+            max_projects: number | null;
             /** @description Projects that serve or are being deployed at once. */
-            max_active_containers: number;
-            max_active_deployments: number;
+            max_active_containers: number | null;
+            max_active_deployments: number | null;
             /** @description Per project. */
-            max_memory_mb: number;
+            max_memory_mb: number | null;
             /** @description Per project. */
-            max_cpu_millis: number;
+            max_cpu_millis: number | null;
             /**
              * @description Deployments the workspace may create per rolling hour; every deployment builds. `null` follows the
              *     global `SAKALA_PROJECT_MAX_BUILDS_PER_HOUR`.
@@ -4757,10 +5056,16 @@ export interface components {
         PilotLimitsResource: {
             /** @description The workspace these quotas and maximums belong to. */
             workspace_id: string;
-            /** @description The limit profile attached to the workspace, or null when it runs under the default for its type. */
+            /**
+             * @description The limit profile attached to the workspace, or null when it runs under the default for its type.
+             *     `source` says who attached it: `admin`, or `institution` for the "Kampus terverifikasi" profile of a
+             *     verified campus email (ADR-025).
+             */
             limit_profile: {
                 id: string;
                 name: string;
+                /** @enum {string|null} */
+                source: "admin" | "institution" | null;
             } | null;
             quotas: {
                 max_projects_per_user: number;
@@ -4931,6 +5236,14 @@ export interface components {
                 enabled: boolean;
                 target: string;
             };
+            /**
+             * @description Campus email verification on this installation (ADR-025). `enabled` follows
+             *     `SAKALA_CAMPUS_VERIFICATION_ENABLED`; while it is false `auth/institution-verification` answers 404 and
+             *     the Console hides the Kampus tab.
+             */
+            campus_verification: {
+                enabled: boolean;
+            };
         };
         /** PilotValidationMetricsResource */
         PilotValidationMetricsResource: {
@@ -5027,7 +5340,7 @@ export interface components {
              * @description True when the domain is verified but the node that runs the project cannot serve custom domains yet
              *     (an older agent): visitors get a 404 until the project runs on a node that can.
              */
-            waiting_for_node: string;
+            waiting_for_node: boolean;
             created_at: string | null;
         };
         /**
@@ -5470,6 +5783,15 @@ export interface components {
              */
             current_password: string;
         };
+        /** RequestInstitutionVerificationRequest */
+        RequestInstitutionVerificationRequest: {
+            /**
+             * Format: email
+             * @description The campus address to verify, for example `nama@mhs.kampus.ac.id`. It may equal the account email; a
+             *     code is sent either way.
+             */
+            email: string;
+        };
         /** ResendVerificationNotificationRequest */
         ResendVerificationNotificationRequest: {
             /** Format: email */
@@ -5791,6 +6113,25 @@ export interface components {
             /** Format: uuid */
             deployment_id?: string | null;
             consent: boolean;
+        };
+        /**
+         * StoreInstitutionDomainRequest
+         * @description Create, or update by `domain`, an admin's name or block for a host suffix (ADR-025).
+         */
+        StoreInstitutionDomainRequest: {
+            /** @description Why the admin is doing this. Stored in the audit event. */
+            reason: string;
+            /**
+             * @description Host or host suffix, for example `kampus.ac.id` or `alumni.kampus.ac.id`. Lowercased; IDN as punycode.
+             *     A block covers the domain and every host under it.
+             */
+            domain: string;
+            /** @description Display name of the institution; `null` shows the domain. */
+            name?: string | null;
+            /** @description `true` refuses new requests and confirmations for addresses under the domain; verified claims stay. */
+            blocked?: boolean;
+            /** @description Why the domain is blocked; kept only while it is. */
+            blocked_reason?: string | null;
         };
         /** StoreLimitProfileRequest */
         StoreLimitProfileRequest: {
@@ -6117,6 +6458,20 @@ export interface components {
             /** @description Why the admin is doing this. Stored in the audit event. */
             reason: string;
             status: components["schemas"]["FeedbackStatus"];
+        };
+        /**
+         * UpdateInstitutionDomainRequest
+         * @description Change the name or block of an institution domain; the domain itself never changes.
+         */
+        UpdateInstitutionDomainRequest: {
+            /** @description Why the admin is doing this. Stored in the audit event. */
+            reason: string;
+            /** @description Display name of the institution; `null` shows the domain. */
+            name?: string | null;
+            /** @description `true` refuses new requests and confirmations for addresses under the domain; verified claims stay. */
+            blocked?: boolean;
+            /** @description Why the domain is blocked; kept only while it is. */
+            blocked_reason?: string | null;
         };
         /** UpdateNotificationPreferencesRequest */
         UpdateNotificationPreferencesRequest: {
@@ -6677,6 +7032,40 @@ export interface components {
                 };
             };
         };
+        /** @description The "Kampus terverifikasi" limit profile is not installed (`php artisan institutions:install-campus-profile`), so a verification would grant nothing. Nothing was sent. */
+        CampusVerificationUnavailableException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description The "Kampus terverifikasi" limit profile is not installed (`php artisan institutions:install-campus-profile`), so a verification would grant nothing. Nothing was sent.
+                     * @enum {string}
+                     */
+                    code: "CAMPUS_VERIFICATION_UNAVAILABLE";
+                };
+            };
+        };
+        /** @description Another account confirmed the same address (without `+tag`) first, and it is still verified or in grace there. Only answered on confirm, to someone who received a code for the address. */
+        CampusEmailTakenException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description Another account confirmed the same address (without `+tag`) first, and it is still verified or in grace there. Only answered on confirm, to someone who received a code for the address.
+                     * @enum {string}
+                     */
+                    code: "CAMPUS_EMAIL_TAKEN";
+                };
+            };
+        };
         /** @description Not found */
         ModelNotFoundException: {
             headers: {
@@ -6788,6 +7177,41 @@ export interface components {
                      */
                     code: "DATABASE_NOT_READY";
                     status: string;
+                };
+            };
+        };
+        /** @description Only a pending, verified, or grace claim can be revoked; `status` is the claim's current status. */
+        InstitutionVerificationNotActiveException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description Only a pending, verified, or grace claim can be revoked; `status` is the claim's current status.
+                     * @enum {string}
+                     */
+                    code: "INSTITUTION_VERIFICATION_NOT_ACTIVE";
+                    status: string;
+                };
+            };
+        };
+        /** @description The claim does not keep its account from the address: it was not revoked, or an admin already allowed the address again (`blocks_reclaim` is false). */
+        InstitutionVerificationNotBlockingException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description The claim does not keep its account from the address: it was not revoked, or an admin already allowed the address again (`blocks_reclaim` is false).
+                     * @enum {string}
+                     */
+                    code: "INSTITUTION_VERIFICATION_NOT_BLOCKING";
                 };
             };
         };
@@ -7742,12 +8166,12 @@ export interface operations {
                 from?: string;
                 to?: string;
                 /** @description `user`, `agent_node`, `system`, or `github_app`. */
-                actor_type?: "user" | "project" | "deployment" | "workspace" | "limit_profile" | "agent_node" | "agent_command" | "feedback" | "usage_signal" | "system" | "github_app" | "github_installation";
+                actor_type?: "user" | "project" | "deployment" | "workspace" | "limit_profile" | "agent_node" | "agent_command" | "feedback" | "usage_signal" | "institution_verification" | "institution_domain" | "system" | "github_app" | "github_installation";
                 /** @description With `actor_type`, for example a user ID, or `cli` for `system` changes made with `artisan user:admin`. */
                 actor_id?: string;
                 /** @description An exact action, for example `project.suspend_requested`. */
                 action?: string;
-                subject_type?: "user" | "project" | "deployment" | "workspace" | "limit_profile" | "agent_node" | "agent_command" | "feedback" | "usage_signal" | "system" | "github_app" | "github_installation";
+                subject_type?: "user" | "project" | "deployment" | "workspace" | "limit_profile" | "agent_node" | "agent_command" | "feedback" | "usage_signal" | "institution_verification" | "institution_domain" | "system" | "github_app" | "github_installation";
                 /** @description With `subject_type`. */
                 subject_id?: string;
             };
@@ -11175,6 +11599,631 @@ export interface operations {
                     };
                 };
             };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "institutionDomain.index": {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                search?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `InstitutionDomainResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstitutionDomainResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "institutionDomain.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreInstitutionDomainRequest"];
+            };
+        };
+        responses: {
+            /** @description `InstitutionDomainResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstitutionDomainResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "institutionDomain.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The institution domain ID */
+                institutionDomain: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateInstitutionDomainRequest"];
+            };
+        };
+        responses: {
+            /** @description `InstitutionDomainResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstitutionDomainResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.institution-verification.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InstitutionVerificationStatusResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstitutionVerificationStatusResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.institution-verification.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RequestInstitutionVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description `InstitutionVerificationStatusResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstitutionVerificationStatusResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /**
+             * @description The account email is not verified yet (`email_verified_at` is null). Required before asking for a campus code, so throwaway accounts cannot use up the shared code limits. Nothing was sent.
+             *
+             *     Authorization error
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The account email is not verified yet (`email_verified_at` is null). Required before asking for a campus code, so throwaway accounts cannot use up the shared code limits. Nothing was sent.
+                         * @enum {string}
+                         */
+                        code: "CAMPUS_VERIFICATION_ACCOUNT_UNVERIFIED";
+                    } | {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            /**
+             * @description The address is not a campus email this installation accepts: its domain is not under an allowed suffix (`ac.id` on Sakala), it is the suffix itself, or it is not a valid address. Nothing was sent.
+             *
+             *     Addresses under this domain are not accepted for campus verification (an admin block or `SAKALA_CAMPUS_EMAIL_BLOCKED_DOMAINS`). Existing claims are not affected. Nothing was sent.
+             *
+             *     An admin revoked this account's verification of this address (canonical form). The account cannot claim it again until an admin allows it. Other accounts and other addresses are not affected. Nothing was sent.
+             *
+             *     Verified and grace claims across the installation reached `SAKALA_CAMPUS_VERIFICATION_MAX_ACTIVE`. Answered before any email is sent, and again on confirm if the last place was taken meanwhile. Renewing or changing the address of an active claim never counts again.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The address is not a campus email this installation accepts: its domain is not under an allowed suffix (`ac.id` on Sakala), it is the suffix itself, or it is not a valid address. Nothing was sent.
+                         * @enum {string}
+                         */
+                        code: "CAMPUS_EMAIL_NOT_ELIGIBLE";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Addresses under this domain are not accepted for campus verification (an admin block or `SAKALA_CAMPUS_EMAIL_BLOCKED_DOMAINS`). Existing claims are not affected. Nothing was sent.
+                         * @enum {string}
+                         */
+                        code: "CAMPUS_EMAIL_DOMAIN_BLOCKED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description An admin revoked this account's verification of this address (canonical form). The account cannot claim it again until an admin allows it. Other accounts and other addresses are not affected. Nothing was sent.
+                         * @enum {string}
+                         */
+                        code: "CAMPUS_EMAIL_REVOKED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Verified and grace claims across the installation reached `SAKALA_CAMPUS_VERIFICATION_MAX_ACTIVE`. Answered before any email is sent, and again on confirm if the last place was taken meanwhile. Renewing or changing the address of an active claim never counts again.
+                         * @enum {string}
+                         */
+                        code: "CAMPUS_VERIFICATION_FULL";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /**
+             * @description Too many requests
+             *
+             *     Too many code requests: 3 per hour per account, 3 per 24 hours per account and address, 30 code emails per hour per institution, or 200 per day in total (configurable). Never answered because of what other accounts asked for one address. `retry_after_seconds` says when the next one is allowed. Nothing was sent.
+             */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Too many code requests: 3 per hour per account, 3 per 24 hours per account and address, 30 code emails per hour per institution, or 200 per day in total (configurable). Never answered because of what other accounts asked for one address. `retry_after_seconds` says when the next one is allowed. Nothing was sent.
+                         * @enum {string}
+                         */
+                        code: "CAMPUS_VERIFICATION_RATE_LIMITED";
+                        retry_after_seconds: number;
+                    };
+                };
+            };
+            503: components["responses"]["CampusVerificationUnavailableException"];
+        };
+    };
+    "v1.auth.institution-verification.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `InstitutionVerificationStatusResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstitutionVerificationStatusResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.institution-verification.confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmInstitutionVerificationRequest"];
+            };
+        };
+        responses: {
+            /** @description `InstitutionVerificationStatusResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["InstitutionVerificationStatusResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            409: components["responses"]["CampusEmailTakenException"];
+            /**
+             * @description The code is wrong, expired (30 minutes), out of attempts (5 per code), or there is no pending claim. One answer for all of them; a new code is asked with `POST auth/institution-verification`.
+             *
+             *     Verified and grace claims across the installation reached `SAKALA_CAMPUS_VERIFICATION_MAX_ACTIVE`. Answered before any email is sent, and again on confirm if the last place was taken meanwhile. Renewing or changing the address of an active claim never counts again.
+             *
+             *     Addresses under this domain are not accepted for campus verification (an admin block or `SAKALA_CAMPUS_EMAIL_BLOCKED_DOMAINS`). Existing claims are not affected. Nothing was sent.
+             *
+             *     An admin revoked this account's verification of this address (canonical form). The account cannot claim it again until an admin allows it. Other accounts and other addresses are not affected. Nothing was sent.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The code is wrong, expired (30 minutes), out of attempts (5 per code), or there is no pending claim. One answer for all of them; a new code is asked with `POST auth/institution-verification`.
+                         * @enum {string}
+                         */
+                        code: "CAMPUS_VERIFICATION_CODE_INVALID";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Verified and grace claims across the installation reached `SAKALA_CAMPUS_VERIFICATION_MAX_ACTIVE`. Answered before any email is sent, and again on confirm if the last place was taken meanwhile. Renewing or changing the address of an active claim never counts again.
+                         * @enum {string}
+                         */
+                        code: "CAMPUS_VERIFICATION_FULL";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Addresses under this domain are not accepted for campus verification (an admin block or `SAKALA_CAMPUS_EMAIL_BLOCKED_DOMAINS`). Existing claims are not affected. Nothing was sent.
+                         * @enum {string}
+                         */
+                        code: "CAMPUS_EMAIL_DOMAIN_BLOCKED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description An admin revoked this account's verification of this address (canonical form). The account cannot claim it again until an admin allows it. Other accounts and other addresses are not affected. Nothing was sent.
+                         * @enum {string}
+                         */
+                        code: "CAMPUS_EMAIL_REVOKED";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            503: components["responses"]["CampusVerificationUnavailableException"];
+        };
+    };
+    "institutionVerification.index": {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                /** @description Matches the address or the institution domain, case-insensitively. */
+                search?: string;
+                status?: components["schemas"]["InstitutionVerificationStatus"];
+                /** @description Institution domain, exactly: `kampus.ac.id`. */
+                domain?: string;
+                user_id?: number;
+                /**
+                 * @description `true` for claims that ended (`expired` or `revoked`) more than 90 days ago, whose databases may still
+                 *     be locked and waiting for an admin's decision. Nothing is deleted on its own.
+                 */
+                stale?: boolean;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `AdminInstitutionVerificationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminInstitutionVerificationResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "institutionVerification.revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The verification ID */
+                verification: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminInstitutionVerificationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminInstitutionVerificationResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["InstitutionVerificationNotActiveException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "institutionVerification.allowReclaim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The verification ID */
+                verification: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminInstitutionVerificationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminInstitutionVerificationResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["InstitutionVerificationNotBlockingException"];
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {

@@ -27,3 +27,5 @@ export { default as GuideIcon } from 'phosphor-svelte/lib/BookOpenText';
 export { default as SettingsIcon } from 'phosphor-svelte/lib/GearSix';
 /** Opens a small inline editor next to a value, such as a name or a size. */
 export { default as EditIcon } from 'phosphor-svelte/lib/PencilSimple';
+/** Campus email verification (ADR-025): the admin menu entry for claims and institution domains. */
+export { default as CampusIcon } from 'phosphor-svelte/lib/GraduationCap';
