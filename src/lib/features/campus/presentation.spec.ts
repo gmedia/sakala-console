@@ -8,6 +8,7 @@ import {
 	codeProblem,
 	normalizeCode,
 	pendingSentence,
+	releaseCopy,
 	suggestedCampusEmail,
 	waitText
 } from './presentation';
@@ -57,6 +58,31 @@ describe('campus view', () => {
 		expect(revoked.sentence).toBe('Dicabut admin 30 November 2026: Akun dipakai bergantian.');
 	});
 
+	it('under an admin profile, never says the campus limits carry on', () => {
+		const grace = campusView(status('status-grace-admin-profile'));
+		expect(grace).toMatchObject({ state: 'grace', adminProfile: true, renewalDue: true });
+		expect(grace.sentence).toBe('Email ini tetap tercatat di akunmu sampai 30 Desember 2026.');
+
+		const late = campusView(status('status-verified-admin-profile'), at('2027-10-15T00:00:00Z'));
+		expect(late.renewalDue).toBe(true);
+		expect(late.sentence).toBe('Berakhir 30 November 2027.');
+	});
+
+	it('says releasing keeps the campus limits 30 days, or only the address under an admin profile', () => {
+		expect(releaseCopy(status('status-verified'))).toEqual({
+			body: 'Batas kampus tetap berlaku 30 hari, lalu dilepas.',
+			dialogText:
+				'Batas Kampus terverifikasi tetap berlaku 30 hari, lalu dilepas. Selama itu email ini tidak bisa dipakai akun lain.',
+			released: 'Verifikasi kampus dilepas. Batasnya berlaku 30 hari lagi.'
+		});
+		const admin = releaseCopy(status('status-verified-admin-profile'));
+		expect(admin.body).toBe(
+			'Email ini tetap tercatat di akunmu 30 hari, dan batas dari admin tidak berubah.'
+		);
+		for (const text of Object.values(admin))
+			expect(text).not.toMatch(/batas kampus|Kampus terverifikasi/i);
+	});
+
 	it('says the admin profile applies only when an admin profile wins', () => {
 		expect(campusView(status('status-verified-admin-profile')).adminProfile).toBe(true);
 		expect(campusView(status('status-verified')).adminProfile).toBe(false);
@@ -97,6 +123,7 @@ describe('pending code', () => {
 describe('campus refusals', () => {
 	it.each([
 		['request-not-eligible', 'email', 'Pakai email kampus yang berakhiran .ac.id'],
+		['request-not-eligible-address', 'email', 'Tulis email kampusmu tanpa tanda kutip'],
 		['request-blocked', 'email', 'Email dari domain ini belum diterima'],
 		['request-revoked', 'email', 'Admin Sakala mencabut verifikasi email ini'],
 		['request-invalid-email', 'email', 'Kolom email harus berupa alamat email'],
@@ -112,6 +139,14 @@ describe('campus refusals', () => {
 		const view = campusErrorView(errorFromCampusFixture(name), 'cadangan');
 		expect(view.place).toBe(place);
 		expect(view.message).toContain(text);
+	});
+
+	it('asks for the .ac.id ending when an older API sends no reason', () => {
+		const error = errorFromCampusFixture('request-not-eligible-address');
+		delete error.details.reason;
+		expect(campusErrorView(error, 'cadangan').message).toBe(
+			'Pakai email kampus yang berakhiran .ac.id, misalnya nama@mhs.kampusmu.ac.id.'
+		);
 	});
 
 	it('keeps connection failures to the shared message', () => {

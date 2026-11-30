@@ -4,7 +4,7 @@ import {
 	EMAIL_DELIVERY_UNAVAILABLE,
 	getErrorMessage
 } from '$lib/api/errors';
-import { parseCampusRefusal } from '$lib/api/resources/campus-refusals';
+import { CAMPUS_NOT_ELIGIBLE_REASON, parseCampusRefusal } from '$lib/api/resources/campus-refusals';
 import {
 	CAMPUS_STATUS,
 	PROFILE_SOURCE,
@@ -67,6 +67,11 @@ export const CAMPUS_COPY = {
 	releaseDialogText:
 		'Batas Kampus terverifikasi tetap berlaku 30 hari, lalu dilepas. Selama itu email ini tidak bisa dipakai akun lain.',
 	released: 'Verifikasi kampus dilepas. Batasnya berlaku 30 hari lagi.',
+	releaseBodyAdmin:
+		'Email ini tetap tercatat di akunmu 30 hari, dan batas dari admin tidak berubah.',
+	releaseDialogTextAdmin:
+		'Email ini tetap tercatat di akunmu 30 hari, lalu dilepas, dan selama itu tidak bisa dipakai akun lain. Batas dari admin untuk workspace pribadimu tidak berubah.',
+	releasedAdmin: 'Verifikasi kampus dilepas. Emailnya tetap tercatat 30 hari lagi.',
 	releaseFailed: 'Verifikasi belum dilepas. Coba lagi.',
 	loadFailed: 'Status verifikasi kampus belum bisa dimuat.',
 	retry: 'Coba lagi'
@@ -137,7 +142,9 @@ export function campusView(status: CampusVerificationStatus, now: number = Date.
 				badge: { label: 'Terverifikasi', tone: 'success' },
 				sentence: end
 					? renewalDue
-						? `Berakhir ${end}. Verifikasi ulang supaya batasnya tetap berlaku.`
+						? adminProfile
+							? `Berakhir ${end}.`
+							: `Berakhir ${end}. Verifikasi ulang supaya batasnya tetap berlaku.`
 						: `Berlaku sampai ${end}.`
 					: null,
 				active,
@@ -150,9 +157,14 @@ export function campusView(status: CampusVerificationStatus, now: number = Date.
 			return {
 				state,
 				badge: { label: 'Masa tenggang', tone: 'warning' },
-				sentence: end
-					? `Batas kampus berlaku sampai ${end}. Verifikasi ulang supaya tidak dilepas.`
-					: 'Verifikasi ulang supaya batas kampus tidak dilepas.',
+				// Under an admin's profile the campus limits never applied: only the address is held.
+				sentence: adminProfile
+					? end
+						? `Email ini tetap tercatat di akunmu sampai ${end}.`
+						: 'Verifikasi ulang supaya email ini tetap tercatat.'
+					: end
+						? `Batas kampus berlaku sampai ${end}. Verifikasi ulang supaya tidak dilepas.`
+						: 'Verifikasi ulang supaya batas kampus tidak dilepas.',
 				active,
 				renewalDue: true,
 				adminProfile
@@ -198,6 +210,26 @@ export function campusView(status: CampusVerificationStatus, now: number = Date.
 	}
 }
 
+export type ReleaseCopy = { body: string; dialogText: string; released: string };
+
+/**
+ * What releasing says. The campus limits carry on for the 30-day grace; under an admin's profile
+ * they never applied, so only the address is held, and the admin's limits stay.
+ */
+export function releaseCopy(status: CampusVerificationStatus | undefined): ReleaseCopy {
+	return status?.profile_source === PROFILE_SOURCE.admin
+		? {
+				body: CAMPUS_COPY.releaseBodyAdmin,
+				dialogText: CAMPUS_COPY.releaseDialogTextAdmin,
+				released: CAMPUS_COPY.releasedAdmin
+			}
+		: {
+				body: CAMPUS_COPY.releaseBody,
+				dialogText: CAMPUS_COPY.releaseDialogText,
+				released: CAMPUS_COPY.released
+			};
+}
+
 /** The waiting code, said in one sentence; a code past its time asks for a new one. */
 export function pendingSentence(
 	pending: NonNullable<CampusVerificationStatus['pending']>,
@@ -239,11 +271,18 @@ export function campusErrorView(error: unknown, fallback: string): CampusErrorVi
 		return { place: 'form', message: getErrorMessage(error, fallback) };
 	}
 	switch (error.code) {
-		case CAMPUS_ERROR_CODES.notEligible:
+		case CAMPUS_ERROR_CODES.notEligible: {
+			// `address`: the domain is fine, the way the address is written is not (quotes, brackets,
+			// accented letters). An API without `reason` means the domain, as before.
+			const details = parseCampusRefusal(CAMPUS_ERROR_CODES.notEligible, error.details);
 			return {
 				place: 'email',
-				message: 'Pakai email kampus yang berakhiran .ac.id, misalnya nama@mhs.kampusmu.ac.id.'
+				message:
+					details?.reason === CAMPUS_NOT_ELIGIBLE_REASON.address
+						? 'Tulis email kampusmu tanpa tanda kutip, tanda kurung, atau huruf beraksen, misalnya nama@mhs.kampusmu.ac.id.'
+						: 'Pakai email kampus yang berakhiran .ac.id, misalnya nama@mhs.kampusmu.ac.id.'
 			};
+		}
 		case CAMPUS_ERROR_CODES.domainBlocked:
 			return {
 				place: 'email',

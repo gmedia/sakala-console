@@ -169,11 +169,11 @@ export const CUSTOM_DOMAIN_ERROR_CODES = {
 
 /**
  * Refusals of campus email verification (InstitutionVerificationRuleException in sakala-api,
- * ADR-025). `rateLimited` carries `retry_after_seconds` in the body, read through
+ * ADR-025). `rateLimited` carries `retry_after_seconds` and `notEligible` carries `reason` in the body, read through
  * `parseCampusRefusal()` in `api/resources/campus-refusals.ts`.
  */
 export const CAMPUS_ERROR_CODES = {
-	/** 422: not an address under an allowed suffix (`ac.id` on Sakala). Nothing was sent. */
+	/** 422 with `reason` (`domain` or `address`): not a campus address this server takes. Nothing was sent. */
 	notEligible: 'CAMPUS_EMAIL_NOT_ELIGIBLE',
 	/** 422: an admin or the server blocks the address's domain. */
 	domainBlocked: 'CAMPUS_EMAIL_DOMAIN_BLOCKED',

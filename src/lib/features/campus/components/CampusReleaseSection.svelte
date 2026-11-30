@@ -3,8 +3,14 @@
 	import { getErrorMessage } from '$lib/api/errors';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
+	import type { CampusVerificationStatus } from '$lib/api/resources/institution-verification';
 	import { createReleaseCampusMutation } from '../mutations';
-	import { CAMPUS_COPY as COPY } from '../presentation';
+	import { CAMPUS_COPY as COPY, releaseCopy } from '../presentation';
+
+	let { status }: { status: CampusVerificationStatus | undefined } = $props();
+
+	// An admin's profile keeps its limits through the grace; releasing then only lets the address go.
+	const copy = $derived(releaseCopy(status));
 
 	/**
 	 * Releasing a verified campus email: one line, last on the Kampus tab (docs/UI_GUIDELINES.md,
@@ -22,7 +28,7 @@
 		try {
 			await releaseMutation.mutateAsync(undefined);
 			open = false;
-			toast.success(COPY.released);
+			toast.success(copy.released);
 		} catch (caught) {
 			error = getErrorMessage(caught, COPY.releaseFailed);
 		}
@@ -36,7 +42,7 @@
 >
 	<div class="flex min-w-0 flex-1 basis-56 flex-col gap-1">
 		<h2 id="campus-release-title" class="text-base text-error-dark">{COPY.releaseTitle}</h2>
-		<p class="text-sm text-foreground">{COPY.releaseBody}</p>
+		<p class="text-sm text-foreground">{copy.body}</p>
 	</div>
 	<Button
 		variant="danger"
@@ -54,7 +60,7 @@
 <Dialog
 	bind:open
 	title={COPY.releaseDialogTitle}
-	description={COPY.releaseDialogText}
+	description={copy.dialogText}
 	confirmLabel={COPY.release}
 	variant="destructive"
 	loading={releaseMutation.isPending}

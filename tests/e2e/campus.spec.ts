@@ -101,6 +101,7 @@ test.describe('the Kampus tab', () => {
 	test.describe('refusals', () => {
 		const cases = [
 			['request-not-eligible', 'Pakai email kampus yang berakhiran .ac.id', 'field'],
+			['request-not-eligible-address', 'Tulis email kampusmu tanpa tanda kutip', 'field'],
 			['request-blocked', 'Email dari domain ini belum diterima', 'field'],
 			['request-rate-limited', 'Terlalu banyak permintaan kode. Coba lagi dalam 40 menit.', 'form'],
 			['request-account-unverified', 'Verifikasi email akunmu dulu', 'form'],
@@ -193,6 +194,42 @@ test.describe('the Kampus tab', () => {
 
 	test('an admin profile that wins is said in one sentence', async ({ page }) => {
 		await openCampus(page, { initial: 'status-verified-admin-profile' });
+		await expect(page.getByTestId('campus-admin-profile')).toHaveText(
+			'Batas dari admin yang berlaku untuk workspace pribadimu.'
+		);
+	});
+
+	test('under an admin profile, releasing and grace never say the campus limits apply', async ({
+		page
+	}) => {
+		await openCampus(page, { initial: 'status-verified-admin-profile' });
+
+		const danger = page.getByTestId('campus-danger-zone');
+		await expect(danger).toContainText(
+			'Email ini tetap tercatat di akunmu 30 hari, dan batas dari admin tidak berubah.'
+		);
+		await danger.getByRole('button', { name: 'Lepas verifikasi' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Lepas verifikasi kampus?' });
+		await expect(dialog).toContainText('Batas dari admin untuk workspace pribadimu tidak berubah.');
+		await expect(dialog).not.toContainText('Kampus terverifikasi');
+		await dialog.getByRole('button', { name: 'Lepas verifikasi' }).click();
+
+		await expect(page.getByText('Masa tenggang', { exact: true })).toBeVisible();
+		await expect(page.getByTestId('campus-state')).toHaveText(
+			'Email ini tetap tercatat di akunmu sampai 30 Desember 2026.'
+		);
+		await expect(
+			page.getByText('Verifikasi kampus dilepas. Emailnya tetap tercatat 30 hari lagi.')
+		).toBeVisible();
+		await expect(page.getByTestId('campus-admin-profile')).toBeVisible();
+		await expect(page.getByTestId('campus-danger-zone')).toHaveCount(0);
+	});
+
+	test('a grace period under an admin profile names only the address', async ({ page }) => {
+		await openCampus(page, { initial: 'status-grace-admin-profile' });
+		await expect(page.getByTestId('campus-state')).toHaveText(
+			'Email ini tetap tercatat di akunmu sampai 30 Desember 2026.'
+		);
 		await expect(page.getByTestId('campus-admin-profile')).toHaveText(
 			'Batas dari admin yang berlaku untuk workspace pribadimu.'
 		);
