@@ -2,7 +2,10 @@ import { readFileSync } from 'node:fs';
 import type { Page, Route } from '@playwright/test';
 import { mockAdminApi, type RecordedCall } from './admin';
 
-/** Bodies captured from sakala-api main bda5a5f, #222 (tests/fixtures/campus). */
+/**
+ * Bodies captured from sakala-api main bda5a5f, #222 (tests/fixtures/campus); `request-not-eligible*`
+ * and `status-grace-admin-profile` from branch fix/campus-staging-findings.
+ */
 export function capturedCampus<T = unknown>(name: string): { status: number; body: T } {
 	const file = new URL(`../../fixtures/campus/${name}.json`, import.meta.url);
 	return JSON.parse(readFileSync(file, 'utf8')) as { status: number; body: T };
@@ -78,7 +81,10 @@ export async function mockCampusApi(page: Page, options: CampusMockOptions = {})
 		if (request.method() === 'GET') return fulfill(route, { status: 200, body: { data: current } });
 
 		if (request.method() === 'DELETE') {
-			const released = campusStatus('release-grace');
+			// An admin's profile stays through the grace, as sakala-api answers it.
+			const released = campusStatus(
+				current.profile_source === 'admin' ? 'status-grace-admin-profile' : 'release-grace'
+			);
 			current = { ...released, email: current.email, institution: current.institution };
 			return fulfill(route, { status: 200, body: { data: current } });
 		}

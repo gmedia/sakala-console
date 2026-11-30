@@ -16,6 +16,11 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - Limit profiles: the campus profile's five base fields arrive as `null` and show as "Ikut default" in the list, the assign dialog, and the form, where they may stay empty and are left out of the update (the API refuses `null` there). The profile carries an "Otomatis" badge and has no delete button; a delete refused with `LIMIT_PROFILE_AUTOMATIC` says why. Creating a profile still requires all five.
 - The OpenAPI export follows sakala-api main bda5a5f. `waiting_for_node` is a boolean there now, so the Console's override for it is gone.
 
+### Fixed
+
+- Kampus tab under an admin's limit profile (`profile_source: admin`): grace says "Email ini tetap tercatat di akunmu sampai ...", renewal near the end says only "Berakhir ...", and releasing says the address stays 30 days and the admin's limits do not change, instead of the campus limits "tetap berlaku" (ADR-025 staging test, 30 November).
+- `CAMPUS_EMAIL_NOT_ELIGIBLE` with `reason: address` (quotes, brackets, or accented letters before the `@`) asks to write the address without them, instead of asking for an .ac.id ending it already has. Needs gmedia/sakala-api#224; an API without `reason` gets the .ac.id sentence as before.
+
 ## [0.14.0] - 2026-11-29
 
 ### Added

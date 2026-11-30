@@ -46,7 +46,7 @@
 {/snippet}
 
 {#snippet campusDanger()}
-	<CampusReleaseSection />
+	<CampusReleaseSection status={campus.data} />
 {/snippet}
 
 <div class="flex flex-col gap-4">
