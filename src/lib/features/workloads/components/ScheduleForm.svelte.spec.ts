@@ -48,6 +48,18 @@ describe('ScheduleForm', () => {
 		await expect.element(preview().getByRole('listitem').nth(2)).toHaveTextContent(/02\.\d\d WIB$/);
 	});
 
+	it('says each preset the way the preview reads it back', async () => {
+		await open();
+		// The radio sits inside its pill-shaped label, which is what people click.
+		const chip = form().getByText(/Setiap jam, pada menit ke-\d\d/);
+		const label = chip.element().textContent!.trim();
+		await chip.click();
+		await expect.element(form().getByRole('radio', { name: label })).toBeChecked();
+		await expect.element(preview().getByText(`${label} WIB`, { exact: true })).toBeVisible();
+		const minute = Number(label.slice(-2));
+		await expect.element(form().getByLabelText('Ekspresi cron')).toHaveValue(`${minute} * * * *`);
+	});
+
 	it('says at once when an expression is closer than the workspace minimum', async () => {
 		await open();
 		await form().getByLabelText('Ekspresi cron').fill('*/5 * * * *');

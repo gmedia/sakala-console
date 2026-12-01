@@ -75,10 +75,49 @@ describe('shortestCronGapMinutes', () => {
 });
 
 describe('describeCron', () => {
-	it('says the schedule in Indonesian', () => {
-		expect(describeCron('30 2 * * *')).toBe('Pada 02.30');
-		expect(describeCron('*/15 * * * *')).toBe('Setiap 15 menit');
-		expect(describeCron('0 3 * * 1-5')).toBe('Pada 03.00, Senin sampai Jumat');
+	it.each([
+		// Every N minutes, when N divides the hour.
+		['* * * * *', 'Setiap menit'],
+		['*/1 * * * *', 'Setiap menit'],
+		['*/15 * * * *', 'Setiap 15 menit'],
+		// Every hour at minute M (the hourly preset), and every N hours when N divides the day.
+		['3 * * * *', 'Setiap jam, pada menit ke-03'],
+		['0 * * * *', 'Setiap jam, pada menit ke-00'],
+		['45 */1 * * *', 'Setiap jam, pada menit ke-45'],
+		['0 */2 * * *', 'Setiap 2 jam, pada menit ke-00'],
+		// Every day at HH.MM (the daily preset).
+		['3 2 * * *', 'Setiap hari pukul 02.03'],
+		['30 14 * * *', 'Setiap hari pukul 14.30'],
+		// Given days of the week (the weekly preset), ranges and lists, 0 and 7 both Sunday.
+		['3 2 * * 1', 'Setiap Senin pukul 02.03'],
+		['0 9 * * 1-5', 'Setiap Senin sampai Jumat pukul 09.00'],
+		['0 22 * * 6,0', 'Setiap Sabtu dan Minggu pukul 22.00'],
+		['0 7 * * 7', 'Setiap Minggu pukul 07.00'],
+		['0 8 * * 1,3,5', 'Setiap Senin, Rabu, dan Jumat pukul 08.00'],
+		// Given dates of the month.
+		['0 8 1 * *', 'Setiap bulan tanggal 1 pukul 08.00'],
+		['3 2 1,15 * *', 'Setiap bulan tanggal 1 dan 15 pukul 02.03']
+	])('says %s as "%s"', (expression, sentence) => {
+		expect(describeCron(expression)).toBe(sentence);
+	});
+
+	// Shapes the layer leaves alone: cronstrue's words, with the clock written 02.30.
+	it.each([
+		// Uneven steps restart at the hour or at midnight, so "setiap N" would not be true.
+		['*/7 * * * *', 'Setiap 7 menit'],
+		['15 */5 * * *', 'Pada 15 menit melewati jam, setiap 5 jam'],
+		['15 9,17 * * *', 'Pada 09.15 dan 17.15'],
+		['*/10 9-17 * * 1-5', 'Setiap 10 menit, di antara 09.00 dan 17.59, Senin sampai Jumat'],
+		['0 0 1 1 *', 'Pada 00.00, pada hari 1 dalam sebulan, hanya pada Januari'],
+		['0 3 * * MON', 'Pada 03.00, hanya pada Senin'],
+		// Both day fields: either one matches, as in Vixie cron.
+		['0 3 1 * 1', 'Pada 03.00, pada hari 1 dalam sebulan, dan pada Senin']
+	])('leaves %s to cronstrue: "%s"', (expression, sentence) => {
+		expect(describeCron(expression)).toBe(sentence);
+	});
+
+	it('reads extra spaces the way the API saves them', () => {
+		expect(describeCron('  3   2 * *  1 ')).toBe('Setiap Senin pukul 02.03');
 	});
 
 	it('says nothing for what the API would refuse', () => {
