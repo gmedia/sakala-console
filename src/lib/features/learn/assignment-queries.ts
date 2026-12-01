@@ -10,6 +10,7 @@ import {
 	createAssignment,
 	deleteAssignment,
 	getAssignment,
+	getAssignmentParticipant,
 	getAssignmentSummary,
 	getMySubmission,
 	linkAssignmentProject,
@@ -23,15 +24,10 @@ import {
 	submitAssignment,
 	updateAssignment,
 	type Assignment,
-	type AssignmentParticipant,
 	type AssignmentPayload,
 	type AssignmentProgress
 } from '$lib/api/resources/assignments';
-import {
-	ASSIGNMENT_PARTICIPANTS_MAX_PAGE,
-	ASSIGNMENT_PARTICIPANTS_PER_PAGE,
-	CHECK_RESULT_DELAY_MS
-} from './assignments';
+import { ASSIGNMENT_PARTICIPANTS_PER_PAGE, CHECK_RESULT_DELAY_MS } from './assignments';
 
 type Client = ReturnType<typeof useQueryClient>;
 
@@ -120,25 +116,7 @@ export function createAssignmentParticipantsQuery(
 	});
 }
 
-/**
- * One participant for the detail page. The API has no read for a single row, so pages of 100 are
- * read until the enrollment shows up (one request for any class up to 100 participants).
- */
-async function findParticipant(
-	assignmentId: string,
-	enrollmentId: string
-): Promise<AssignmentParticipant | null> {
-	for (let page = 1; ; page++) {
-		const result = await listAssignmentParticipants(assignmentId, {
-			page,
-			perPage: ASSIGNMENT_PARTICIPANTS_MAX_PAGE
-		});
-		const row = result.data.find((item) => item.enrollment_id === enrollmentId);
-		if (row) return row;
-		if (page >= result.meta.last_page) return null;
-	}
-}
-
+/** One participant for the detail page (`GET .../participants/{enrollment}`). */
 export function createAssignmentParticipantQuery(
 	assignmentId: () => string,
 	enrollmentId: () => string
@@ -148,7 +126,7 @@ export function createAssignmentParticipantQuery(
 		const enrollment = enrollmentId();
 		return {
 			queryKey: queryKeys.assignments.participant(id, enrollment),
-			queryFn: () => findParticipant(id, enrollment),
+			queryFn: () => getAssignmentParticipant(id, enrollment),
 			enabled: Boolean(id && enrollment),
 			...once
 		};

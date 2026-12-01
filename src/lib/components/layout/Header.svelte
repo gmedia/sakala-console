@@ -44,6 +44,12 @@
 	// always knows the projects on screen belong to the class.
 	const workspaces = useActiveWorkspace();
 	const seat = $derived(isClassSeat(workspaces.active) ? workspaces.active : null);
+	// On the pages of the seat's own class the title already names the class, so the badge goes.
+	const seatBadge = $derived(
+		seat && !(classroomRoute.classroomId && seat.classroom?.id === classroomRoute.classroomId)
+			? seat
+			: null
+	);
 
 	// The one page heading. Pages below it do not repeat it.
 	const pageTitle = $derived.by(() => {
@@ -141,12 +147,13 @@
 					<span class="text-foreground">{pageTitle}</span>
 				{/if}
 			</h1>
-			{#if seat}
+			{#if seatBadge}
 				<span class="flex min-w-0 shrink" data-testid="class-seat-badge">
 					<Badge tone="info" class="max-w-48 min-w-0 sm:max-w-72">
 						<span class="truncate">
 							<span class="sr-only">Workspace aktif: </span>{LEARN_COPY.seatBadge}<span
-								class="max-sm:sr-only">&nbsp;· {seatClassName(seat.name)}</span
+								class="max-sm:sr-only"
+								>&nbsp;· {seatBadge.classroom?.name ?? seatClassName(seatBadge.name)}</span
 							>
 						</span>
 					</Badge>

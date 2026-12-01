@@ -2,8 +2,8 @@
 	"status": 201,
 	"body": {
 		"data": {
-			"id": "01a22e1c-8532-74c8-85c6-2a531b0f628b",
-			"host_workspace_id": "01a22e1c-84fa-7a7a-8f1b-bfe1c19dfee8",
+			"id": "01a23051-bdb1-7cb0-a180-3f76ddaa0df8",
+			"host_workspace_id": "01a23051-bd81-7d02-81e5-211f23b019ce",
 			"name": "Basis Data B",
 			"status": "active",
 			"ends_at": "2027-01-20T17:00:00+00:00",

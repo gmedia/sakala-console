@@ -2,6 +2,7 @@
 	// Every link here comes from routes.ts, which resolves it.
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import ArrowLeft from 'phosphor-svelte/lib/ArrowLeft';
+	import { ApiError } from '$lib/api/errors';
 	import type { Classroom } from '$lib/api/resources/classrooms';
 	import EmptyState from '$lib/components/feedback/EmptyState.svelte';
 	import ErrorBlock from '$lib/components/feedback/ErrorBlock.svelte';
@@ -12,7 +13,6 @@
 	import BreakableUrl from '$lib/components/ui/BreakableUrl.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import LearnMore from '$lib/components/ui/LearnMore.svelte';
-	import { createProjectQuery } from '$lib/features/projects/queries';
 	import { useActiveWorkspace } from '$lib/features/workspaces/access.svelte';
 	import { cn } from '$lib/utils/cn';
 	import { formatRelativeTime } from '$lib/utils/date';
@@ -58,9 +58,13 @@
 		() => assignmentId,
 		() => enrollmentId
 	);
-	// The repository is the project's, read as a viewer of the class seat.
-	const projectQuery = createProjectQuery(() => progress?.project?.id ?? '');
-	const repository = $derived(projectQuery.data?.repository_full_name ?? null);
+	// The repository and branch deployed come with the progress (sakala-api #236).
+	const repositoryUrl = $derived(progress?.project?.repository_url ?? null);
+	const repository = $derived(repositoryUrl?.replace(/^https:\/\/github\.com\//, '') ?? null);
+	// An enrollment no longer active answers a bare 404, said like a missing row.
+	const gone = $derived(
+		participantQuery.error instanceof ApiError && participantQuery.error.status === 404
+	);
 
 	const checks = createRequestChecksMutation();
 	let checkMessage = $state<{ text: string; error: boolean } | null>(null);
@@ -121,13 +125,13 @@
 			<div class="skeleton h-10 w-1/3"></div>
 			<div class="skeleton h-48 w-full"></div>
 		</div>
-	{:else if participantQuery.isError}
+	{:else if participantQuery.isError && !gone}
 		<ErrorBlock
 			title="Peserta belum bisa dimuat"
 			description={assignmentErrorMessage(participantQuery.error, 'load')}
 			onRetry={() => participantQuery.refetch()}
 		/>
-	{:else if !row || !progress}
+	{:else if gone || !row || !progress}
 		<EmptyState
 			icon={ClassroomIcon}
 			tone="muted"
@@ -197,16 +201,19 @@
 
 						<dt class="text-muted">Repository</dt>
 						<dd class="min-w-0 wrap-break-word">
-							{#if repository}
+							{#if repositoryUrl}
 								<a
-									href={`https://github.com/${repository}`}
+									href={repositoryUrl}
 									target="_blank"
 									rel="external noopener noreferrer"
 									class="inline-flex min-h-6 items-center font-mono text-foreground underline underline-offset-2 hover:text-primary-dark"
 									>{repository}<span class="sr-only">&nbsp;(tab baru)</span></a
 								>
-							{:else if projectQuery.isPending}
-								<span class="skeleton inline-block h-4 w-40" aria-hidden="true"></span>
+								{#if progress.project.branch}
+									<span class="text-muted">
+										· branch <span class="font-mono">{progress.project.branch}</span></span
+									>
+								{/if}
 							{:else}
 								<span class="text-muted">-</span>
 							{/if}

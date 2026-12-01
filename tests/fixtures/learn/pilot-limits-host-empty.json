@@ -2,9 +2,9 @@
 	"status": 200,
 	"body": {
 		"data": {
-			"workspace_id": "01a22e1c-84fa-7a7a-8f1b-bfe1c19dfee8",
+			"workspace_id": "01a23051-bd81-7d02-81e5-211f23b019ce",
 			"limit_profile": {
-				"id": "01a22e1c-84fa-71d7-8f1b-bfe1c120c60d",
+				"id": "01a23051-bd81-75b2-81e5-211f234653cf",
 				"name": "Host kelas pilot",
 				"source": null
 			},

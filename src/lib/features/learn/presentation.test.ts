@@ -19,6 +19,7 @@ import {
 	joinProblem,
 	joinProblemCopy,
 	joinUrl,
+	joinedClassroomId,
 	joinedSeatId,
 	learnErrorMessage,
 	seatClassName,
@@ -203,6 +204,11 @@ describe('joining', () => {
 				.seat_workspace.id
 		);
 		expect(joinedSeatId(errorFromLearnFixture('accept-full'))).toBeNull();
+		// The class itself since sakala-api #236, so "already joined" opens its page.
+		expect(joinedClassroomId(errorFromLearnFixture('accept-already-joined'))).toBe(
+			(getLearnFixture('accept').body as { data: { classroom_id: string } }).data.classroom_id
+		);
+		expect(joinedClassroomId(errorFromLearnFixture('accept-full'))).toBeNull();
 	});
 
 	it('checks the NIM the way the API does', () => {

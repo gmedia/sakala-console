@@ -428,6 +428,12 @@ export function joinProblemCopy(
 	}
 }
 
+/** The class an account already takes part in, from a CLASSROOM_ALREADY_JOINED refusal. */
+export function joinedClassroomId(error: unknown): string | null {
+	if (!(error instanceof ApiError) || error.code !== LEARN_ERROR_CODES.alreadyJoined) return null;
+	return parseClassroomRefusal('CLASSROOM_ALREADY_JOINED', error.details)?.classroom_id ?? null;
+}
+
 /** The seat an account already holds, from a CLASSROOM_ALREADY_JOINED refusal. */
 export function joinedSeatId(error: unknown): string | null {
 	if (!(error instanceof ApiError) || error.code !== LEARN_ERROR_CODES.alreadyJoined) return null;
@@ -437,8 +443,9 @@ export function joinedSeatId(error: unknown): string | null {
 }
 
 /**
- * The class a seat belongs to, from the seat's name. The API names every seat
- * `<nama kelas> · Kursi <n>` (docs/LEARN.md); anything else is shown whole.
+ * The class a seat belongs to, from the seat's name, only for an API before sakala-api #236, which
+ * did not send `classroom` on the workspace. The API names every seat `<nama kelas> · Kursi <n>`
+ * (docs/LEARN.md); anything else is shown whole.
  */
 export function seatClassName(seatName: string): string {
 	const match = /^(.*) · Kursi \d+$/u.exec(seatName);

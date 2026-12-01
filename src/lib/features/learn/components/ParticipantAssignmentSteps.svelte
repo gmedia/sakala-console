@@ -16,6 +16,7 @@
 		dueView,
 		formatDueAt,
 		shortSha,
+		CLASS_ENDED_NOTE,
 		submitState
 	} from '../assignments';
 	import { projectHref } from '../routes';
@@ -42,6 +43,8 @@
 		linkError?: string | null;
 		submitError?: string | null;
 		now?: number;
+		/** The class ended: linking and submitting are closed, said once in each step. */
+		ended?: boolean;
 	};
 
 	let {
@@ -55,11 +58,12 @@
 		submitting = false,
 		linkError = null,
 		submitError = null,
-		now = Date.now()
+		now = Date.now(),
+		ended = false
 	}: Props = $props();
 
 	const steps = $derived(deriveParticipantSteps(assignment, progress));
-	const submit = $derived(submitState(assignment, progress, now));
+	const submit = $derived(submitState(assignment, progress, now, ended));
 	const due = $derived(dueView(assignment.due_at, now));
 	const linkedId = $derived(progress.project?.id ?? null);
 
@@ -144,7 +148,7 @@
 									text={progress.project.public_url.replace(/^https?:\/\//, '')}
 								/></span
 							>
-							{#if !changing}
+							{#if !changing && !ended}
 								<Button
 									variant="ghost"
 									size="sm"
@@ -154,6 +158,11 @@
 									Ganti proyek
 								</Button>
 							{/if}
+						</p>
+					{/if}
+					{#if showPicker && ended}
+						<p class="text-sm text-muted" id="link-closed-note" data-testid="link-closed-note">
+							{CLASS_ENDED_NOTE}
 						</p>
 					{/if}
 					{#if showPicker}
@@ -188,8 +197,9 @@
 								<Button
 									type="submit"
 									size="md"
-									disabled={linking}
+									disabled={linking || ended}
 									aria-busy={linking}
+									aria-describedby={ended ? 'link-closed-note' : undefined}
 									data-testid="link-project"
 								>
 									{#if linking}
@@ -211,6 +221,8 @@
 								variant={choices.length === 0 && !progress.project ? 'primary' : 'secondary'}
 								size="sm"
 								onclick={onNewProject}
+								disabled={ended}
+								aria-describedby={ended ? 'link-closed-note' : undefined}
 								data-testid="new-project"
 							>
 								Buat proyek baru
@@ -292,6 +304,7 @@
 					{#if submit.note}
 						<p
 							class={cn('text-sm', submit.warn ? 'text-warning' : 'text-muted')}
+							id="submit-note"
 							data-testid="submit-note"
 						>
 							{submit.note}
@@ -301,6 +314,7 @@
 						<Button
 							variant={progress.submitted ? 'secondary' : 'primary'}
 							disabled={!submit.enabled || submitting}
+							aria-describedby={submit.note ? 'submit-note' : undefined}
 							aria-busy={submitting}
 							onclick={onSubmit}
 							data-testid="submit-assignment"

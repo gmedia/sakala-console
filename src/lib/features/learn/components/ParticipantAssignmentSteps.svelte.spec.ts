@@ -113,6 +113,19 @@ describe('ParticipantAssignmentSteps', () => {
 			.toHaveTextContent('mengosongkan pengumpulan');
 	});
 
+	it('closes linking and submitting in a class that ended, with one sentence', async () => {
+		render(ParticipantAssignmentSteps, props({ ended: true }));
+		await expect.element(page.getByRole('button', { name: 'Tautkan' })).toBeDisabled();
+		await expect.element(page.getByRole('button', { name: 'Buat proyek baru' })).toBeDisabled();
+		await expect
+			.element(page.getByTestId('link-closed-note'))
+			.toHaveTextContent('Kelas ini sudah selesai');
+		await expect.element(page.getByRole('button', { name: 'Kumpulkan' })).toBeDisabled();
+		await expect
+			.element(page.getByTestId('submit-note'))
+			.toHaveTextContent('tidak bisa ditautkan atau dikumpulkan lagi');
+	});
+
 	it('shows refusals from the API next to their step', async () => {
 		render(
 			ParticipantAssignmentSteps,

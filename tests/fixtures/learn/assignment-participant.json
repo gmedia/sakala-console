@@ -1,0 +1,52 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"enrollment_id": "01a23054-b7c7-70d0-a2d5-d0d3f4494c4e",
+			"seat_workspace_id": "01a23054-b7c5-7bbe-8b25-230a2f9bdfc3",
+			"account": {
+				"id": 7,
+				"name": "Eko Saputra",
+				"username": "eko"
+			},
+			"student_number": "2207411005",
+			"progress": {
+				"status": "unhealthy",
+				"failure_category": null,
+				"submission_id": "01a23054-b927-7570-8d51-cce543a48a0e",
+				"project": {
+					"id": "01a23054-b923-7568-9bf9-f60670718eeb",
+					"name": "Profil Eko",
+					"public_url": "https://profil-eko.sakala.app",
+					"runtime_status": "running",
+					"repository_url": "https://github.com/eko/profil-eko",
+					"branch": "main"
+				},
+				"check_url": "https://profil-eko.sakala.app/health",
+				"latest_deployment": {
+					"id": "01a23054-b931-7c51-b971-35b0b1b255dd",
+					"sequence": 2,
+					"status": "succeeded",
+					"commit_sha": "1cba3e3660d4e4b0d388a729d52244e000441a18",
+					"created_at": "2026-12-03T10:00:00+00:00",
+					"finished_at": "2026-12-03T10:02:00+00:00"
+				},
+				"running_commit_sha": "1cba3e3660d4e4b0d388a729d52244e000441a18",
+				"submitted": true,
+				"submitted_at": "2026-12-04T03:00:00+00:00",
+				"submitted_deployment_id": "01a23054-b931-7c51-b971-35b0b1b255dd",
+				"submitted_commit_sha": "1cba3e3660d4e4b0d388a729d52244e000441a18",
+				"late": false,
+				"last_check": {
+					"id": 9,
+					"deployment_id": "01a23054-b931-7c51-b971-35b0b1b255dd",
+					"trigger": "manual",
+					"result": "unreachable",
+					"http_status": null,
+					"duration_ms": 10000,
+					"checked_at": "2026-12-03T11:20:00+00:00"
+				}
+			}
+		}
+	}
+}

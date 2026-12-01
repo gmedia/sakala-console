@@ -3,6 +3,7 @@
 	"body": {
 		"message": "Kamu sudah bergabung di kelas ini.",
 		"code": "CLASSROOM_ALREADY_JOINED",
-		"seat_workspace_id": "01a22e1c-8714-7abc-b50e-7f435baf1fcd"
+		"classroom_id": "01a23051-bf33-7cd4-9d0c-a0e366bc1355",
+		"seat_workspace_id": "01a23051-bf5a-71ca-abaf-56e370f65bc2"
 	}
 }

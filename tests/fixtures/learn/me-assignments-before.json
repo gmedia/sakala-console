@@ -4,8 +4,8 @@
 		"data": [
 			{
 				"assignment": {
-					"id": "01a22fb0-4613-7a9b-823a-8bcec11bbc99",
-					"classroom_id": "01a22fb0-439f-7960-9140-4c41b7b7bca3",
+					"id": "01a23054-b838-71b6-a716-5673691b2b60",
+					"classroom_id": "01a23054-b760-7d8d-a01d-174ee26def00",
 					"title": "Deploy halaman profil",
 					"description": "Buat halaman profil sederhana dari template, lalu deploy.\n\nSyarat:\n- /health menjawab 200\n- nama dan NIM tampil di halaman utama",
 					"template_repository": "gmedia/sakala-examples",
@@ -36,8 +36,8 @@
 			},
 			{
 				"assignment": {
-					"id": "01a22fb0-4623-7795-b46d-6dee9db1ebcf",
-					"classroom_id": "01a22fb0-439f-7960-9140-4c41b7b7bca3",
+					"id": "01a23054-b83e-7158-b113-1d96a3ab9876",
+					"classroom_id": "01a23054-b760-7d8d-a01d-174ee26def00",
 					"title": "API daftar buku",
 					"description": "REST API dengan satu endpoint GET /api/v1/books yang menjawab JSON.",
 					"template_repository": null,
@@ -68,8 +68,8 @@
 			},
 			{
 				"assignment": {
-					"id": "01a22fb0-4633-7733-9691-2f06c1fcad98",
-					"classroom_id": "01a22fb0-439f-7960-9140-4c41b7b7bca3",
+					"id": "01a23054-b843-7b68-9774-f1bdf16de883",
+					"classroom_id": "01a23054-b760-7d8d-a01d-174ee26def00",
 					"title": "Catatan deploy dan README",
 					"description": null,
 					"template_repository": null,

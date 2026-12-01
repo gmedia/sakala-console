@@ -5,7 +5,7 @@ import type { components } from '../generated/schema';
 /*
  * Sakala Learn slice A3 (ADR-026, sakala-api docs/LEARN.md#penugasan-irisan-a3): assignments, the
  * participant's linked project and submission, the checks after a deploy, and "Periksa ulang".
- * Checked against responses captured from sakala-api main 1c825f9 in tests/fixtures/learn.
+ * Checked against responses captured from sakala-api main e1b96f0 in tests/fixtures/learn.
  *
  * Enums stay plain strings (status, category, result, outcome, reason), so a value a later API adds
  * still shows as a general state instead of failing the page (docs/API_CLIENT.md, docs/LEARN.md).
@@ -62,7 +62,14 @@ type ProgressContract = Omit<
 > & {
 	status: string;
 	failure_category: string | null;
-	project: { id: string; name: string; public_url: string; runtime_status: string } | null;
+	project: {
+		id: string;
+		name: string;
+		public_url: string;
+		runtime_status: string;
+		repository_url: string | null;
+		branch: string | null;
+	} | null;
 	latest_deployment: {
 		id: string;
 		sequence: number;
@@ -90,7 +97,13 @@ export const assignmentProgressSchema = z.object({
 			/** The address people open. */
 			public_url: z.string(),
 			/** `RuntimeStatus`, such as `running` or `sleeping`. */
-			runtime_status: z.string()
+			runtime_status: z.string(),
+			/**
+			 * `https://github.com/owner/repo`, never with a credential, and the branch deployed. Always
+			 * sent since sakala-api #236; an older API reads as null.
+			 */
+			repository_url: z.string().nullable().default(null),
+			branch: z.string().nullable().default(null)
 		})
 		.nullable(),
 	/** The exact URL the check asks. */
@@ -309,6 +322,18 @@ export async function listAssignmentParticipants(
 			params: { page: query.page, per_page: query.perPage, status: query.status || undefined }
 		})
 	);
+}
+
+/** One participant, the same row as in the list. 404 for an enrollment that is not active. */
+export async function getAssignmentParticipant(
+	id: string,
+	enrollmentId: string
+): Promise<AssignmentParticipant> {
+	return one(assignmentParticipantSchema).parse(
+		await apiRequest<unknown>(
+			`${assignmentPath(id)}/participants/${encodeURIComponent(enrollmentId)}`
+		)
+	).data;
 }
 
 /** Newest first, at most 20. */

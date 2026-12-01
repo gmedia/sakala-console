@@ -26,7 +26,7 @@
 		createMySubmissionQuery,
 		createSubmitAssignmentMutation
 	} from '../assignment-queries';
-	import { useParticipantSeat } from '../participant-context.svelte';
+	import { classroomEnded, useParticipantSeat } from '../participant-context.svelte';
 	import { LEARN_COPY } from '../presentation';
 	import { classroomHref } from '../routes';
 	import AssignmentStatusBadge from './AssignmentStatusBadge.svelte';
@@ -216,6 +216,7 @@
 				submitting={submitMutation.isPending}
 				{linkError}
 				{submitError}
+				ended={classroomEnded(seat.classroom)}
 			/>
 
 			{#if progress.project}

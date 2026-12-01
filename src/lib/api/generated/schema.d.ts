@@ -537,6 +537,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/app/assignments/{assignment}/participants/{enrollment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One active participant with their progress, the same row as in the list, for refreshing one row or opening a
+         *     participant's page directly. `{enrollment}` must be an active participant of the assignment's class; any
+         *     other ID is the generic 404
+         */
+        get: operations["v1.app.assignments.participants.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/app/assignments/{assignment}/participants/{enrollment}/checks": {
         parameters: {
             query?: never;
@@ -906,7 +927,7 @@ export interface paths {
         put?: never;
         /**
          * Check a CSV roster without inviting anyone: every row's outcome, with its spreadsheet row number, and the
-         *     places left. Values that start like a spreadsheet formula come back with a leading `'`
+         *     places left. Values come back as written; formula neutralizing is only for CSV exports
          */
         post: operations["v1.app.classrooms.roster.preview"];
         delete?: never;
@@ -3069,7 +3090,7 @@ export interface paths {
         };
         /**
          * Workspaces the caller belongs to, the personal one first, each with the caller's role and its project and active
-         *     deployment counts
+         *     deployment counts, and for a class seat its class
          */
         get: operations["v1.app.workspaces.index"];
         put?: never;
@@ -4453,13 +4474,17 @@ export interface components {
             submission_id: string | null;
             /**
              * @description The linked project; null when none is linked or it was deleted. `public_url` is the address people
-             *     open; `runtime_status` is the project's runtime status (for example `running` or `sleeping`).
+             *     open; `runtime_status` is the project's runtime status (for example `running` or `sleeping`);
+             *     `repository_url` (`https://github.com/owner/repo`, never with credentials) and `branch` are the
+             *     repository and branch it deploys, as `ProjectResource` shows them to every member of the seat.
              */
             project: {
                 id: string;
                 name: string;
                 public_url: string;
                 runtime_status: components["schemas"]["RuntimeStatus"];
+                repository_url: string;
+                branch: string;
             } | null;
             /** @description The exact URL a check requests: the project's platform address plus `check_path`. Null without a project. */
             check_url: string | null;
@@ -5027,6 +5052,17 @@ export interface components {
          * @enum {string}
          */
         ClassroomStaffRole: "teacher" | "mentor";
+        /**
+         * ClassroomStatus
+         * @description Where a class is in its life (ADR-026). Only `active` is set so far; the end-of-class sweep that moves a class on arrives in a later release.
+         *     | |
+         *     |---|
+         *     | `active` <br/> Running: participants join, deploy, and hand in. |
+         *     | `archived` <br/> Ended: projects sleep, nothing new is deployed, data waits for `purge_at`. |
+         *     | `purged` <br/> Participant data removed; only the class row and aggregate numbers remain. |
+         * @enum {string}
+         */
+        ClassroomStatus: "active" | "archived" | "purged";
         /** CleanupAgentNodeRequest */
         CleanupAgentNodeRequest: {
             reason: string;
@@ -8090,6 +8126,19 @@ export interface components {
              *     counts.
              */
             active_deployments_count: number;
+            /**
+             * @description For a class seat (`type` `class_seat`, ADR-026): the class it belongs to, so its participant and the
+             *     class staff find the class from the seat. `id` opens `GET app/classrooms/{classroom}/me/assignments` for
+             *     the participant and the class pages for staff; `status` and `ends_at` are the class's, and writing to an
+             *     ended class answers `409 CLASSROOM_ARCHIVED`. Always present; null for every other type. Only members of
+             *     the seat (its participant and the class staff as viewers) ever receive this resource.
+             */
+            classroom: {
+                id: string;
+                name: string;
+                status: components["schemas"]["ClassroomStatus"];
+                ends_at: string;
+            } | null;
             created_at: string | null;
         };
         /**
@@ -9784,6 +9833,47 @@ export interface operations {
             };
         };
     };
+    "v1.app.assignments.participants.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assignment ID */
+                assignment: string;
+                enrollment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AssignmentParticipantResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentParticipantResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.app.assignments.participants.checks": {
         parameters: {
             query?: never;
@@ -11096,7 +11186,7 @@ export interface operations {
             /**
              * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
              *
-             *     The account already takes part in this class. `seat_workspace_id` is its class seat, to open instead.
+             *     The account already takes part in this class. `classroom_id` is the class, and `seat_workspace_id` its class seat, to open instead.
              */
             409: {
                 headers: {
@@ -11115,10 +11205,11 @@ export interface operations {
                         /** @description Error overview, in Indonesian. */
                         message: string;
                         /**
-                         * @description The account already takes part in this class. `seat_workspace_id` is its class seat, to open instead.
+                         * @description The account already takes part in this class. `classroom_id` is the class, and `seat_workspace_id` its class seat, to open instead.
                          * @enum {string}
                          */
                         code: "CLASSROOM_ALREADY_JOINED";
+                        classroom_id: string;
                         seat_workspace_id: string | null;
                     };
                 };

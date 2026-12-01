@@ -2,8 +2,8 @@
 	"status": 200,
 	"body": {
 		"data": {
-			"id": "01a22e1c-8671-79ba-a785-8386d08f6e19",
-			"host_workspace_id": "01a22e1c-866f-776c-8de9-da41f9a58890",
+			"id": "01a23051-bec5-7f60-9868-87ec2302d2ff",
+			"host_workspace_id": "01a23051-bec3-7d33-9e83-64ff50804d31",
 			"name": "Pemrograman Web A",
 			"status": "active",
 			"ends_at": "2027-02-12T17:00:00+00:00",

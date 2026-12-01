@@ -127,8 +127,8 @@ describe('the summary', () => {
 
 	it('shows the top build category and "Cek gagal" from counts.unhealthy as large numbers', () => {
 		expect(failureFigures(summary).map(({ label, count }) => `${count} ${label}`)).toEqual([
-			'2 Build',
-			'2 Cek gagal'
+			'2 Deployment gagal saat build',
+			'2 Cek gagal, deploy berhasil'
 		]);
 		expect(
 			failureFigures(parseAssignmentSummary(captured('assignment-summary-empty').body))

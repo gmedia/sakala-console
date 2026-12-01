@@ -6,6 +6,7 @@ import {
 	ASSIGNMENT,
 	ASSIGNMENT_CLASSROOM_ID,
 	ASSIGNMENT_PAGES,
+	ASSIGNMENT_SEAT,
 	BEFORE_DUE,
 	LAST_ASSIGNMENT,
 	NO_LATE_ASSIGNMENT,
@@ -15,6 +16,7 @@ import {
 	openSummary,
 	participantNamed
 } from './fixtures/learn-assignments';
+import { switcher } from './fixtures/learn-pages';
 
 /*
  * Sakala Learn slices C3 and C4 (ADR-026): assignments for teachers, mentors, and participants,
@@ -74,6 +76,27 @@ test.describe('teachers and mentors', () => {
 		);
 	});
 
+	test('says CLASSROOM_ARCHIVED when creating or changing in a class that just ended', async ({
+		page
+	}) => {
+		await mockAssignmentTeacherApi(page, {
+			createRefusal: 'assignment-create-archived',
+			updateRefusal: 'assignment-update-archived'
+		});
+		await page.goto(`${CLASS}/penugasan/baru`);
+		await page.getByLabel('Judul').fill('Latihan akhir');
+		await page.getByRole('button', { name: 'Buat penugasan' }).click();
+		await expect(page.getByTestId('assignment-form-error')).toHaveText(
+			'Kelas ini sudah selesai, jadi penugasan tidak bisa ditambah, diubah, atau diurutkan lagi.'
+		);
+		await page.goto(`${CLASS}/penugasan/${ASSIGNMENT.id}/ubah`);
+		await page.getByLabel('Judul').fill('Deploy halaman profil (revisi)');
+		await page.getByRole('button', { name: 'Simpan perubahan' }).click();
+		await expect(page.getByTestId('assignment-form-error')).toContainText(
+			'Kelas ini sudah selesai'
+		);
+	});
+
 	test('lists assignments with a summary line, and moves one up', async ({ page }) => {
 		const { calls } = await mockAssignmentTeacherApi(page);
 		await page.goto(`${CLASS}/penugasan`);
@@ -112,8 +135,8 @@ test.describe('teachers and mentors', () => {
 		await expect(page.getByTestId('submission-counts')).toContainText('5 dikumpulkan');
 		await expect(page.getByTestId('submission-counts')).toContainText('1 terlambat');
 		const figures = page.getByTestId('failure-figures');
-		await expect(figures).toContainText(/Build\s*2/);
-		await expect(figures).toContainText(/Cek gagal\s*2/);
+		await expect(figures).toContainText(/Deployment gagal saat build\s*2/);
+		await expect(figures).toContainText(/Cek gagal, deploy berhasil\s*2/);
 
 		const table = page.getByRole('table', { name: 'Peserta penugasan ini' });
 		await expect(table.getByRole('columnheader')).toHaveText([
@@ -185,6 +208,12 @@ test.describe('teachers and mentors', () => {
 		page
 	}) => {
 		await mockAssignmentTeacherApi(page);
+		const projectReads: string[] = [];
+		page.on('request', (request) => {
+			if (/\/api\/v1\/app\/projects\/[^/?]+$/.test(new URL(request.url()).pathname)) {
+				projectReads.push(request.url());
+			}
+		});
 		await openSummary(page);
 		await page.getByRole('link', { name: 'Eko Saputra' }).click();
 		await expect(page).toHaveURL(
@@ -195,6 +224,13 @@ test.describe('teachers and mentors', () => {
 		const facts = page.getByTestId('participant-facts');
 		await expect(facts).toContainText('profil-eko.sakala.app');
 		await expect(facts).toContainText('Tidak bisa dijangkau di /health');
+		// Repository and branch come with the progress; the project itself is not read.
+		await expect(facts.getByRole('link', { name: /eko\/profil-eko/ })).toHaveAttribute(
+			'href',
+			'https://github.com/eko/profil-eko'
+		);
+		await expect(facts).toContainText('branch main');
+		expect(projectReads).toEqual([]);
 		await expect(page.getByTestId('check-row')).toHaveText([
 			/Tidak bisa dijangkau.*Periksa ulang/,
 			/Menjawab 500.*Setelah deploy/,
@@ -234,6 +270,77 @@ test.describe('teachers and mentors', () => {
 		await page.getByRole('dialog').getByRole('button', { name: 'Hapus penugasan' }).click();
 		await expect(page).toHaveURL(`${CLASS}/penugasan`);
 		await expect(page.getByTestId('assignment-row')).toHaveCount(2);
+	});
+});
+
+test.describe('finding the class (sakala-api #236)', () => {
+	test('a fresh browser, with nothing stored, still finds the class from the class seat', async ({
+		page
+	}) => {
+		await page.clock.setFixedTime(BEFORE_DUE);
+		await mockAssignmentStudentApi(page, {
+			stage: 'submitted',
+			now: BEFORE_DUE,
+			freshBrowser: true
+		});
+		await page.goto('/projects');
+		await expect(page.getByRole('link', { name: 'Kelas', exact: true })).toHaveCount(0);
+		await switcher(page).click();
+		await page.getByRole('menuitemradio', { name: new RegExp(ASSIGNMENT_SEAT.name) }).click();
+		await page.getByRole('link', { name: 'Kelas', exact: true }).first().click();
+		await expect(page).toHaveURL(CLASS);
+		await expect(page.getByTestId('participant-classroom-title')).toHaveText('Pemrograman Web A');
+		await expect(page.getByTestId('my-assignment-row')).toHaveCount(3);
+	});
+
+	test('the class address opens in a fresh browser too, and the old stored key is removed', async ({
+		page
+	}) => {
+		await page.clock.setFixedTime(BEFORE_DUE);
+		await mockAssignmentStudentApi(page, { now: BEFORE_DUE, freshBrowser: true });
+		await page.addInitScript(() =>
+			localStorage.setItem('sakala.class-seats.2', '{"old-seat":"old-class"}')
+		);
+		await openStudentAssignment(page, ASSIGNMENT.id);
+		await expect(page.getByLabel('Proyek di ruang kelas')).toBeVisible();
+		expect(await page.evaluate(() => localStorage.getItem('sakala.class-seats.2'))).toBeNull();
+	});
+
+	test('the header names the class once on its own pages, and the seat badge elsewhere', async ({
+		page
+	}) => {
+		await page.clock.setFixedTime(BEFORE_DUE);
+		await mockAssignmentStudentApi(page, { now: BEFORE_DUE });
+		await openStudentAssignment(page, ASSIGNMENT.id);
+		await expect(page.getByRole('heading', { level: 1 })).toContainText('Pemrograman Web A');
+		await expect(page.getByTestId('class-seat-badge')).toHaveCount(0);
+		await page.goto('/projects');
+		await expect(page.getByTestId('class-seat-badge')).toContainText('Pemrograman Web A');
+	});
+
+	test('a class that ended closes linking and submitting, with one sentence each', async ({
+		page
+	}) => {
+		await page.clock.setFixedTime(BEFORE_DUE);
+		const { calls } = await mockAssignmentStudentApi(page, {
+			stage: 'unhealthy',
+			now: BEFORE_DUE,
+			classEnded: true
+		});
+		await openStudentAssignment(page, ASSIGNMENT.id);
+		await expect(page.getByTestId('change-project')).toHaveCount(0);
+		await expect(page.getByRole('button', { name: 'Kumpulkan' })).toBeDisabled();
+		await expect(page.getByTestId('submit-note')).toHaveText(
+			'Kelas ini sudah selesai, jadi proyek tidak bisa ditautkan atau dikumpulkan lagi.'
+		);
+		await expect(page.getByRole('button', { name: 'Kumpulkan' })).toHaveAccessibleDescription(
+			/Kelas ini sudah selesai/
+		);
+		await page.goto(`${CLASS}/penugasan/${LAST_ASSIGNMENT.id}`);
+		await expect(page.getByRole('button', { name: 'Tautkan' })).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Buat proyek baru' })).toBeDisabled();
+		await expect(page.getByTestId('link-closed-note')).toBeVisible();
+		expect(calls.filter((call) => call.method !== 'GET')).toEqual([]);
 	});
 });
 
