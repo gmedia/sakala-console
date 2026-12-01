@@ -213,6 +213,11 @@ const REVIEW_MASKED: [name: string, input: string, output: string][] = [
 		`Authorization: Bearer ${R}`
 	],
 	['upper-case bearer', 'BEARER abc123def456ghi789', `BEARER ${R}`],
+	[
+		'escaped json',
+		'{\\"Authorization\\":\\"Bearer abc123def456\\"}',
+		'{\\"Authorization\\":\\"Bearer [REDACTED]\\"}'
+	],
 	['upper-case basic', 'sent BASIC YXBwOlMzY3IzdA== upstream', `sent BASIC ${R} upstream`],
 	// Provider tokens
 	['openai project', `key ${fakeToken('sk-' + 'proj-', 40)} used`, `key ${R} used`],
@@ -322,6 +327,129 @@ describe('review findings of 1 December 2026', () => {
 			redactSecrets(input);
 			// The quadratic JWT pattern took about 3.3 s on 64 KB of "ey-".
 			expect(performance.now() - start).toBeLessThan(500);
+		}
+	});
+});
+
+/*
+ * What sakala-agent sends: it redacts a line before reporting it (crates/sakala-agent-core/src/logs/
+ * redactor.rs, agent main 307984a). The same table as the API test.
+ */
+const AGENT_LINES: [name: string, input: string, output: string][] = [
+	[
+		'header masked whole',
+		'[runtime] Authorization: [REDACTED]',
+		'[runtime] Authorization: [REDACTED]'
+	],
+	['bearer masked', 'Authorization: Bearer [REDACTED]', 'Authorization: Bearer [REDACTED]'],
+	[
+		'lower-case bearer, two spaces',
+		'authorization: bearer  [REDACTED]',
+		'authorization: bearer  [REDACTED]'
+	],
+	['quoted bearer', 'Authorization: "Bearer [REDACTED]"', 'Authorization: "Bearer [REDACTED]"'],
+	[
+		'json header',
+		'{"access_token":"[REDACTED]","Authorization":"[REDACTED]"} password: [REDACTED]',
+		'{"access_token":"[REDACTED]","Authorization":"[REDACTED]"} password: [REDACTED]'
+	],
+	['json bearer', '{"Authorization":"Bearer [REDACTED]"}', '{"Authorization":"Bearer [REDACTED]"}'],
+	['pair', 'TOKEN=[REDACTED]', 'TOKEN=[REDACTED]'],
+	[
+		'known value',
+		'connecting with [REDACTED] now, MY_THING=[REDACTED]',
+		'connecting with [REDACTED] now, MY_THING=[REDACTED]'
+	],
+	['prefixed token', 'remote rejected [REDACTED]', 'remote rejected [REDACTED]'],
+	[
+		'several pairs',
+		'DB_PASSWORD=[REDACTED], token=[REDACTED], "password":"[REDACTED]", Cookie: [REDACTED]',
+		'DB_PASSWORD=[REDACTED], token=[REDACTED], "password":"[REDACTED]", Cookie: [REDACTED]'
+	],
+	[
+		'unprocessable line',
+		'[REDACTED: this line could not be processed]',
+		'[REDACTED: this line could not be processed]'
+	],
+	[
+		'proxy and x- headers',
+		'Proxy-Authorization: [REDACTED] X-Authorization: [REDACTED]',
+		'Proxy-Authorization: [REDACTED] X-Authorization: [REDACTED]'
+	],
+	// From gmedia/sakala-agent#155 on, the agent keeps the scheme and
+	// masks the whole credential, as the API does.
+	['basic, scheme kept', 'Authorization: Basic [REDACTED]', 'Authorization: Basic [REDACTED]'],
+	['token, scheme kept', 'Authorization: Token [REDACTED]', 'Authorization: Token [REDACTED]'],
+	['digest, scheme kept', 'Authorization: Digest [REDACTED]', 'Authorization: Digest [REDACTED]'],
+	['upper-case scheme kept', 'AUTHORIZATION: BASIC [REDACTED]', 'AUTHORIZATION: BASIC [REDACTED]'],
+	[
+		'json, scheme kept',
+		'{"Authorization":"Token [REDACTED]"}',
+		'{"Authorization":"Token [REDACTED]"}'
+	],
+	[
+		'python dict, scheme kept',
+		"headers: {'Authorization': 'Basic [REDACTED]'}",
+		"headers: {'Authorization': 'Basic [REDACTED]'}"
+	],
+	[
+		'proxy, scheme kept',
+		'Proxy-Authorization: Basic [REDACTED]',
+		'Proxy-Authorization: Basic [REDACTED]'
+	],
+	// Older agents (0.20.0 and before) mask only the first word after `Authorization:`; the credential
+	// after it is masked here.
+	[
+		'basic credential the agent left',
+		'Authorization: [REDACTED] dXNlcjpwYXNzd29yZA==',
+		`Authorization: ${R} ${R}`
+	],
+	[
+		'token credential the agent left',
+		'Authorization: [REDACTED] 4f9a8b7c6d5e4f3a2b1c',
+		`Authorization: ${R} ${R}`
+	],
+	[
+		'a plain word after the marker stays',
+		'Authorization: [REDACTED] missing',
+		'Authorization: [REDACTED] missing'
+	]
+];
+
+describe('lines sakala-agent already redacted', () => {
+	it.each(AGENT_LINES)('stores %s right', (_name, input, output) => {
+		expect(redactSecrets(input)).toBe(output);
+	});
+});
+
+/*
+ * Redacting a redacted line must change nothing, for every input of every table above, and brackets
+ * that were balanced stay balanced.
+ */
+const EVERY_INPUT: string[] = [
+	...MASKED.map(([, input]) => input),
+	...UNTOUCHED,
+	...REVIEW_MASKED.map(([, input]) => input),
+	...REVIEW_UNTOUCHED,
+	...AGENT_LINES.map(([, input]) => input)
+];
+
+function count(text: string, char: string): number {
+	return text.split(char).length - 1;
+}
+
+describe('redacting twice changes nothing', () => {
+	it.each(EVERY_INPUT)('%s', (input) => {
+		const once = redactSecrets(input);
+		expect(redactSecrets(once)).toBe(once);
+		for (const [open, close] of [
+			['[', ']'],
+			['{', '}'],
+			['(', ')']
+		]) {
+			if (count(input, open) === count(input, close)) {
+				expect(count(once, open)).toBe(count(once, close));
+			}
 		}
 	});
 });
