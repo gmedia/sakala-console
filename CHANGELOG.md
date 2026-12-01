@@ -34,6 +34,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ### Fixed
 
+- **One scroll area in the app and admin shells (#191).** On long pages the document scrolled as well as the content, which showed two scrollbars and slid the shell up, leaving empty space under the sidebar: absolutely positioned content such as visually hidden labels used the viewport as its containing block. `<main>` is now `relative`, and the DOM audit flags a scrolling document on every page.
+- **The schedule form reads cron in natural Indonesian (#191).** Common shapes say "Setiap jam, pada menit ke-03", "Setiap hari pukul 02.03", or "Setiap Senin sampai Jumat pukul 09.00" instead of cronstrue's "Pada 3 menit melewati jam"; other shapes keep cronstrue. Preset labels match the preview, and the expression hint lists the field order.
 - Kampus tab under an admin's limit profile (`profile_source: admin`): grace says "Email ini tetap tercatat di akunmu sampai ...", renewal near the end says only "Berakhir ...", and releasing says the address stays 30 days and the admin's limits do not change, instead of the campus limits "tetap berlaku" (ADR-025 staging test, 30 November).
 - `CAMPUS_EMAIL_NOT_ELIGIBLE` with `reason: address` (quotes, brackets, or accented letters before the `@`) asks to write the address without them, instead of asking for an .ac.id ending it already has. Needs gmedia/sakala-api#224; an API without `reason` gets the .ac.id sentence as before.
 - Email addresses in tables (campus claims, admin users and user detail, workspace members, profile) break only after `@` or a dot and keep a minimum column width, instead of breaking mid-word (#182).
