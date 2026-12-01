@@ -4,16 +4,18 @@
 		"data": {
 			"status": "unchecked",
 			"failure_category": null,
-			"submission_id": "01a22fb0-4727-77f7-ac50-11e8c3b0cb5e",
+			"submission_id": "01a23054-b897-7ae1-b7b3-0546be70afa7",
 			"project": {
-				"id": "01a22fb0-46ae-7e62-b837-73ed11196437",
+				"id": "01a23054-b86d-72e9-8ff0-ebacab1c697d",
 				"name": "Profil Dewi",
 				"public_url": "https://profil-dewi.sakala.app",
-				"runtime_status": "running"
+				"runtime_status": "running",
+				"repository_url": "https://github.com/dewi/profil-dewi",
+				"branch": "main"
 			},
 			"check_url": "https://profil-dewi.sakala.app/health",
 			"latest_deployment": {
-				"id": "01a22fb0-46be-7326-8645-5f77a74a951c",
+				"id": "01a23054-b871-7f7c-b5be-d92504d42c1d",
 				"sequence": 1,
 				"status": "succeeded",
 				"commit_sha": "9f3c2a1b7e4d6c8a0b1f2e3d4c5b6a7980716253",

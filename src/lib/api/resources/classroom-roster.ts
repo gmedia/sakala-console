@@ -5,7 +5,7 @@ import type { components } from '../generated/schema';
 /*
  * Sakala Learn slice A2 (ADR-026, sakala-api docs/LEARN.md): a class's staff, its roster, CSV
  * imports, and the invitations they send. Checked against responses captured from sakala-api main
- * ed468ed in tests/fixtures/learn.
+ * e1b96f0 in tests/fixtures/learn.
  */
 
 type Schemas = components['schemas'];

@@ -2634,6 +2634,83 @@
                 }
             }
         },
+        "/v1/app/assignments/{assignment}/participants/{enrollment}": {
+            "get": {
+                "operationId": "v1.app.assignments.participants.show",
+                "summary": "One active participant with their progress, the same row as in the list, for refreshing one row or opening a\nparticipant's page directly. `{enrollment}` must be an active participant of the assignment's class; any\nother ID is the generic 404",
+                "tags": [
+                    "AssignmentProgress"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The assignment ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "enrollment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`AssignmentParticipantResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AssignmentParticipantResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/app/assignments/{assignment}/participants/{enrollment}/checks": {
             "get": {
                 "operationId": "v1.app.assignments.participants.checks",
@@ -5247,7 +5324,7 @@
                         "$ref": "#/components/responses/ClassroomInviteInvalidException"
                     },
                     "409": {
-                        "description": "The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.\n\nThe account already takes part in this class. `seat_workspace_id` is its class seat, to open instead.",
+                        "description": "The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.\n\nThe account already takes part in this class. `classroom_id` is the class, and `seat_workspace_id` its class seat, to open instead.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -5281,10 +5358,13 @@
                                                 },
                                                 "code": {
                                                     "type": "string",
-                                                    "description": "The account already takes part in this class. `seat_workspace_id` is its class seat, to open instead.",
+                                                    "description": "The account already takes part in this class. `classroom_id` is the class, and `seat_workspace_id` its class seat, to open instead.",
                                                     "enum": [
                                                         "CLASSROOM_ALREADY_JOINED"
                                                     ]
+                                                },
+                                                "classroom_id": {
+                                                    "type": "string"
                                                 },
                                                 "seat_workspace_id": {
                                                     "type": [
@@ -5296,6 +5376,7 @@
                                             "required": [
                                                 "message",
                                                 "code",
+                                                "classroom_id",
                                                 "seat_workspace_id"
                                             ]
                                         }
@@ -5885,7 +5966,7 @@
         "/v1/app/classrooms/{classroom}/roster/preview": {
             "post": {
                 "operationId": "v1.app.classrooms.roster.preview",
-                "summary": "Check a CSV roster without inviting anyone: every row's outcome, with its spreadsheet row number, and the\nplaces left. Values that start like a spreadsheet formula come back with a leading `'`",
+                "summary": "Check a CSV roster without inviting anyone: every row's outcome, with its spreadsheet row number, and the\nplaces left. Values come back as written; formula neutralizing is only for CSV exports",
                 "tags": [
                     "ClassroomRoster"
                 ],
@@ -21933,7 +22014,7 @@
         "/v1/app/workspaces": {
             "get": {
                 "operationId": "v1.app.workspaces.index",
-                "summary": "Workspaces the caller belongs to, the personal one first, each with the caller's role and its project and active\ndeployment counts",
+                "summary": "Workspaces the caller belongs to, the personal one first, each with the caller's role and its project and active\ndeployment counts, and for a class seat its class",
                 "tags": [
                     "Workspace"
                 ],
@@ -27714,7 +27795,7 @@
                             "object",
                             "null"
                         ],
-                        "description": "The linked project; null when none is linked or it was deleted. `public_url` is the address people\nopen; `runtime_status` is the project's runtime status (for example `running` or `sleeping`).",
+                        "description": "The linked project; null when none is linked or it was deleted. `public_url` is the address people\nopen; `runtime_status` is the project's runtime status (for example `running` or `sleeping`);\n`repository_url` (`https://github.com/owner/repo`, never with credentials) and `branch` are the\nrepository and branch it deploys, as `ProjectResource` shows them to every member of the seat.",
                         "properties": {
                             "id": {
                                 "type": "string"
@@ -27727,13 +27808,21 @@
                             },
                             "runtime_status": {
                                 "$ref": "#/components/schemas/RuntimeStatus"
+                            },
+                            "repository_url": {
+                                "type": "string"
+                            },
+                            "branch": {
+                                "type": "string"
                             }
                         },
                         "required": [
                             "id",
                             "name",
                             "public_url",
-                            "runtime_status"
+                            "runtime_status",
+                            "repository_url",
+                            "branch"
                         ]
                     },
                     "check_url": {
@@ -29173,6 +29262,16 @@
                     "mentor"
                 ],
                 "title": "ClassroomStaffRole"
+            },
+            "ClassroomStatus": {
+                "type": "string",
+                "description": "Where a class is in its life (ADR-026). Only `active` is set so far; the end-of-class sweep that moves a class on arrives in a later release.\n| |\n|---|\n| `active` <br/> Running: participants join, deploy, and hand in. |\n| `archived` <br/> Ended: projects sleep, nothing new is deployed, data waits for `purge_at`. |\n| `purged` <br/> Participant data removed; only the class row and aggregate numbers remain. |",
+                "enum": [
+                    "active",
+                    "archived",
+                    "purged"
+                ],
+                "title": "ClassroomStatus"
             },
             "CleanupAgentNodeRequest": {
                 "type": "object",
@@ -37796,6 +37895,33 @@
                         "type": "integer",
                         "description": "Deployments queued or running in the workspace right now, the number its concurrent deployment limit\ncounts."
                     },
+                    "classroom": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "For a class seat (`type` `class_seat`, ADR-026): the class it belongs to, so its participant and the\nclass staff find the class from the seat. `id` opens `GET app/classrooms/{classroom}/me/assignments` for\nthe participant and the class pages for staff; `status` and `ends_at` are the class's, and writing to an\nended class answers `409 CLASSROOM_ARCHIVED`. Always present; null for every other type. Only members of\nthe seat (its participant and the class staff as viewers) ever receive this resource.",
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "status": {
+                                "$ref": "#/components/schemas/ClassroomStatus"
+                            },
+                            "ends_at": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "status",
+                            "ends_at"
+                        ]
+                    },
                     "created_at": {
                         "type": [
                             "string",
@@ -37813,6 +37939,7 @@
                     "default_region",
                     "projects_count",
                     "active_deployments_count",
+                    "classroom",
                     "created_at"
                 ],
                 "title": "WorkspaceResource"

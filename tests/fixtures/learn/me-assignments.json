@@ -4,8 +4,8 @@
 		"data": [
 			{
 				"assignment": {
-					"id": "01a22fb0-4613-7a9b-823a-8bcec11bbc99",
-					"classroom_id": "01a22fb0-439f-7960-9140-4c41b7b7bca3",
+					"id": "01a23054-b838-71b6-a716-5673691b2b60",
+					"classroom_id": "01a23054-b760-7d8d-a01d-174ee26def00",
 					"title": "Deploy halaman profil",
 					"description": "Buat halaman profil sederhana dari template, lalu deploy.\n\nSyarat:\n- /health menjawab 200\n- nama dan NIM tampil di halaman utama",
 					"template_repository": "gmedia/sakala-examples",
@@ -21,16 +21,18 @@
 				"progress": {
 					"status": "healthy",
 					"failure_category": null,
-					"submission_id": "01a22fb0-4727-77f7-ac50-11e8c3b0cb5e",
+					"submission_id": "01a23054-b897-7ae1-b7b3-0546be70afa7",
 					"project": {
-						"id": "01a22fb0-46ae-7e62-b837-73ed11196437",
+						"id": "01a23054-b86d-72e9-8ff0-ebacab1c697d",
 						"name": "Profil Dewi",
 						"public_url": "https://profil-dewi.sakala.app",
-						"runtime_status": "running"
+						"runtime_status": "running",
+						"repository_url": "https://github.com/dewi/profil-dewi",
+						"branch": "main"
 					},
 					"check_url": "https://profil-dewi.sakala.app/health",
 					"latest_deployment": {
-						"id": "01a22fb0-47c7-7337-a1a9-7ac5ca2cc567",
+						"id": "01a23054-b8ce-72e9-bf9e-f4bbdeddfba3",
 						"sequence": 3,
 						"status": "succeeded",
 						"commit_sha": "c7d8e9f0a1b2c3d4e5f60718293a4b5c6d7e8f90",
@@ -40,12 +42,12 @@
 					"running_commit_sha": "c7d8e9f0a1b2c3d4e5f60718293a4b5c6d7e8f90",
 					"submitted": true,
 					"submitted_at": "2026-12-02T04:00:00+00:00",
-					"submitted_deployment_id": "01a22fb0-474f-7306-9422-b79e447a44e2",
+					"submitted_deployment_id": "01a23054-b8a6-749b-a31f-46265045cc68",
 					"submitted_commit_sha": "4b1e8d2c9a7f3e6d5c4b3a2918f7e6d5c4b3a291",
 					"late": false,
 					"last_check": {
 						"id": 3,
-						"deployment_id": "01a22fb0-47c7-7337-a1a9-7ac5ca2cc567",
+						"deployment_id": "01a23054-b8ce-72e9-bf9e-f4bbdeddfba3",
 						"trigger": "deploy",
 						"result": "passed",
 						"http_status": 200,
@@ -56,8 +58,8 @@
 			},
 			{
 				"assignment": {
-					"id": "01a22fb0-4623-7795-b46d-6dee9db1ebcf",
-					"classroom_id": "01a22fb0-439f-7960-9140-4c41b7b7bca3",
+					"id": "01a23054-b83e-7158-b113-1d96a3ab9876",
+					"classroom_id": "01a23054-b760-7d8d-a01d-174ee26def00",
 					"title": "API daftar buku",
 					"description": "REST API dengan satu endpoint GET /api/v1/books yang menjawab JSON.",
 					"template_repository": null,
@@ -73,16 +75,18 @@
 				"progress": {
 					"status": "in_progress",
 					"failure_category": null,
-					"submission_id": "01a22fb0-478a-7672-84ef-def2dba3a7b2",
+					"submission_id": "01a23054-b8ba-77ef-96c1-6c179de60e61",
 					"project": {
-						"id": "01a22fb0-46b0-7a0c-aa0b-3ba567a6d863",
+						"id": "01a23054-b86d-7f02-8ff0-ebacab6a9018",
 						"name": "API Buku Dewi",
 						"public_url": "https://api-buku-dewi.sakala.app",
-						"runtime_status": "not_deployed"
+						"runtime_status": "not_deployed",
+						"repository_url": "https://github.com/dewi/api-buku-dewi",
+						"branch": "main"
 					},
 					"check_url": "https://api-buku-dewi.sakala.app/api/v1/books",
 					"latest_deployment": {
-						"id": "01a22fb0-47d4-7b95-8b2e-e000220a4fa1",
+						"id": "01a23054-b8d2-7347-9a64-d68cdd0c3068",
 						"sequence": 1,
 						"status": "building",
 						"commit_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f80912a3b4c5",
@@ -100,8 +104,8 @@
 			},
 			{
 				"assignment": {
-					"id": "01a22fb0-4633-7733-9691-2f06c1fcad98",
-					"classroom_id": "01a22fb0-439f-7960-9140-4c41b7b7bca3",
+					"id": "01a23054-b843-7b68-9774-f1bdf16de883",
+					"classroom_id": "01a23054-b760-7d8d-a01d-174ee26def00",
 					"title": "Catatan deploy dan README",
 					"description": null,
 					"template_repository": null,

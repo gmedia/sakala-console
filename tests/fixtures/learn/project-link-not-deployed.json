@@ -4,12 +4,14 @@
 		"data": {
 			"status": "not_started",
 			"failure_category": null,
-			"submission_id": "01a22fb0-478a-7672-84ef-def2dba3a7b2",
+			"submission_id": "01a23054-b8ba-77ef-96c1-6c179de60e61",
 			"project": {
-				"id": "01a22fb0-46b0-7a0c-aa0b-3ba567a6d863",
+				"id": "01a23054-b86d-7f02-8ff0-ebacab6a9018",
 				"name": "API Buku Dewi",
 				"public_url": "https://api-buku-dewi.sakala.app",
-				"runtime_status": "not_deployed"
+				"runtime_status": "not_deployed",
+				"repository_url": "https://github.com/dewi/api-buku-dewi",
+				"branch": "main"
 			},
 			"check_url": "https://api-buku-dewi.sakala.app/api/v1/books",
 			"latest_deployment": null,

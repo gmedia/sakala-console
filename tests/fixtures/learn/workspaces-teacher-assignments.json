@@ -1,0 +1,309 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a23054-b756-70fd-8944-e973543abe75",
+				"name": "Rani Wulandari",
+				"slug": "rani",
+				"type": "personal",
+				"role": "owner",
+				"limit_profile": null,
+				"default_region": null,
+				"projects_count": 0,
+				"active_deployments_count": 0,
+				"classroom": null,
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b80b-7e00-8696-bc5694b9cbf2",
+				"name": "Kelas singkat · Kursi 1",
+				"slug": "kelas-singkat-kursi-1",
+				"type": "class_seat",
+				"role": "viewer",
+				"limit_profile": {
+					"id": "01a23054-b75b-77ae-a659-4d261e525e31",
+					"name": "Ruang peserta 4516"
+				},
+				"default_region": null,
+				"projects_count": 0,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23054-b769-7de7-8020-7bdaa6541ae9",
+					"name": "Kelas singkat",
+					"status": "active",
+					"ends_at": "2026-12-06T17:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b798-7db2-a439-eea992ad9caf",
+				"name": "Pemrograman Web A · Kursi 1",
+				"slug": "pemrograman-web-a-kursi-1",
+				"type": "class_seat",
+				"role": "viewer",
+				"limit_profile": {
+					"id": "01a23054-b75b-77ae-a659-4d261e525e31",
+					"name": "Ruang peserta 4516"
+				},
+				"default_region": null,
+				"projects_count": 2,
+				"active_deployments_count": 1,
+				"classroom": {
+					"id": "01a23054-b760-7d8d-a01d-174ee26def00",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b7f3-7f06-ac10-11c2de70a168",
+				"name": "Pemrograman Web A · Kursi 10",
+				"slug": "pemrograman-web-a-kursi-10",
+				"type": "class_seat",
+				"role": "viewer",
+				"limit_profile": {
+					"id": "01a23054-b75b-77ae-a659-4d261e525e31",
+					"name": "Ruang peserta 4516"
+				},
+				"default_region": null,
+				"projects_count": 1,
+				"active_deployments_count": 1,
+				"classroom": {
+					"id": "01a23054-b760-7d8d-a01d-174ee26def00",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b7fd-71d7-adcc-93ba90c06887",
+				"name": "Pemrograman Web A · Kursi 11",
+				"slug": "pemrograman-web-a-kursi-11",
+				"type": "class_seat",
+				"role": "viewer",
+				"limit_profile": {
+					"id": "01a23054-b75b-77ae-a659-4d261e525e31",
+					"name": "Ruang peserta 4516"
+				},
+				"default_region": null,
+				"projects_count": 1,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23054-b760-7d8d-a01d-174ee26def00",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b805-78c8-b8e9-03eb5f8b4ca2",
+				"name": "Pemrograman Web A · Kursi 12",
+				"slug": "pemrograman-web-a-kursi-12",
+				"type": "class_seat",
+				"role": "viewer",
+				"limit_profile": {
+					"id": "01a23054-b75b-77ae-a659-4d261e525e31",
+					"name": "Ruang peserta 4516"
+				},
+				"default_region": null,
+				"projects_count": 0,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23054-b760-7d8d-a01d-174ee26def00",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b7aa-7e4d-b0bf-d0602c9a4c9e",
+				"name": "Pemrograman Web A · Kursi 2",
+				"slug": "pemrograman-web-a-kursi-2",
+				"type": "class_seat",
+				"role": "viewer",
+				"limit_profile": {
+					"id": "01a23054-b75b-77ae-a659-4d261e525e31",
+					"name": "Ruang peserta 4516"
+				},
+				"default_region": null,
+				"projects_count": 2,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23054-b760-7d8d-a01d-174ee26def00",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b7b3-7b4f-869f-f653029d81fa",
+				"name": "Pemrograman Web A · Kursi 3",
+				"slug": "pemrograman-web-a-kursi-3",
+				"type": "class_seat",
+				"role": "viewer",
+				"limit_profile": {
+					"id": "01a23054-b75b-77ae-a659-4d261e525e31",
+					"name": "Ruang peserta 4516"
+				},
+				"default_region": null,
+				"projects_count": 1,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23054-b760-7d8d-a01d-174ee26def00",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b7bd-714b-8178-e69115373d2d",
+				"name": "Pemrograman Web A · Kursi 4",
+				"slug": "pemrograman-web-a-kursi-4",
+				"type": "class_seat",
+				"role": "viewer",
+				"limit_profile": {
+					"id": "01a23054-b75b-77ae-a659-4d261e525e31",
+					"name": "Ruang peserta 4516"
+				},
+				"default_region": null,
+				"projects_count": 1,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23054-b760-7d8d-a01d-174ee26def00",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b7c5-7bbe-8b25-230a2f9bdfc3",
+				"name": "Pemrograman Web A · Kursi 5",
+				"slug": "pemrograman-web-a-kursi-5",
+				"type": "class_seat",
+				"role": "viewer",
+				"limit_profile": {
+					"id": "01a23054-b75b-77ae-a659-4d261e525e31",
+					"name": "Ruang peserta 4516"
+				},
+				"default_region": null,
+				"projects_count": 1,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23054-b760-7d8d-a01d-174ee26def00",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b7cf-7483-a449-478652bce850",
+				"name": "Pemrograman Web A · Kursi 6",
+				"slug": "pemrograman-web-a-kursi-6",
+				"type": "class_seat",
+				"role": "viewer",
+				"limit_profile": {
+					"id": "01a23054-b75b-77ae-a659-4d261e525e31",
+					"name": "Ruang peserta 4516"
+				},
+				"default_region": null,
+				"projects_count": 1,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23054-b760-7d8d-a01d-174ee26def00",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b7d8-7c39-9cb6-c943caae921b",
+				"name": "Pemrograman Web A · Kursi 7",
+				"slug": "pemrograman-web-a-kursi-7",
+				"type": "class_seat",
+				"role": "viewer",
+				"limit_profile": {
+					"id": "01a23054-b75b-77ae-a659-4d261e525e31",
+					"name": "Ruang peserta 4516"
+				},
+				"default_region": null,
+				"projects_count": 1,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23054-b760-7d8d-a01d-174ee26def00",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b7e1-7e49-aecd-c9800b4316e1",
+				"name": "Pemrograman Web A · Kursi 8",
+				"slug": "pemrograman-web-a-kursi-8",
+				"type": "class_seat",
+				"role": "viewer",
+				"limit_profile": {
+					"id": "01a23054-b75b-77ae-a659-4d261e525e31",
+					"name": "Ruang peserta 4516"
+				},
+				"default_region": null,
+				"projects_count": 1,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23054-b760-7d8d-a01d-174ee26def00",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b7eb-7000-adc7-1a9fc2adfb56",
+				"name": "Pemrograman Web A · Kursi 9",
+				"slug": "pemrograman-web-a-kursi-9",
+				"type": "class_seat",
+				"role": "viewer",
+				"limit_profile": {
+					"id": "01a23054-b75b-77ae-a659-4d261e525e31",
+					"name": "Ruang peserta 4516"
+				},
+				"default_region": null,
+				"projects_count": 1,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23054-b760-7d8d-a01d-174ee26def00",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23054-b75c-7c5e-bda4-c336fa533da4",
+				"name": "UD Yulianti",
+				"slug": "team-33916",
+				"type": "team",
+				"role": "owner",
+				"limit_profile": {
+					"id": "01a23054-b75c-713f-bda4-c336f987b42b",
+					"name": "Profil 4374"
+				},
+				"default_region": null,
+				"projects_count": 0,
+				"active_deployments_count": 0,
+				"classroom": null,
+				"created_at": "2026-12-01T03:00:00+00:00"
+			}
+		]
+	}
+}

@@ -1,9 +1,7 @@
 {
-	"status": 422,
+	"status": 409,
 	"body": {
-		"message": "Kolom due at harus berupa tanggal 2026-12-06T17:00:00+00:00 atau sebelumnya.",
-		"errors": {
-			"due_at": ["Kolom due at harus berupa tanggal 2026-12-06T17:00:00+00:00 atau sebelumnya."]
-		}
+		"message": "Kelas ini sudah selesai.",
+		"code": "CLASSROOM_ARCHIVED"
 	}
 }

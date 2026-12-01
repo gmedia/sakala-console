@@ -3,7 +3,7 @@ import type { Page, Route } from '@playwright/test';
 import { mockEveryRoute, signedInUser } from './all-routes';
 
 /**
- * Bodies captured from sakala-api main ed468ed (#231) for Sakala Learn (tests/fixtures/learn),
+ * Bodies captured from sakala-api main e1b96f0 (#236) for Sakala Learn (tests/fixtures/learn),
  * through a one-off Pest test that is not committed to the API.
  */
 export function capturedLearn<T = unknown>(name: string): { status: number; body: T } {

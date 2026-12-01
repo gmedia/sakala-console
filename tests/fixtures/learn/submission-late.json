@@ -4,16 +4,18 @@
 		"data": {
 			"status": "healthy",
 			"failure_category": null,
-			"submission_id": "01a22fb0-4727-77f7-ac50-11e8c3b0cb5e",
+			"submission_id": "01a23054-b897-7ae1-b7b3-0546be70afa7",
 			"project": {
-				"id": "01a22fb0-46ae-7e62-b837-73ed11196437",
+				"id": "01a23054-b86d-72e9-8ff0-ebacab1c697d",
 				"name": "Profil Dewi",
 				"public_url": "https://profil-dewi.sakala.app",
-				"runtime_status": "running"
+				"runtime_status": "running",
+				"repository_url": "https://github.com/dewi/profil-dewi",
+				"branch": "main"
 			},
 			"check_url": "https://profil-dewi.sakala.app/health",
 			"latest_deployment": {
-				"id": "01a22fb0-47c7-7337-a1a9-7ac5ca2cc567",
+				"id": "01a23054-b8ce-72e9-bf9e-f4bbdeddfba3",
 				"sequence": 3,
 				"status": "succeeded",
 				"commit_sha": "c7d8e9f0a1b2c3d4e5f60718293a4b5c6d7e8f90",
@@ -23,12 +25,12 @@
 			"running_commit_sha": "c7d8e9f0a1b2c3d4e5f60718293a4b5c6d7e8f90",
 			"submitted": true,
 			"submitted_at": "2026-12-09T03:00:00+00:00",
-			"submitted_deployment_id": "01a22fb0-47c7-7337-a1a9-7ac5ca2cc567",
+			"submitted_deployment_id": "01a23054-b8ce-72e9-bf9e-f4bbdeddfba3",
 			"submitted_commit_sha": "c7d8e9f0a1b2c3d4e5f60718293a4b5c6d7e8f90",
 			"late": true,
 			"last_check": {
 				"id": 3,
-				"deployment_id": "01a22fb0-47c7-7337-a1a9-7ac5ca2cc567",
+				"deployment_id": "01a23054-b8ce-72e9-bf9e-f4bbdeddfba3",
 				"trigger": "deploy",
 				"result": "passed",
 				"http_status": 200,

@@ -21,7 +21,9 @@ import {
 	parseRosterImport,
 	parseRosterPreview
 } from './classroom-roster';
+import { z } from 'zod';
 import {
+	assignmentParticipantSchema,
 	parseAssignment,
 	parseAssignmentChecks,
 	parseAssignmentList,
@@ -92,7 +94,7 @@ const PARSERS: Record<string, (body: unknown) => unknown> = {
 	'roster-preview-again': parseRosterPreview,
 	'roster-preview-not-fit': parseRosterPreview,
 	'roster-import': parseRosterImport,
-	// Slice A3: assignments, submissions, and checks (sakala-api 1c825f9).
+	// Slice A3: assignments, submissions, and checks (sakala-api e1b96f0).
 	'assignment-accept': parseClassroomEnrollment,
 	'workspaces-student-assignments': parseWorkspaceList,
 	'seat-projects': parseListProjectsResponse,
@@ -131,8 +133,17 @@ const PARSERS: Record<string, (body: unknown) => unknown> = {
 	'submission-late': parseAssignmentProgress,
 	'project-link': parseAssignmentProgress,
 	'project-link-not-deployed': parseAssignmentProgress,
-	'submission-checks': parseAssignmentChecks
+	'submission-checks': parseAssignmentChecks,
+	// sakala-api #236: the class on a class seat, and one participant of an assignment.
+	'workspaces-teacher-assignments': parseWorkspaceList,
+	'assignment-participant': (body: unknown) => getAssignmentParticipantRow(body),
+	'assignment-participant-not-started': (body: unknown) => getAssignmentParticipantRow(body)
 };
+
+/** `GET .../participants/{enrollment}`: one row, the same shape as in the list. */
+function getAssignmentParticipantRow(body: unknown) {
+	return z.object({ data: assignmentParticipantSchema }).parse(body).data;
+}
 
 describe('Learn contract (captured from sakala-api)', () => {
 	it.each(Object.entries(PARSERS))('parses %s', (name, parse) => {
@@ -452,6 +463,46 @@ describe('assignments (slice A3)', () => {
 		);
 		expect(new Set(reasons)).toEqual(
 			new Set([null, 'sleeping', 'rate_limited', 'not_running', 'no_project'])
+		);
+	});
+});
+
+describe('finding the class from a class seat (sakala-api #236)', () => {
+	it('puts the class on every class seat and nothing on other workspaces', () => {
+		const workspaces = parseWorkspaceList(getLearnFixture('workspaces-student-assignments').body);
+		expect(workspaces.map((item) => [item.type, item.classroom?.name ?? null])).toEqual([
+			['personal', null],
+			['class_seat', 'Kelas singkat'],
+			['class_seat', 'Pemrograman Web A']
+		]);
+		const seat = workspaces.find((item) => item.classroom?.name === 'Pemrograman Web A');
+		expect(seat?.classroom).toMatchObject({
+			status: 'active',
+			ends_at: '2027-02-12T17:00:00+00:00'
+		});
+		const assignment = parseAssignment(getLearnFixture('assignment-show').body);
+		expect(seat?.classroom?.id).toBe(assignment.classroom_id);
+	});
+
+	it('names the class in CLASSROOM_ALREADY_JOINED', () => {
+		const details = parseClassroomRefusal(
+			'CLASSROOM_ALREADY_JOINED',
+			errorFromLearnFixture('accept-already-joined').details
+		);
+		expect(details?.classroom_id).toBe(
+			parseClassroomEnrollment(getLearnFixture('accept').body).classroom_id
+		);
+	});
+
+	it('sends the repository and branch with the progress, and 404 for a missing participant', () => {
+		const row = getAssignmentParticipantRow(getLearnFixture('assignment-participant').body);
+		expect(row.progress.project).toMatchObject({
+			repository_url: 'https://github.com/eko/profil-eko',
+			branch: 'main'
+		});
+		expect(errorFromLearnFixture('assignment-participant-missing').status).toBe(404);
+		expect(errorFromLearnFixture('assignment-create-archived').code).toBe(
+			LEARN_ERROR_CODES.archived
 		);
 	});
 });

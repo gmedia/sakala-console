@@ -2,8 +2,8 @@
 	"status": 200,
 	"body": {
 		"data": {
-			"id": "01a22fb0-4613-7a9b-823a-8bcec11bbc99",
-			"classroom_id": "01a22fb0-439f-7960-9140-4c41b7b7bca3",
+			"id": "01a23054-b838-71b6-a716-5673691b2b60",
+			"classroom_id": "01a23054-b760-7d8d-a01d-174ee26def00",
 			"title": "Deploy halaman profil",
 			"description": "Buat halaman profil sederhana dari template, lalu deploy.\n\nSyarat:\n- /health menjawab 200\n- nama dan NIM tampil di halaman utama",
 			"template_repository": "gmedia/sakala-examples",

@@ -3,7 +3,7 @@ import type { CapturedResponse } from './workspace-fixtures';
 
 /**
  * Responses captured from sakala-api for Sakala Learn (tests/fixtures/learn), from gmedia/sakala-api
- * main 1692d7a (#228) through a one-off Pest test that is not committed to the API, with Laravel's
+ * main e1b96f0 (#236) through a one-off Pest test that is not committed to the API, with Laravel's
  * debug fields dropped. `-off` ones were taken with `SAKALA_LEARN_ENABLED` off.
  */
 const fixtures = import.meta.glob<CapturedResponse>('../../../tests/fixtures/learn/*.json', {

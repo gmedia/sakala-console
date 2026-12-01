@@ -2,7 +2,7 @@
 	"status": 200,
 	"body": {
 		"data": {
-			"workspace_id": "01a22e1c-84f7-7978-96a8-0c318c8ecddf",
+			"workspace_id": "01a23051-bd7e-7ddb-aa8d-83da4cc09652",
 			"limit_profile": null,
 			"quotas": {
 				"max_projects_per_user": 3,

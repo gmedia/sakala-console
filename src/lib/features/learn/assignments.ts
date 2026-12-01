@@ -9,6 +9,7 @@ import type {
 import { parseClassroomRefusal } from '$lib/api/resources/classroom-refusals';
 import type { BadgeTone } from '$lib/components/ui/Badge.svelte';
 import { failureCategoryLabel } from '$lib/features/admin/format';
+import { getFailureHeadline } from '$lib/features/deployments/status-config';
 import { normalizeGithubRepositoryUrl } from '$lib/features/projects/validation/repositoryUrl';
 
 /*
@@ -25,8 +26,6 @@ export const CHECK_PATH_DEFAULT = '/';
 export const MAX_ASSIGNMENTS_PER_CLASSROOM = 50;
 /** One page of the summary table; the API's own default. */
 export const ASSIGNMENT_PARTICIPANTS_PER_PAGE = 25;
-/** The API's largest page, used to find one participant for the detail page. */
-export const ASSIGNMENT_PARTICIPANTS_MAX_PAGE = 100;
 /**
  * A check gives up after 10 seconds (docs/LEARN.md), so results asked for with "Periksa ulang" are
  * read again a little after that.
@@ -271,11 +270,18 @@ export type SubmitState = {
  * what the teacher will see. It closes only without a project, or past a due date that takes no late
  * work, and the sentence says why.
  */
+/** Why linking and submitting are closed in a class that ended (CLASSROOM_ARCHIVED). */
+export const CLASS_ENDED_NOTE =
+	'Kelas ini sudah selesai, jadi proyek tidak bisa ditautkan atau dikumpulkan lagi.';
+
 export function submitState(
 	assignment: Pick<Assignment, 'due_at' | 'allows_late'>,
 	progress: Pick<AssignmentProgress, 'project' | 'status' | 'latest_deployment'>,
-	now: number = Date.now()
+	now: number = Date.now(),
+	/** The class ended (`classroom.status` not `active`, or `ends_at` passed). */
+	ended = false
 ): SubmitState {
+	if (ended) return { enabled: false, note: CLASS_ENDED_NOTE, warn: false, late: false };
 	const past = isPastDue(assignment, now);
 	if (past && !assignment.allows_late) {
 		return {
@@ -523,7 +529,7 @@ export function assignmentErrorMessage(
 		}
 		case LEARN_ERROR_CODES.archived:
 			return action === 'link' || action === 'submit'
-				? 'Kelas ini sudah selesai, jadi proyek tidak bisa ditautkan atau dikumpulkan lagi.'
+				? CLASS_ENDED_NOTE
 				: 'Kelas ini sudah selesai, jadi penugasan tidak bisa ditambah, diubah, atau diurutkan lagi.';
 	}
 	if (error.isForbidden) {
@@ -556,9 +562,13 @@ export function statusCountItems(counts: AssignmentSummary['counts']): StatusCou
 
 export type FailureFigure = { key: string; label: string; count: number; status: AssignmentStatus };
 
+/** "Cek gagal" says what failed: the deploy worked, the check did not. */
+export const CHECK_FAILED_FIGURE = 'Cek gagal, deploy berhasil';
+
 /**
- * The failures as large numbers (feature-education §6): the most frequent build category, and next
- * to it "Cek gagal" from `counts.unhealthy`, which the API keeps out of `failure_categories`.
+ * The failures as large numbers (feature-education §6): the most frequent build failure, named the
+ * way the deployment page names it ("Deployment gagal saat build"), and next to it "Cek gagal" from
+ * `counts.unhealthy`, which the API keeps out of `failure_categories`.
  */
 export function failureFigures(summary: AssignmentSummary): FailureFigure[] {
 	const figures: FailureFigure[] = [];
@@ -566,7 +576,7 @@ export function failureFigures(summary: AssignmentSummary): FailureFigure[] {
 	if (top && top.count > 0) {
 		figures.push({
 			key: `category-${top.category}`,
-			label: failureCategoryLabel(top.category),
+			label: getFailureHeadline(top.category),
 			count: top.count,
 			status: 'failed'
 		});
@@ -574,7 +584,7 @@ export function failureFigures(summary: AssignmentSummary): FailureFigure[] {
 	if (summary.counts.unhealthy > 0) {
 		figures.push({
 			key: 'unhealthy',
-			label: 'Cek gagal',
+			label: CHECK_FAILED_FIGURE,
 			count: summary.counts.unhealthy,
 			status: 'unhealthy'
 		});

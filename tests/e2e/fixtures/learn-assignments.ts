@@ -3,7 +3,7 @@ import { STUDENT, capturedLearn, classroom, mockStudentApi, mockTeacherApi } fro
 
 /*
  * Sakala Learn slices C3 and C4 (ADR-026): assignments for staff and participants, against the
- * responses captured from sakala-api main 1c825f9 (tests/fixtures/learn), kept in memory the way
+ * responses captured from sakala-api main e1b96f0 (tests/fixtures/learn), kept in memory the way
  * the API keeps them (docs/LEARN.md#penugasan-irisan-a3).
  */
 
@@ -99,6 +99,8 @@ export type TeacherAssignmentOptions = {
 	noParticipants?: boolean;
 	/** A captured refusal for creating, instead of the store. */
 	createRefusal?: string;
+	/** A captured refusal for changing, instead of the store. */
+	updateRefusal?: string;
 	/** The class ended a day before the clock. */
 	ended?: boolean;
 };
@@ -135,23 +137,6 @@ export async function mockAssignmentTeacherApi(page: Page, options: TeacherAssig
 			body: raw ? JSON.parse(raw) : null
 		});
 	};
-
-	// A participant's project, read by staff as a viewer of the seat: its repository.
-	await page.route(/\/api\/v1\/app\/projects\/[^/?]+$/, (route) => {
-		const id = pathOf(route).split('/').at(-1) ?? '';
-		const owner = assignmentParticipants().find((row) => row.progress.project?.id === id);
-		const [template] = data<Record<string, unknown>[]>('seat-projects');
-		const username = owner?.account?.username ?? 'peserta';
-		return fulfill(route, 200, {
-			data: {
-				...template,
-				id,
-				name: owner?.progress.project?.name ?? template.name,
-				repository_full_name: `${username}/profil-${username}`,
-				repository_url: `https://github.com/${username}/profil-${username}`
-			}
-		});
-	});
 
 	await page.route(/\/api\/v1\/app\/classrooms\/[^/]+\/assignments(\/order)?$/, (route) => {
 		record(route);
@@ -193,7 +178,7 @@ export async function mockAssignmentTeacherApi(page: Page, options: TeacherAssig
 	await page.route(/\/api\/v1\/app\/assignments\/[^/]+(\/.*)?$/, (route) => {
 		record(route);
 		const method = route.request().method();
-		const [, , id, sub, enrollmentId] = pathOf(route)
+		const [, , id, sub, enrollmentId, rest] = pathOf(route)
 			.replace(/^.*\/api\/v1\//, '')
 			.split('/');
 		const index = assignments.findIndex((item) => item.id === id);
@@ -207,6 +192,7 @@ export async function mockAssignmentTeacherApi(page: Page, options: TeacherAssig
 				return fulfill(route, 204, null);
 			}
 			if (method === 'PATCH') {
+				if (options.updateRefusal) return replay(route, options.updateRefusal);
 				assignments[index] = { ...assignment, ...(route.request().postDataJSON() as object) };
 				return fulfill(route, 200, { data: assignments[index] });
 			}
@@ -225,6 +211,12 @@ export async function mockAssignmentTeacherApi(page: Page, options: TeacherAssig
 						? 'assignment-summary-c'
 						: 'assignment-summary';
 			return fulfill(route, 200, { data: { ...data<object>(name), assignment_id: id } });
+		}
+		if (sub === 'participants' && enrollmentId && !rest) {
+			const row = assignmentParticipants().find((item) => item.enrollment_id === enrollmentId);
+			return row
+				? fulfill(route, 200, { data: row })
+				: replay(route, 'assignment-participant-missing');
 		}
 		if (sub === 'participants' && enrollmentId) {
 			const username = assignmentParticipants().find((row) => row.enrollment_id === enrollmentId)
@@ -275,10 +267,12 @@ export type StudentAssignmentOptions = {
 	now: Date;
 	/** Override the first assignment, such as a description with markup in it. */
 	first?: Partial<MockAssignment>;
-	/** The class ended: linking and submitting are refused. */
+	/** The API refuses linking and submitting as archived, while the seat still says active. */
 	ended?: boolean;
-	/** Starts with no class seat remembered in this browser. */
-	unmapped?: boolean;
+	/** The seat's class says it ended a day before the clock (`classroom.ends_at`). */
+	classEnded?: boolean;
+	/** A fresh browser: nothing in localStorage, so the personal workspace is active. */
+	freshBrowser?: boolean;
 	/** The teacher made no assignment yet. */
 	empty?: boolean;
 };
@@ -290,25 +284,25 @@ export type StudentAssignmentOptions = {
 export async function mockAssignmentStudentApi(page: Page, options: StudentAssignmentOptions) {
 	const { stage = 'fresh' } = options;
 	await mockStudentApi(page, { signedIn: true, joined: true });
-	await page.route(/\/api\/v1\/app\/workspaces(\?.*)?$/, (route) =>
-		replay(route, 'workspaces-student-assignments')
-	);
+	await page.route(/\/api\/v1\/app\/workspaces(\?.*)?$/, (route) => {
+		const { status, body } = capturedLearn<{ data: { classroom: { ends_at: string } | null }[] }>(
+			'workspaces-student-assignments'
+		);
+		if (options.classEnded) {
+			const ended = new Date(options.now.getTime() - 24 * 60 * 60 * 1000).toISOString();
+			for (const item of body.data) if (item.classroom) item.classroom.ends_at = ended;
+		}
+		return fulfill(route, status, body);
+	});
 	await page.route(/\/api\/v1\/app\/projects\?.*workspace_id=/, (route) =>
 		replay(route, 'seat-projects')
 	);
-	await page.addInitScript(
-		([activeKey, seatsKey, seat, classroomId, unmapped]) => {
-			localStorage.setItem(activeKey, seat);
-			if (!unmapped) localStorage.setItem(seatsKey, JSON.stringify({ [seat]: classroomId }));
-		},
-		[
+	if (!options.freshBrowser) {
+		await page.addInitScript(([key, seat]) => localStorage.setItem(key, seat), [
 			`sakala.active-workspace.${STUDENT.id}`,
-			`sakala.class-seats.${STUDENT.id}`,
-			ASSIGNMENT_SEAT.id,
-			ASSIGNMENT_CLASSROOM_ID,
-			options.unmapped ? '1' : ''
-		] as const
-	);
+			ASSIGNMENT_SEAT.id
+		] as const);
+	}
 
 	const assignments = options.empty ? [] : capturedAssignments();
 	if (options.first && assignments[0]) assignments[0] = { ...assignments[0], ...options.first };
@@ -544,6 +538,11 @@ export const ASSIGNMENT_PAGES: Record<string, (page: Page) => Promise<void>> = {
 		await studentAt(page, AFTER_SECOND_DUE, { stage: 'submitted' });
 		await openStudentAssignment(page, NO_LATE_ASSIGNMENT.id);
 		await expect(page.getByTestId('submit-note')).toContainText('tidak menerima');
+	},
+	'peserta-penugasan-kelas-selesai': async (page) => {
+		await studentAt(page, BEFORE_DUE, { stage: 'unhealthy', classEnded: true });
+		await openStudentAssignment(page, ASSIGNMENT.id);
+		await expect(page.getByTestId('submit-note')).toContainText('Kelas ini sudah selesai');
 	},
 	'peserta-penugasan-error': async (page) => {
 		await studentAt(page, BEFORE_DUE, { stage: 'submitted' });

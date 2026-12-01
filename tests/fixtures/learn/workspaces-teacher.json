@@ -3,7 +3,7 @@
 	"body": {
 		"data": [
 			{
-				"id": "01a22e1c-84f7-7978-96a8-0c318c8ecddf",
+				"id": "01a23051-bd7e-7ddb-aa8d-83da4cc09652",
 				"name": "Rani Wulandari",
 				"slug": "rani",
 				"type": "personal",
@@ -12,36 +12,44 @@
 				"default_region": null,
 				"projects_count": 0,
 				"active_deployments_count": 0,
+				"classroom": null,
 				"created_at": "2026-11-30T03:00:00+00:00"
 			},
 			{
-				"id": "01a22e1c-84fa-7a7a-8f1b-bfe1c19dfee8",
+				"id": "01a23051-bd81-7d02-81e5-211f23b019ce",
 				"name": "Lab Pemrograman Web",
-				"slug": "team-71938",
+				"slug": "team-30734",
 				"type": "team",
 				"role": "owner",
 				"limit_profile": {
-					"id": "01a22e1c-84fa-71d7-8f1b-bfe1c120c60d",
+					"id": "01a23051-bd81-75b2-81e5-211f234653cf",
 					"name": "Host kelas pilot"
 				},
 				"default_region": null,
 				"projects_count": 0,
 				"active_deployments_count": 0,
+				"classroom": null,
 				"created_at": "2026-11-30T03:00:00+00:00"
 			},
 			{
-				"id": "01a22e1c-8565-7e51-9fec-cbf743933e68",
+				"id": "01a23051-bde1-729b-9c88-1e9ab0acf8c7",
 				"name": "Pemrograman Web A · Kursi 1",
 				"slug": "pemrograman-web-a-kursi-1",
 				"type": "class_seat",
 				"role": "viewer",
 				"limit_profile": {
-					"id": "01a22e1c-84f9-7aa3-b367-83ca95c5c179",
+					"id": "01a23051-bd80-7e8f-b02c-3501442e0de2",
 					"name": "Ruang peserta pilot"
 				},
 				"default_region": null,
 				"projects_count": 0,
 				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23051-bdaa-73a5-9ae4-7bcc0c77f0bd",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00"
+				},
 				"created_at": "2026-11-30T03:00:00+00:00"
 			}
 		]
