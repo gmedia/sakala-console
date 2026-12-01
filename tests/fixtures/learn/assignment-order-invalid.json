@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Sebutkan setiap penugasan kelas ini tepat satu kali.",
+		"errors": {
+			"assignment_ids": ["Sebutkan setiap penugasan kelas ini tepat satu kali."]
+		}
+	}
+}

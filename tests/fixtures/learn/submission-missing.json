@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Tautkan proyek ke penugasan ini dulu sebelum mengumpulkan.",
+		"code": "ASSIGNMENT_PROJECT_MISSING"
+	}
+}

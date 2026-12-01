@@ -8,11 +8,13 @@
 	import { seatUsage } from '../roster';
 	import { JOIN_LINK_ANCHOR, classroomImportHref, classroomParticipantsHref } from '../routes';
 	import ClassroomGate from './ClassroomGate.svelte';
+	import ParticipantClassroomPage from './ParticipantClassroomPage.svelte';
 	import SeatUsageMeter from './SeatUsageMeter.svelte';
 
 	/**
 	 * The class's Ringkasan: its facts and its places. The link and the roster live on Peserta, the
-	 * staff and deleting on Pengaturan; assignments arrive here with slice C4.
+	 * staff and deleting on Pengaturan, assignments on Penugasan. A participant, whom the class
+	 * itself refuses, gets their own assignments here instead.
 	 */
 	type Props = { classroomId: string };
 
@@ -20,6 +22,9 @@
 </script>
 
 <ClassroomGate {classroomId}>
+	{#snippet participant()}
+		<ParticipantClassroomPage {classroomId} />
+	{/snippet}
 	{#snippet children(classroom)}
 		{@const phase = PHASE_BADGES[classroomPhase(classroom)]}
 		{@const participantsHref = classroomParticipantsHref(classroom.id)}

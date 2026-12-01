@@ -33,6 +33,15 @@ export const workspaceSchema = z.object({
 	 * profile; `null` for any region. Missing from an API before sakala-api #180.
 	 */
 	default_region: z.string().nullable().optional(),
+	/**
+	 * For a class seat (`class_seat`): the class it belongs to, with its current name, status
+	 * (`active`, `archived`, `purged`, read as a string), and end. Null for every other type, and
+	 * missing from an API before sakala-api #236, which reads as null.
+	 */
+	classroom: z
+		.object({ id: z.string(), name: z.string(), status: z.string(), ends_at: z.string() })
+		.nullable()
+		.default(null),
 	/** Projects in the workspace, not counting deleted ones waiting for purge. */
 	projects_count: z.number().int().nonnegative(),
 	/** Deployments queued or running there now, the number its concurrent deployment limit counts. */

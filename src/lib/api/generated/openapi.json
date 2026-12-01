@@ -1864,6 +1864,1045 @@
                 }
             }
         },
+        "/v1/app/classrooms/{classroom}/assignments": {
+            "get": {
+                "operationId": "v1.app.classrooms.assignments.index",
+                "summary": "The class's assignments in their order, for its teachers and mentors. Participants use\n`GET app/classrooms/{classroom}/me/assignments`",
+                "tags": [
+                    "Assignment"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `AssignmentResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AssignmentResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.app.classrooms.assignments.store",
+                "summary": "Add an assignment at the end of the class's list. Teachers only, while the class runs",
+                "tags": [
+                    "Assignment"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreAssignmentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`AssignmentResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AssignmentResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomArchivedException"
+                    },
+                    "422": {
+                        "description": "The class already holds `limit` assignments. Counted under the class row lock.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The class already holds `limit` assignments. Counted under the class row lock.",
+                                                    "enum": [
+                                                        "ASSIGNMENT_LIMIT_REACHED"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "limit"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/classrooms/{classroom}/assignments/order": {
+            "put": {
+                "operationId": "v1.app.classrooms.assignments.order",
+                "summary": "Put the class's assignments in a new order: every assignment ID exactly once. Teachers only",
+                "tags": [
+                    "Assignment"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ReorderAssignmentsRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomArchivedException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/assignments/{assignment}": {
+            "get": {
+                "operationId": "v1.app.assignments.show",
+                "summary": "An assignment, for the class's teachers, mentors, and active participants",
+                "tags": [
+                    "Assignment"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The assignment ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`AssignmentResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AssignmentResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "patch": {
+                "operationId": "v1.app.assignments.update",
+                "summary": "Change an assignment. Teachers only, while the class runs. Submissions already made keep their `late`",
+                "tags": [
+                    "Assignment"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The assignment ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/UpdateAssignmentRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`AssignmentResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AssignmentResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/ClassroomArchivedException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.app.assignments.destroy",
+                "summary": "Delete an assignment with its submissions and checks; the linked projects stay. Teachers only, also after\nthe class ended",
+                "tags": [
+                    "Assignment"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The assignment ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/assignments/{assignment}/summary": {
+            "get": {
+                "operationId": "v1.app.assignments.summary",
+                "summary": "Active participants per status and the most frequent failure categories. Worked out when read; nothing\nhere is stored",
+                "tags": [
+                    "AssignmentProgress"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The assignment ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`AssignmentSummaryResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AssignmentSummaryResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/assignments/{assignment}/participants": {
+            "get": {
+                "operationId": "v1.app.assignments.participants.index",
+                "summary": "Every active participant with their progress, in the order they joined. Paginated (`page`, `per_page` 1 to\n100, default 25); `status` keeps one status. Never an account's email address",
+                "tags": [
+                    "AssignmentProgress"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The assignment ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 100
+                        }
+                    },
+                    {
+                        "name": "status",
+                        "in": "query",
+                        "description": "Only participants in this status.\n| |\n|---|\n| `not_started` <br/> \"Belum mulai\": no project linked, or the linked project has no deployment yet. |\n| `in_progress` <br/> \"Berjalan\": the latest deployment is queued, building, or starting. |\n| `failed` <br/> \"Gagal build\": the latest deployment failed; `failure_category` says at which step. |\n| `unchecked` <br/> \"Belum dicek\": the latest deployment succeeded and has no check yet (queued, or the queue is down). |\n| `unhealthy` <br/> \"Tidak sehat\": the latest deployment succeeded and its latest check failed or could not reach it. |\n| `healthy` <br/> \"Sehat\": the latest deployment succeeded and its latest check passed. |",
+                        "schema": {
+                            "$ref": "#/components/schemas/AssignmentParticipantStatus"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Paginated set of `AssignmentParticipantResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AssignmentParticipantResource"
+                                            }
+                                        },
+                                        "links": {
+                                            "type": "object",
+                                            "properties": {
+                                                "first": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "last": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "prev": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "next": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "first",
+                                                "last",
+                                                "prev",
+                                                "next"
+                                            ]
+                                        },
+                                        "meta": {
+                                            "type": "object",
+                                            "properties": {
+                                                "current_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "from": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 1
+                                                },
+                                                "last_page": {
+                                                    "type": "integer",
+                                                    "minimum": 1
+                                                },
+                                                "links": {
+                                                    "type": "array",
+                                                    "description": "Generated paginator links.",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "url": {
+                                                                "type": [
+                                                                    "string",
+                                                                    "null"
+                                                                ]
+                                                            },
+                                                            "label": {
+                                                                "type": "string"
+                                                            },
+                                                            "active": {
+                                                                "type": "boolean"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "url",
+                                                            "label",
+                                                            "active"
+                                                        ]
+                                                    }
+                                                },
+                                                "path": {
+                                                    "type": [
+                                                        "string",
+                                                        "null"
+                                                    ],
+                                                    "description": "Base path for paginator generated URLs."
+                                                },
+                                                "per_page": {
+                                                    "type": "integer",
+                                                    "description": "Number of items shown per page.",
+                                                    "minimum": 0
+                                                },
+                                                "to": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "description": "Number of the last item in the slice.",
+                                                    "minimum": 1
+                                                },
+                                                "total": {
+                                                    "type": "integer",
+                                                    "description": "Total number of items being paginated.",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "current_page",
+                                                "from",
+                                                "last_page",
+                                                "links",
+                                                "path",
+                                                "per_page",
+                                                "to",
+                                                "total"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "data",
+                                        "links",
+                                        "meta"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/assignments/{assignment}/participants/{enrollment}": {
+            "get": {
+                "operationId": "v1.app.assignments.participants.show",
+                "summary": "One active participant with their progress, the same row as in the list, for refreshing one row or opening a\nparticipant's page directly. `{enrollment}` must be an active participant of the assignment's class; any\nother ID is the generic 404",
+                "tags": [
+                    "AssignmentProgress"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The assignment ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "enrollment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`AssignmentParticipantResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AssignmentParticipantResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/assignments/{assignment}/participants/{enrollment}/checks": {
+            "get": {
+                "operationId": "v1.app.assignments.participants.checks",
+                "summary": "The newest checks of one participant on this assignment, newest first (at most 20 are kept).\n`{enrollment}` must belong to the assignment's class",
+                "tags": [
+                    "AssignmentProgress"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The assignment ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "enrollment",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `AssignmentCheckResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AssignmentCheckResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/assignments/{assignment}/checks": {
+            "post": {
+                "operationId": "v1.app.assignments.checks.store",
+                "summary": "\"Periksa ulang\": check one participant (`enrollment_id`) or every active participant again. Only running\nprojects get a request, queued and answered later in the participant's checks; sleeping and other\nprojects are skipped without one, so nothing is woken. Limited per project and per class",
+                "tags": [
+                    "AssignmentProgress"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The assignment ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RequestAssignmentChecksRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "202": {
+                        "description": "Array of `AssignmentCheckRequestResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AssignmentCheckRequestResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests\n\nChecking again is limited per project (1 per minute by default, `SAKALA_ASSIGNMENT_RECHECK_RATE_LIMIT`) and per class for a round of every participant (1 per 10 minutes by default, `SAKALA_ASSIGNMENT_RECHECK_ROUND_RATE_LIMIT`). `retry_after` is the number of seconds to wait. No check was queued.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "Checking again is limited per project (1 per minute by default, `SAKALA_ASSIGNMENT_RECHECK_RATE_LIMIT`) and per class for a round of every participant (1 per 10 minutes by default, `SAKALA_ASSIGNMENT_RECHECK_ROUND_RATE_LIMIT`). `retry_after` is the number of seconds to wait. No check was queued.",
+                                                    "enum": [
+                                                        "ASSIGNMENT_CHECK_RATE_LIMITED"
+                                                    ]
+                                                },
+                                                "retry_after": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "retry_after"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/v1/admin/audit-events": {
             "get": {
                 "operationId": "admin.auditEvent",
@@ -4285,7 +5324,7 @@
                         "$ref": "#/components/responses/ClassroomInviteInvalidException"
                     },
                     "409": {
-                        "description": "The class is no longer `active`, or its `ends_at` has passed: joining and making a class link are refused.\n\nThe account already takes part in this class. `seat_workspace_id` is its class seat, to open instead.",
+                        "description": "The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.\n\nThe account already takes part in this class. `classroom_id` is the class, and `seat_workspace_id` its class seat, to open instead.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -4299,7 +5338,7 @@
                                                 },
                                                 "code": {
                                                     "type": "string",
-                                                    "description": "The class is no longer `active`, or its `ends_at` has passed: joining and making a class link are refused.",
+                                                    "description": "The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.",
                                                     "enum": [
                                                         "CLASSROOM_ARCHIVED"
                                                     ]
@@ -4319,10 +5358,13 @@
                                                 },
                                                 "code": {
                                                     "type": "string",
-                                                    "description": "The account already takes part in this class. `seat_workspace_id` is its class seat, to open instead.",
+                                                    "description": "The account already takes part in this class. `classroom_id` is the class, and `seat_workspace_id` its class seat, to open instead.",
                                                     "enum": [
                                                         "CLASSROOM_ALREADY_JOINED"
                                                     ]
+                                                },
+                                                "classroom_id": {
+                                                    "type": "string"
                                                 },
                                                 "seat_workspace_id": {
                                                     "type": [
@@ -4334,6 +5376,7 @@
                                             "required": [
                                                 "message",
                                                 "code",
+                                                "classroom_id",
                                                 "seat_workspace_id"
                                             ]
                                         }
@@ -4923,7 +5966,7 @@
         "/v1/app/classrooms/{classroom}/roster/preview": {
             "post": {
                 "operationId": "v1.app.classrooms.roster.preview",
-                "summary": "Check a CSV roster without inviting anyone: every row's outcome, with its spreadsheet row number, and the\nplaces left. Values that start like a spreadsheet formula come back with a leading `'`",
+                "summary": "Check a CSV roster without inviting anyone: every row's outcome, with its spreadsheet row number, and the\nplaces left. Values come back as written; formula neutralizing is only for CSV exports",
                 "tags": [
                     "ClassroomRoster"
                 ],
@@ -14134,6 +15177,569 @@
                 }
             }
         },
+        "/v1/app/classrooms/{classroom}/me/assignments": {
+            "get": {
+                "operationId": "v1.app.classrooms.me.assignments.index",
+                "summary": "The class's assignments in their order, each with the caller's own progress. Active participants only",
+                "tags": [
+                    "ParticipantAssignment"
+                ],
+                "parameters": [
+                    {
+                        "name": "classroom",
+                        "in": "path",
+                        "required": true,
+                        "description": "The classroom ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `ParticipantAssignmentResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/ParticipantAssignmentResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/assignments/{assignment}/project": {
+            "put": {
+                "operationId": "v1.app.assignments.project.update",
+                "summary": "Link a project in the caller's own class seat to the assignment. A project serves one assignment; linking\nanother project clears a submission already made",
+                "tags": [
+                    "ParticipantAssignment"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The assignment ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/LinkAssignmentProjectRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`AssignmentProgressResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AssignmentProgressResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.\n\nThe project is already linked to another assignment, `assignment_id`. Kept by a unique index on the project, so two links at once cannot both win.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.",
+                                                    "enum": [
+                                                        "CLASSROOM_ARCHIVED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The project is already linked to another assignment, `assignment_id`. Kept by a unique index on the project, so two links at once cannot both win.",
+                                                    "enum": [
+                                                        "ASSIGNMENT_PROJECT_TAKEN"
+                                                    ]
+                                                },
+                                                "assignment_id": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "assignment_id"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "422": {
+                        "description": "The project is not in the caller's class seat for this class (another seat, a personal or team workspace, deleted, or no such project). The same answer for every case.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The project is not in the caller's class seat for this class (another seat, a personal or team workspace, deleted, or no such project). The same answer for every case.",
+                                                    "enum": [
+                                                        "ASSIGNMENT_PROJECT_INVALID"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/assignments/{assignment}/submission": {
+            "get": {
+                "operationId": "v1.app.assignments.submission.show",
+                "summary": "The caller's own progress on the assignment: `not_started` with nulls until a project is linked",
+                "tags": [
+                    "ParticipantAssignment"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The assignment ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`AssignmentProgressResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AssignmentProgressResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.app.assignments.submission.store",
+                "summary": "\"Kumpulkan\": record the linked project's deployment now (the newest still queued or building, else the\nactive one), its commit, and the time. Taken whatever the last check said; after `due_at` only when the\nassignment `allows_late`, and marked `late`. Submitting again overwrites it",
+                "tags": [
+                    "ParticipantAssignment"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The assignment ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`AssignmentProgressResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AssignmentProgressResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "409": {
+                        "description": "The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.\n\nNo project is linked to the assignment, or the linked project was deleted. Link one first.\n\nThe assignment's `due_at` (ISO 8601) has passed and its `allows_late` is false. Decided by the time the request arrives. A submission made before stays as it was.\n\nThe linked project has no active deployment and none queued or building, so there is nothing to submit. Deploy it first.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.",
+                                                    "enum": [
+                                                        "CLASSROOM_ARCHIVED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "No project is linked to the assignment, or the linked project was deleted. Link one first.",
+                                                    "enum": [
+                                                        "ASSIGNMENT_PROJECT_MISSING"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The assignment's `due_at` (ISO 8601) has passed and its `allows_late` is false. Decided by the time the request arrives. A submission made before stays as it was.",
+                                                    "enum": [
+                                                        "ASSIGNMENT_PAST_DUE"
+                                                    ]
+                                                },
+                                                "due_at": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "due_at"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The linked project has no active deployment and none queued or building, so there is nothing to submit. Deploy it first.",
+                                                    "enum": [
+                                                        "ASSIGNMENT_NOTHING_DEPLOYED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/assignments/{assignment}/submission/checks": {
+            "get": {
+                "operationId": "v1.app.assignments.submission.checks",
+                "summary": "The caller's own checks on the assignment, newest first (at most 20 are kept)",
+                "tags": [
+                    "ParticipantAssignment"
+                ],
+                "parameters": [
+                    {
+                        "name": "assignment",
+                        "in": "path",
+                        "required": true,
+                        "description": "The assignment ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `AssignmentCheckResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/AssignmentCheckResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/auth/forgot-password": {
             "post": {
                 "operationId": "v1.auth.password.forgot",
@@ -20408,7 +22014,7 @@
         "/v1/app/workspaces": {
             "get": {
                 "operationId": "v1.app.workspaces.index",
-                "summary": "Workspaces the caller belongs to, the personal one first, each with the caller's role and its project and active\ndeployment counts",
+                "summary": "Workspaces the caller belongs to, the personal one first, each with the caller's role and its project and active\ndeployment counts, and for a class seat its class",
                 "tags": [
                     "Workspace"
                 ],
@@ -25970,6 +27576,541 @@
                 ],
                 "title": "AssignLimitProfileRequest"
             },
+            "AssignmentCheckOutcome": {
+                "type": "string",
+                "description": "What \"Periksa ulang\" did for one participant (ADR-026).\n| |\n|---|\n| `queued` <br/> A check was queued; its result appears in the participant's checks. |\n| `skipped` <br/> No request was made; `reason` says why. |",
+                "enum": [
+                    "queued",
+                    "skipped"
+                ],
+                "title": "AssignmentCheckOutcome"
+            },
+            "AssignmentCheckRequestResource": {
+                "type": "object",
+                "properties": {
+                    "enrollment_id": {
+                        "type": "string"
+                    },
+                    "submission_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Null when no project was ever linked."
+                    },
+                    "outcome": {
+                        "$ref": "#/components/schemas/AssignmentCheckOutcome"
+                    },
+                    "reason": {
+                        "anyOf": [
+                            {
+                                "description": "Why it was skipped; null when queued.\n| |\n|---|\n| `sleeping` <br/> The project is asleep after being idle; a check would wake it. |\n| `not_running` <br/> The project is not running: never deployed, stopped, failed, crashed, deploying, or suspended. |\n| `no_project` <br/> No project is linked to the assignment yet. |\n| `rate_limited` <br/> In a round: the project was already checked again within its per-project limit (1 per minute by default). |",
+                                "$ref": "#/components/schemas/AssignmentCheckSkipReason"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "enrollment_id",
+                    "submission_id",
+                    "outcome",
+                    "reason"
+                ],
+                "title": "AssignmentCheckRequestResource"
+            },
+            "AssignmentCheckResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "deployment_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The deployment serving the project when the check ran; null once that deployment is deleted."
+                    },
+                    "trigger": {
+                        "$ref": "#/components/schemas/AssignmentCheckTrigger"
+                    },
+                    "result": {
+                        "$ref": "#/components/schemas/AssignmentCheckResult"
+                    },
+                    "http_status": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "The HTTP status answered, a redirect included (redirects are not followed); null when unreachable."
+                    },
+                    "duration_ms": {
+                        "type": "integer",
+                        "description": "How long the request took, in milliseconds."
+                    },
+                    "checked_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "deployment_id",
+                    "trigger",
+                    "result",
+                    "http_status",
+                    "duration_ms",
+                    "checked_at"
+                ],
+                "title": "AssignmentCheckResource"
+            },
+            "AssignmentCheckResult": {
+                "type": "string",
+                "description": "What GET <project URL><check_path> answered (ADR-026, decision 8). A technical state, never a grade.\n| |\n|---|\n| `passed` <br/> Answered 2xx within the time limit. |\n| `failed` <br/> Answered, but not 2xx (a redirect included); `http_status` says what. |\n| `unreachable` <br/> No answer: connection refused, timeout, DNS, or TLS failure. |",
+                "enum": [
+                    "passed",
+                    "failed",
+                    "unreachable"
+                ],
+                "title": "AssignmentCheckResult"
+            },
+            "AssignmentCheckSkipReason": {
+                "type": "string",
+                "description": "Why \"Periksa ulang\" made no request for a participant. A check never wakes a project, so anything not running is skipped (ADR-026, design section 6).\n| |\n|---|\n| `sleeping` <br/> The project is asleep after being idle; a check would wake it. |\n| `not_running` <br/> The project is not running: never deployed, stopped, failed, crashed, deploying, or suspended. |\n| `no_project` <br/> No project is linked to the assignment yet. |\n| `rate_limited` <br/> In a round: the project was already checked again within its per-project limit (1 per minute by default). |",
+                "enum": [
+                    "sleeping",
+                    "not_running",
+                    "no_project",
+                    "rate_limited"
+                ],
+                "title": "AssignmentCheckSkipReason"
+            },
+            "AssignmentCheckTrigger": {
+                "type": "string",
+                "description": "What started an assignment check (ADR-026).\n| |\n|---|\n| `deploy` <br/> A deployment of the linked project succeeded. |\n| `manual` <br/> A teacher or mentor asked to check again (\"Periksa ulang\"). |",
+                "enum": [
+                    "deploy",
+                    "manual"
+                ],
+                "title": "AssignmentCheckTrigger"
+            },
+            "AssignmentParticipantResource": {
+                "type": "object",
+                "properties": {
+                    "enrollment_id": {
+                        "type": "string",
+                        "description": "The enrollment ID: `enrollment_id` of \"Periksa ulang\" and of the participant's checks."
+                    },
+                    "seat_workspace_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The participant's class seat, to open their project, deployments, and logs as a viewer."
+                    },
+                    "account": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The participant's account: `id`, `name`, `username`. Never an email address.",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "username": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "username"
+                        ]
+                    },
+                    "student_number": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The student number (NIM); null when the class does not ask for one."
+                    },
+                    "progress": {
+                        "$ref": "#/components/schemas/AssignmentProgressResource"
+                    }
+                },
+                "required": [
+                    "enrollment_id",
+                    "seat_workspace_id",
+                    "account",
+                    "student_number",
+                    "progress"
+                ],
+                "title": "AssignmentParticipantResource"
+            },
+            "AssignmentParticipantStatus": {
+                "type": "string",
+                "description": "Where a participant stands on an assignment, worked out when read, never stored (ADR-026, design section 6). \"Latest deployment\" is the linked project's newest deployment that was not cancelled.\n| |\n|---|\n| `not_started` <br/> \"Belum mulai\": no project linked, or the linked project has no deployment yet. |\n| `in_progress` <br/> \"Berjalan\": the latest deployment is queued, building, or starting. |\n| `failed` <br/> \"Gagal build\": the latest deployment failed; `failure_category` says at which step. |\n| `unchecked` <br/> \"Belum dicek\": the latest deployment succeeded and has no check yet (queued, or the queue is down). |\n| `unhealthy` <br/> \"Tidak sehat\": the latest deployment succeeded and its latest check failed or could not reach it. |\n| `healthy` <br/> \"Sehat\": the latest deployment succeeded and its latest check passed. |",
+                "enum": [
+                    "not_started",
+                    "in_progress",
+                    "failed",
+                    "unchecked",
+                    "unhealthy",
+                    "healthy"
+                ],
+                "title": "AssignmentParticipantStatus"
+            },
+            "AssignmentProgressResource": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "$ref": "#/components/schemas/AssignmentParticipantStatus"
+                    },
+                    "failure_category": {
+                        "anyOf": [
+                            {
+                                "description": "At which step the latest deployment failed; only when `status` is `failed`, else null.",
+                                "$ref": "#/components/schemas/DeploymentFailureCategory"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "submission_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Null until a project is linked."
+                    },
+                    "project": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The linked project; null when none is linked or it was deleted. `public_url` is the address people\nopen; `runtime_status` is the project's runtime status (for example `running` or `sleeping`);\n`repository_url` (`https://github.com/owner/repo`, never with credentials) and `branch` are the\nrepository and branch it deploys, as `ProjectResource` shows them to every member of the seat.",
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "public_url": {
+                                "type": "string"
+                            },
+                            "runtime_status": {
+                                "$ref": "#/components/schemas/RuntimeStatus"
+                            },
+                            "repository_url": {
+                                "type": "string"
+                            },
+                            "branch": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "public_url",
+                            "runtime_status",
+                            "repository_url",
+                            "branch"
+                        ]
+                    },
+                    "check_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The exact URL a check requests: the project's platform address plus `check_path`. Null without a project."
+                    },
+                    "latest_deployment": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The project's newest deployment that was not cancelled; null without one.",
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "sequence": {
+                                "type": "integer"
+                            },
+                            "status": {
+                                "$ref": "#/components/schemas/DeploymentStatus"
+                            },
+                            "commit_sha": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "created_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "finished_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "sequence",
+                            "status",
+                            "commit_sha",
+                            "created_at",
+                            "finished_at"
+                        ]
+                    },
+                    "running_commit_sha": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The commit serving the project now (its active deployment); null when nothing serves."
+                    },
+                    "submitted": {
+                        "type": "boolean",
+                        "description": "Whether \"Kumpulkan\" was pressed (and not cleared by linking another project)."
+                    },
+                    "submitted_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When \"Kumpulkan\" was last pressed; null before."
+                    },
+                    "submitted_deployment_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The deployment recorded then: the newest still queued or building, else the active one."
+                    },
+                    "submitted_commit_sha": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Its commit; null until known."
+                    },
+                    "late": {
+                        "type": [
+                            "boolean",
+                            "null"
+                        ],
+                        "description": "Whether `submitted_at` was after `due_at`; null before submitting."
+                    },
+                    "last_check": {
+                        "anyOf": [
+                            {
+                                "description": "The newest check of this submission, of any deployment; null before the first.",
+                                "$ref": "#/components/schemas/AssignmentCheckResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    }
+                },
+                "required": [
+                    "status",
+                    "failure_category",
+                    "submission_id",
+                    "project",
+                    "check_url",
+                    "latest_deployment",
+                    "running_commit_sha",
+                    "submitted",
+                    "submitted_at",
+                    "submitted_deployment_id",
+                    "submitted_commit_sha",
+                    "late",
+                    "last_check"
+                ],
+                "title": "AssignmentProgressResource"
+            },
+            "AssignmentResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "classroom_id": {
+                        "type": "string"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "Up to 120 characters."
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Plain text, up to 2,000 characters; render it as text, never as HTML. Null when none."
+                    },
+                    "template_repository": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "`owner/repo` on GitHub to start from; null without a template."
+                    },
+                    "template_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "`https://github.com/<owner>/<repo>`; null without a template."
+                    },
+                    "template_generate_url": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "GitHub's \"Use this template\" page, `https://github.com/<owner>/<repo>/generate`; null without a template."
+                    },
+                    "check_path": {
+                        "type": "string",
+                        "description": "The path that must answer 2xx on the project's own platform address."
+                    },
+                    "due_at": {
+                        "type": "string",
+                        "description": "When work is due."
+                    },
+                    "allows_late": {
+                        "type": "boolean",
+                        "description": "Whether submitting after `due_at` is taken (and marked late)."
+                    },
+                    "position": {
+                        "type": "integer",
+                        "description": "Order in the class, from 1."
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "updated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "classroom_id",
+                    "title",
+                    "description",
+                    "template_repository",
+                    "template_url",
+                    "template_generate_url",
+                    "check_path",
+                    "due_at",
+                    "allows_late",
+                    "position",
+                    "created_at",
+                    "updated_at"
+                ],
+                "title": "AssignmentResource"
+            },
+            "AssignmentSummaryResource": {
+                "type": "object",
+                "properties": {
+                    "assignment_id": {
+                        "type": "string"
+                    },
+                    "participants_count": {
+                        "type": "integer",
+                        "description": "Active participants of the class."
+                    },
+                    "counts": {
+                        "type": "object",
+                        "description": "Participants per status; the six add up to `participants_count`.",
+                        "properties": {
+                            "not_started": {
+                                "type": "integer"
+                            },
+                            "in_progress": {
+                                "type": "integer"
+                            },
+                            "failed": {
+                                "type": "integer"
+                            },
+                            "unchecked": {
+                                "type": "integer"
+                            },
+                            "unhealthy": {
+                                "type": "integer"
+                            },
+                            "healthy": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "not_started",
+                            "in_progress",
+                            "failed",
+                            "unchecked",
+                            "unhealthy",
+                            "healthy"
+                        ]
+                    },
+                    "failure_categories": {
+                        "type": "array",
+                        "description": "Failure categories of participants in `failed`, most frequent first (ties in the enum's order);\ncategories nobody hit are left out. A failed check is `counts.unhealthy`, not a category here.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "category": {
+                                    "$ref": "#/components/schemas/DeploymentFailureCategory"
+                                },
+                                "count": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "category",
+                                "count"
+                            ]
+                        }
+                    },
+                    "submitted_count": {
+                        "type": "integer",
+                        "description": "Participants who pressed \"Kumpulkan\"."
+                    },
+                    "late_count": {
+                        "type": "integer",
+                        "description": "Of those, how many after `due_at`."
+                    }
+                },
+                "required": [
+                    "assignment_id",
+                    "participants_count",
+                    "counts",
+                    "failure_categories",
+                    "submitted_count",
+                    "late_count"
+                ],
+                "title": "AssignmentSummaryResource"
+            },
             "AuditEventResource": {
                 "type": "object",
                 "properties": {
@@ -27121,6 +29262,16 @@
                     "mentor"
                 ],
                 "title": "ClassroomStaffRole"
+            },
+            "ClassroomStatus": {
+                "type": "string",
+                "description": "Where a class is in its life (ADR-026). Only `active` is set so far; the end-of-class sweep that moves a class on arrives in a later release.\n| |\n|---|\n| `active` <br/> Running: participants join, deploy, and hand in. |\n| `archived` <br/> Ended: projects sleep, nothing new is deployed, data waits for `purge_at`. |\n| `purged` <br/> Participant data removed; only the class row and aggregate numbers remain. |",
+                "enum": [
+                    "active",
+                    "archived",
+                    "purged"
+                ],
+                "title": "ClassroomStatus"
             },
             "CleanupAgentNodeRequest": {
                 "type": "object",
@@ -28562,6 +30713,22 @@
                     "updated_at"
                 ],
                 "title": "DeploymentResource"
+            },
+            "DeploymentStatus": {
+                "type": "string",
+                "enum": [
+                    "queued",
+                    "cloning",
+                    "analyzing",
+                    "building",
+                    "deploying",
+                    "routing",
+                    "health_checking",
+                    "succeeded",
+                    "failed",
+                    "cancelled"
+                ],
+                "title": "DeploymentStatus"
             },
             "DesiredWorkloadState": {
                 "type": "string",
@@ -30139,6 +32306,20 @@
                 ],
                 "title": "LimitProfileResource"
             },
+            "LinkAssignmentProjectRequest": {
+                "type": "object",
+                "properties": {
+                    "project_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "A project in the caller's own class seat for this class."
+                    }
+                },
+                "required": [
+                    "project_id"
+                ],
+                "title": "LinkAssignmentProjectRequest"
+            },
             "LogStream": {
                 "type": "string",
                 "enum": [
@@ -30342,6 +32523,22 @@
                     "other"
                 ],
                 "title": "OnboardingSource"
+            },
+            "ParticipantAssignmentResource": {
+                "type": "object",
+                "properties": {
+                    "assignment": {
+                        "$ref": "#/components/schemas/AssignmentResource"
+                    },
+                    "progress": {
+                        "$ref": "#/components/schemas/AssignmentProgressResource"
+                    }
+                },
+                "required": [
+                    "assignment",
+                    "progress"
+                ],
+                "title": "ParticipantAssignmentResource"
             },
             "PilotLimitsResource": {
                 "type": "object",
@@ -32550,6 +34747,25 @@
                 ],
                 "title": "RegistrationResource"
             },
+            "ReorderAssignmentsRequest": {
+                "type": "object",
+                "properties": {
+                    "assignment_ids": {
+                        "type": "array",
+                        "description": "Every assignment ID of the class exactly once, in the new order.",
+                        "items": {
+                            "type": "string",
+                            "format": "uuid"
+                        },
+                        "minItems": 1,
+                        "maxItems": 50
+                    }
+                },
+                "required": [
+                    "assignment_ids"
+                ],
+                "title": "ReorderAssignmentsRequest"
+            },
             "ReportDeploymentEventRequest": {
                 "type": "object",
                 "properties": {
@@ -32663,6 +34879,20 @@
                     "token"
                 ],
                 "title": "RepositoryCredentialResource"
+            },
+            "RequestAssignmentChecksRequest": {
+                "type": "object",
+                "properties": {
+                    "enrollment_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "format": "uuid",
+                        "description": "One participant (`enrollment_id` from the progress list); left out or null for every participant."
+                    }
+                },
+                "title": "RequestAssignmentChecksRequest"
             },
             "RequestEmailChangeRequest": {
                 "type": "object",
@@ -33195,6 +35425,50 @@
                     "name"
                 ],
                 "title": "StoreAgentRequest"
+            },
+            "StoreAssignmentRequest": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "description": "Up to 120 characters, without control characters.",
+                        "maxLength": 120
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Plain text, up to 2,000 characters; shown as text, never as HTML. Null or empty for none.",
+                        "maxLength": 2000
+                    },
+                    "template_repository": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A GitHub repository to start from, in any form the project form accepts (`owner/repo`, its URL, a branch\npage); stored as `owner/repo`. Null for none.",
+                        "maxLength": 255
+                    },
+                    "check_path": {
+                        "type": "string",
+                        "description": "The path that must answer 2xx, starting with one `/`, up to 200 characters, without a query string,\nfragment, `@`, `\\`, spaces, or `.`/`..` segments, also percent-encoded. Default `/`."
+                    },
+                    "allows_late": {
+                        "type": "boolean",
+                        "description": "Whether submitting after `due_at` is taken (and marked late). Default true."
+                    },
+                    "due_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When work is due, ISO 8601 with an offset: in the future, and not after the class's `ends_at`."
+                    }
+                },
+                "required": [
+                    "title",
+                    "due_at"
+                ],
+                "title": "StoreAssignmentRequest"
             },
             "StoreBucketRequest": {
                 "type": "object",
@@ -34109,6 +36383,46 @@
                     "nothing_to_wake"
                 ],
                 "title": "UnsuspendWakeOutcome"
+            },
+            "UpdateAssignmentRequest": {
+                "type": "object",
+                "properties": {
+                    "title": {
+                        "type": "string",
+                        "description": "Up to 120 characters, without control characters.",
+                        "maxLength": 120
+                    },
+                    "description": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Plain text, up to 2,000 characters; shown as text, never as HTML. Null or empty for none.",
+                        "maxLength": 2000
+                    },
+                    "template_repository": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "A GitHub repository to start from, in any form the project form accepts (`owner/repo`, its URL, a branch\npage); stored as `owner/repo`. Null for none.",
+                        "maxLength": 255
+                    },
+                    "check_path": {
+                        "type": "string",
+                        "description": "The path that must answer 2xx, starting with one `/`, up to 200 characters, without a query string,\nfragment, `@`, `\\`, spaces, or `.`/`..` segments, also percent-encoded. Default `/`."
+                    },
+                    "allows_late": {
+                        "type": "boolean",
+                        "description": "Whether submitting after `due_at` is taken (and marked late). Default true."
+                    },
+                    "due_at": {
+                        "type": "string",
+                        "format": "date-time",
+                        "description": "When work is due: in the future, and not after the class's `ends_at`. Submissions already made keep their `late`."
+                    }
+                },
+                "title": "UpdateAssignmentRequest"
             },
             "UpdateBucketRequest": {
                 "type": "object",
@@ -35581,6 +37895,33 @@
                         "type": "integer",
                         "description": "Deployments queued or running in the workspace right now, the number its concurrent deployment limit\ncounts."
                     },
+                    "classroom": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "For a class seat (`type` `class_seat`, ADR-026): the class it belongs to, so its participant and the\nclass staff find the class from the seat. `id` opens `GET app/classrooms/{classroom}/me/assignments` for\nthe participant and the class pages for staff; `status` and `ends_at` are the class's, and writing to an\nended class answers `409 CLASSROOM_ARCHIVED`. Always present; null for every other type. Only members of\nthe seat (its participant and the class staff as viewers) ever receive this resource.",
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "status": {
+                                "$ref": "#/components/schemas/ClassroomStatus"
+                            },
+                            "ends_at": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "status",
+                            "ends_at"
+                        ]
+                    },
                     "created_at": {
                         "type": [
                             "string",
@@ -35598,6 +37939,7 @@
                     "default_region",
                     "projects_count",
                     "active_deployments_count",
+                    "classroom",
                     "created_at"
                 ],
                 "title": "WorkspaceResource"
@@ -36012,7 +38354,7 @@
                 }
             },
             "ClassroomArchivedException": {
-                "description": "The class is no longer `active`, or its `ends_at` has passed: joining and making a class link are refused.",
+                "description": "The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.",
                 "content": {
                     "application/json": {
                         "schema": {
@@ -36024,7 +38366,7 @@
                                 },
                                 "code": {
                                     "type": "string",
-                                    "description": "The class is no longer `active`, or its `ends_at` has passed: joining and making a class link are refused.",
+                                    "description": "The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.",
                                     "enum": [
                                         "CLASSROOM_ARCHIVED"
                                     ]

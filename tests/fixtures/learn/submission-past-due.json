@@ -1,0 +1,8 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Tenggat penugasan ini sudah lewat dan pengajar tidak menerima pengumpulan terlambat.",
+		"code": "ASSIGNMENT_PAST_DUE",
+		"due_at": "2026-12-15T17:00:00+00:00"
+	}
+}

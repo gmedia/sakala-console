@@ -1,0 +1,20 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"status": "not_started",
+			"failure_category": null,
+			"submission_id": null,
+			"project": null,
+			"check_url": null,
+			"latest_deployment": null,
+			"running_commit_sha": null,
+			"submitted": false,
+			"submitted_at": null,
+			"submitted_deployment_id": null,
+			"submitted_commit_sha": null,
+			"late": null,
+			"last_check": null
+		}
+	}
+}

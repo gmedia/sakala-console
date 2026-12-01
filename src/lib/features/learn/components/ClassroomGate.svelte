@@ -14,9 +14,17 @@
 	 * Every page of one class reads the class first: loading, "not yours" (403), gone (404), or a
 	 * failed read are said the same way on each, and the page only renders once the class is there.
 	 */
-	type Props = { classroomId: string; children: Snippet<[Classroom]> };
+	type Props = {
+		classroomId: string;
+		children: Snippet<[Classroom]>;
+		/**
+		 * What a participant sees instead. The class itself answers 403 to them (it is for staff), so
+		 * on a 403 this renders, and it asks its own participant endpoint.
+		 */
+		participant?: Snippet;
+	};
 
-	let { classroomId, children }: Props = $props();
+	let { classroomId, children, participant }: Props = $props();
 
 	const query = createClassroomQuery(() => classroomId);
 	const classroom = $derived(query.data);
@@ -29,6 +37,8 @@
 		<div class="skeleton h-10 w-1/3"></div>
 		<div class="skeleton h-40 w-full"></div>
 	</div>
+{:else if forbidden && participant}
+	{@render participant()}
 {:else if forbidden || missing}
 	<EmptyState
 		icon={ClassroomIcon}

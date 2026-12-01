@@ -437,6 +437,168 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/app/classrooms/{classroom}/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The class's assignments in their order, for its teachers and mentors. Participants use
+         *     `GET app/classrooms/{classroom}/me/assignments`
+         */
+        get: operations["v1.app.classrooms.assignments.index"];
+        put?: never;
+        /** Add an assignment at the end of the class's list. Teachers only, while the class runs */
+        post: operations["v1.app.classrooms.assignments.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/classrooms/{classroom}/assignments/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Put the class's assignments in a new order: every assignment ID exactly once. Teachers only */
+        put: operations["v1.app.classrooms.assignments.order"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/assignments/{assignment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** An assignment, for the class's teachers, mentors, and active participants */
+        get: operations["v1.app.assignments.show"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete an assignment with its submissions and checks; the linked projects stay. Teachers only, also after
+         *     the class ended
+         */
+        delete: operations["v1.app.assignments.destroy"];
+        options?: never;
+        head?: never;
+        /** Change an assignment. Teachers only, while the class runs. Submissions already made keep their `late` */
+        patch: operations["v1.app.assignments.update"];
+        trace?: never;
+    };
+    "/v1/app/assignments/{assignment}/summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Active participants per status and the most frequent failure categories. Worked out when read; nothing
+         *     here is stored
+         */
+        get: operations["v1.app.assignments.summary"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/assignments/{assignment}/participants": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every active participant with their progress, in the order they joined. Paginated (`page`, `per_page` 1 to
+         *     100, default 25); `status` keeps one status. Never an account's email address
+         */
+        get: operations["v1.app.assignments.participants.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/assignments/{assignment}/participants/{enrollment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * One active participant with their progress, the same row as in the list, for refreshing one row or opening a
+         *     participant's page directly. `{enrollment}` must be an active participant of the assignment's class; any
+         *     other ID is the generic 404
+         */
+        get: operations["v1.app.assignments.participants.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/assignments/{assignment}/participants/{enrollment}/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The newest checks of one participant on this assignment, newest first (at most 20 are kept).
+         *     `{enrollment}` must belong to the assignment's class
+         */
+        get: operations["v1.app.assignments.participants.checks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/assignments/{assignment}/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * "Periksa ulang": check one participant (`enrollment_id`) or every active participant again. Only running
+         *     projects get a request, queued and answered later in the participant's checks; sleeping and other
+         *     projects are skipped without one, so nothing is woken. Limited per project and per class
+         */
+        post: operations["v1.app.assignments.checks.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/audit-events": {
         parameters: {
             query?: never;
@@ -765,7 +927,7 @@ export interface paths {
         put?: never;
         /**
          * Check a CSV roster without inviting anyone: every row's outcome, with its spreadsheet row number, and the
-         *     places left. Values that start like a spreadsheet formula come back with a leading `'`
+         *     places left. Values come back as written; formula neutralizing is only for CSV exports
          */
         post: operations["v1.app.classrooms.roster.preview"];
         delete?: never;
@@ -1945,6 +2107,82 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/app/classrooms/{classroom}/me/assignments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The class's assignments in their order, each with the caller's own progress. Active participants only */
+        get: operations["v1.app.classrooms.me.assignments.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/assignments/{assignment}/project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Link a project in the caller's own class seat to the assignment. A project serves one assignment; linking
+         *     another project clears a submission already made
+         */
+        put: operations["v1.app.assignments.project.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/assignments/{assignment}/submission": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's own progress on the assignment: `not_started` with nulls until a project is linked */
+        get: operations["v1.app.assignments.submission.show"];
+        put?: never;
+        /**
+         * "Kumpulkan": record the linked project's deployment now (the newest still queued or building, else the
+         *     active one), its commit, and the time. Taken whatever the last check said; after `due_at` only when the
+         *     assignment `allows_late`, and marked `late`. Submitting again overwrites it
+         */
+        post: operations["v1.app.assignments.submission.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/assignments/{assignment}/submission/checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The caller's own checks on the assignment, newest first (at most 20 are kept) */
+        get: operations["v1.app.assignments.submission.checks"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/forgot-password": {
         parameters: {
             query?: never;
@@ -2852,7 +3090,7 @@ export interface paths {
         };
         /**
          * Workspaces the caller belongs to, the personal one first, each with the caller's role and its project and active
-         *     deployment counts
+         *     deployment counts, and for a class seat its class
          */
         get: operations["v1.app.workspaces.index"];
         put?: never;
@@ -4134,6 +4372,197 @@ export interface components {
              */
             limit_profile_id: string | null;
         };
+        /**
+         * AssignmentCheckOutcome
+         * @description What "Periksa ulang" did for one participant (ADR-026).
+         *     | |
+         *     |---|
+         *     | `queued` <br/> A check was queued; its result appears in the participant's checks. |
+         *     | `skipped` <br/> No request was made; `reason` says why. |
+         * @enum {string}
+         */
+        AssignmentCheckOutcome: "queued" | "skipped";
+        /** AssignmentCheckRequestResource */
+        AssignmentCheckRequestResource: {
+            enrollment_id: string;
+            /** @description Null when no project was ever linked. */
+            submission_id: string | null;
+            outcome: components["schemas"]["AssignmentCheckOutcome"];
+            reason: components["schemas"]["AssignmentCheckSkipReason"] | null;
+        };
+        /** AssignmentCheckResource */
+        AssignmentCheckResource: {
+            id: number;
+            /** @description The deployment serving the project when the check ran; null once that deployment is deleted. */
+            deployment_id: string | null;
+            trigger: components["schemas"]["AssignmentCheckTrigger"];
+            result: components["schemas"]["AssignmentCheckResult"];
+            /** @description The HTTP status answered, a redirect included (redirects are not followed); null when unreachable. */
+            http_status: number | null;
+            /** @description How long the request took, in milliseconds. */
+            duration_ms: number;
+            checked_at: string;
+        };
+        /**
+         * AssignmentCheckResult
+         * @description What GET <project URL><check_path> answered (ADR-026, decision 8). A technical state, never a grade.
+         *     | |
+         *     |---|
+         *     | `passed` <br/> Answered 2xx within the time limit. |
+         *     | `failed` <br/> Answered, but not 2xx (a redirect included); `http_status` says what. |
+         *     | `unreachable` <br/> No answer: connection refused, timeout, DNS, or TLS failure. |
+         * @enum {string}
+         */
+        AssignmentCheckResult: "passed" | "failed" | "unreachable";
+        /**
+         * AssignmentCheckSkipReason
+         * @description Why "Periksa ulang" made no request for a participant. A check never wakes a project, so anything not running is skipped (ADR-026, design section 6).
+         *     | |
+         *     |---|
+         *     | `sleeping` <br/> The project is asleep after being idle; a check would wake it. |
+         *     | `not_running` <br/> The project is not running: never deployed, stopped, failed, crashed, deploying, or suspended. |
+         *     | `no_project` <br/> No project is linked to the assignment yet. |
+         *     | `rate_limited` <br/> In a round: the project was already checked again within its per-project limit (1 per minute by default). |
+         * @enum {string}
+         */
+        AssignmentCheckSkipReason: "sleeping" | "not_running" | "no_project" | "rate_limited";
+        /**
+         * AssignmentCheckTrigger
+         * @description What started an assignment check (ADR-026).
+         *     | |
+         *     |---|
+         *     | `deploy` <br/> A deployment of the linked project succeeded. |
+         *     | `manual` <br/> A teacher or mentor asked to check again ("Periksa ulang"). |
+         * @enum {string}
+         */
+        AssignmentCheckTrigger: "deploy" | "manual";
+        /** AssignmentParticipantResource */
+        AssignmentParticipantResource: {
+            /** @description The enrollment ID: `enrollment_id` of "Periksa ulang" and of the participant's checks. */
+            enrollment_id: string;
+            /** @description The participant's class seat, to open their project, deployments, and logs as a viewer. */
+            seat_workspace_id: string | null;
+            /** @description The participant's account: `id`, `name`, `username`. Never an email address. */
+            account: {
+                id: number;
+                name: string;
+                username: string;
+            } | null;
+            /** @description The student number (NIM); null when the class does not ask for one. */
+            student_number: string | null;
+            progress: components["schemas"]["AssignmentProgressResource"];
+        };
+        /**
+         * AssignmentParticipantStatus
+         * @description Where a participant stands on an assignment, worked out when read, never stored (ADR-026, design section 6). "Latest deployment" is the linked project's newest deployment that was not cancelled.
+         *     | |
+         *     |---|
+         *     | `not_started` <br/> "Belum mulai": no project linked, or the linked project has no deployment yet. |
+         *     | `in_progress` <br/> "Berjalan": the latest deployment is queued, building, or starting. |
+         *     | `failed` <br/> "Gagal build": the latest deployment failed; `failure_category` says at which step. |
+         *     | `unchecked` <br/> "Belum dicek": the latest deployment succeeded and has no check yet (queued, or the queue is down). |
+         *     | `unhealthy` <br/> "Tidak sehat": the latest deployment succeeded and its latest check failed or could not reach it. |
+         *     | `healthy` <br/> "Sehat": the latest deployment succeeded and its latest check passed. |
+         * @enum {string}
+         */
+        AssignmentParticipantStatus: "not_started" | "in_progress" | "failed" | "unchecked" | "unhealthy" | "healthy";
+        /** AssignmentProgressResource */
+        AssignmentProgressResource: {
+            status: components["schemas"]["AssignmentParticipantStatus"];
+            failure_category: components["schemas"]["DeploymentFailureCategory"] | null;
+            /** @description Null until a project is linked. */
+            submission_id: string | null;
+            /**
+             * @description The linked project; null when none is linked or it was deleted. `public_url` is the address people
+             *     open; `runtime_status` is the project's runtime status (for example `running` or `sleeping`);
+             *     `repository_url` (`https://github.com/owner/repo`, never with credentials) and `branch` are the
+             *     repository and branch it deploys, as `ProjectResource` shows them to every member of the seat.
+             */
+            project: {
+                id: string;
+                name: string;
+                public_url: string;
+                runtime_status: components["schemas"]["RuntimeStatus"];
+                repository_url: string;
+                branch: string;
+            } | null;
+            /** @description The exact URL a check requests: the project's platform address plus `check_path`. Null without a project. */
+            check_url: string | null;
+            /** @description The project's newest deployment that was not cancelled; null without one. */
+            latest_deployment: {
+                id: string;
+                sequence: number;
+                status: components["schemas"]["DeploymentStatus"];
+                commit_sha: string | null;
+                created_at: string | null;
+                finished_at: string | null;
+            } | null;
+            /** @description The commit serving the project now (its active deployment); null when nothing serves. */
+            running_commit_sha: string | null;
+            /** @description Whether "Kumpulkan" was pressed (and not cleared by linking another project). */
+            submitted: boolean;
+            /** @description When "Kumpulkan" was last pressed; null before. */
+            submitted_at: string | null;
+            /** @description The deployment recorded then: the newest still queued or building, else the active one. */
+            submitted_deployment_id: string | null;
+            /** @description Its commit; null until known. */
+            submitted_commit_sha: string | null;
+            /** @description Whether `submitted_at` was after `due_at`; null before submitting. */
+            late: boolean | null;
+            last_check: components["schemas"]["AssignmentCheckResource"] | null;
+        };
+        /** AssignmentResource */
+        AssignmentResource: {
+            id: string;
+            classroom_id: string;
+            /** @description Up to 120 characters. */
+            title: string;
+            /** @description Plain text, up to 2,000 characters; render it as text, never as HTML. Null when none. */
+            description: string | null;
+            /** @description `owner/repo` on GitHub to start from; null without a template. */
+            template_repository: string | null;
+            /** @description `https://github.com/<owner>/<repo>`; null without a template. */
+            template_url: string | null;
+            /** @description GitHub's "Use this template" page, `https://github.com/<owner>/<repo>/generate`; null without a template. */
+            template_generate_url: string | null;
+            /** @description The path that must answer 2xx on the project's own platform address. */
+            check_path: string;
+            /** @description When work is due. */
+            due_at: string;
+            /** @description Whether submitting after `due_at` is taken (and marked late). */
+            allows_late: boolean;
+            /** @description Order in the class, from 1. */
+            position: number;
+            created_at: string | null;
+            updated_at: string | null;
+        };
+        /** AssignmentSummaryResource */
+        AssignmentSummaryResource: {
+            assignment_id: string;
+            /** @description Active participants of the class. */
+            participants_count: number;
+            /** @description Participants per status; the six add up to `participants_count`. */
+            counts: {
+                not_started: number;
+                in_progress: number;
+                failed: number;
+                unchecked: number;
+                unhealthy: number;
+                healthy: number;
+            };
+            /**
+             * @description Failure categories of participants in `failed`, most frequent first (ties in the enum's order);
+             *     categories nobody hit are left out. A failed check is `counts.unhealthy`, not a category here.
+             */
+            failure_categories: {
+                category: components["schemas"]["DeploymentFailureCategory"];
+                count: number;
+            }[];
+            /** @description Participants who pressed "Kumpulkan". */
+            submitted_count: number;
+            /** @description Of those, how many after `due_at`. */
+            late_count: number;
+        };
         /** AuditEventResource */
         AuditEventResource: {
             id: number;
@@ -4623,6 +5052,17 @@ export interface components {
          * @enum {string}
          */
         ClassroomStaffRole: "teacher" | "mentor";
+        /**
+         * ClassroomStatus
+         * @description Where a class is in its life (ADR-026). Only `active` is set so far; the end-of-class sweep that moves a class on arrives in a later release.
+         *     | |
+         *     |---|
+         *     | `active` <br/> Running: participants join, deploy, and hand in. |
+         *     | `archived` <br/> Ended: projects sleep, nothing new is deployed, data waits for `purge_at`. |
+         *     | `purged` <br/> Participant data removed; only the class row and aggregate numbers remain. |
+         * @enum {string}
+         */
+        ClassroomStatus: "active" | "archived" | "purged";
         /** CleanupAgentNodeRequest */
         CleanupAgentNodeRequest: {
             reason: string;
@@ -5044,6 +5484,11 @@ export interface components {
             created_at: string | null;
             updated_at: string | null;
         };
+        /**
+         * DeploymentStatus
+         * @enum {string}
+         */
+        DeploymentStatus: "queued" | "cloning" | "analyzing" | "building" | "deploying" | "routing" | "health_checking" | "succeeded" | "failed" | "cancelled";
         /**
          * DesiredWorkloadState
          * @description Values must match `sakala-agent-protocol::DesiredWorkloadState` (protocol revision 4).
@@ -5534,6 +5979,14 @@ export interface components {
             created_at: string | null;
             updated_at: string | null;
         };
+        /** LinkAssignmentProjectRequest */
+        LinkAssignmentProjectRequest: {
+            /**
+             * Format: uuid
+             * @description A project in the caller's own class seat for this class.
+             */
+            project_id: string;
+        };
         /**
          * LogStream
          * @enum {string}
@@ -5601,6 +6054,11 @@ export interface components {
          * @enum {string}
          */
         OnboardingSource: "campus" | "friend" | "community" | "workshop" | "social_media" | "gmedia" | "github" | "other";
+        /** ParticipantAssignmentResource */
+        ParticipantAssignmentResource: {
+            assignment: components["schemas"]["AssignmentResource"];
+            progress: components["schemas"]["AssignmentProgressResource"];
+        };
         /** PilotLimitsResource */
         PilotLimitsResource: {
             /** @description The workspace these quotas and maximums belong to. */
@@ -6302,6 +6760,11 @@ export interface components {
             email: string;
             verification_required: boolean;
         };
+        /** ReorderAssignmentsRequest */
+        ReorderAssignmentsRequest: {
+            /** @description Every assignment ID of the class exactly once, in the new order. */
+            assignment_ids: string[];
+        };
         /** ReportDeploymentEventRequest */
         ReportDeploymentEventRequest: {
             mixed_report_formats?: string;
@@ -6333,6 +6796,14 @@ export interface components {
         RepositoryCredentialResource: {
             username: string;
             token: string;
+        };
+        /** RequestAssignmentChecksRequest */
+        RequestAssignmentChecksRequest: {
+            /**
+             * Format: uuid
+             * @description One participant (`enrollment_id` from the progress list); left out or null for every participant.
+             */
+            enrollment_id?: string | null;
         };
         /** RequestEmailChangeRequest */
         RequestEmailChangeRequest: {
@@ -6596,6 +7067,30 @@ export interface components {
         StoreAgentRequest: {
             name: string;
             description?: string | null;
+        };
+        /** StoreAssignmentRequest */
+        StoreAssignmentRequest: {
+            /** @description Up to 120 characters, without control characters. */
+            title: string;
+            /** @description Plain text, up to 2,000 characters; shown as text, never as HTML. Null or empty for none. */
+            description?: string | null;
+            /**
+             * @description A GitHub repository to start from, in any form the project form accepts (`owner/repo`, its URL, a branch
+             *     page); stored as `owner/repo`. Null for none.
+             */
+            template_repository?: string | null;
+            /**
+             * @description The path that must answer 2xx, starting with one `/`, up to 200 characters, without a query string,
+             *     fragment, `@`, `\`, spaces, or `.`/`..` segments, also percent-encoded. Default `/`.
+             */
+            check_path?: string;
+            /** @description Whether submitting after `due_at` is taken (and marked late). Default true. */
+            allows_late?: boolean;
+            /**
+             * Format: date-time
+             * @description When work is due, ISO 8601 with an offset: in the future, and not after the class's `ends_at`.
+             */
+            due_at: string;
         };
         /** StoreBucketRequest */
         StoreBucketRequest: {
@@ -7045,6 +7540,30 @@ export interface components {
          * @enum {string}
          */
         UnsuspendWakeOutcome: "requested" | "container_limit_reached" | "node_cannot_wake" | "nothing_to_wake";
+        /** UpdateAssignmentRequest */
+        UpdateAssignmentRequest: {
+            /** @description Up to 120 characters, without control characters. */
+            title?: string;
+            /** @description Plain text, up to 2,000 characters; shown as text, never as HTML. Null or empty for none. */
+            description?: string | null;
+            /**
+             * @description A GitHub repository to start from, in any form the project form accepts (`owner/repo`, its URL, a branch
+             *     page); stored as `owner/repo`. Null for none.
+             */
+            template_repository?: string | null;
+            /**
+             * @description The path that must answer 2xx, starting with one `/`, up to 200 characters, without a query string,
+             *     fragment, `@`, `\`, spaces, or `.`/`..` segments, also percent-encoded. Default `/`.
+             */
+            check_path?: string;
+            /** @description Whether submitting after `due_at` is taken (and marked late). Default true. */
+            allows_late?: boolean;
+            /**
+             * Format: date-time
+             * @description When work is due: in the future, and not after the class's `ends_at`. Submissions already made keep their `late`.
+             */
+            due_at?: string;
+        };
         /** UpdateBucketRequest */
         UpdateBucketRequest: {
             /** @description New name people see, unique among the workspace's live buckets. Never changes anything on the node. */
@@ -7607,6 +8126,19 @@ export interface components {
              *     counts.
              */
             active_deployments_count: number;
+            /**
+             * @description For a class seat (`type` `class_seat`, ADR-026): the class it belongs to, so its participant and the
+             *     class staff find the class from the seat. `id` opens `GET app/classrooms/{classroom}/me/assignments` for
+             *     the participant and the class pages for staff; `status` and `ends_at` are the class's, and writing to an
+             *     ended class answers `409 CLASSROOM_ARCHIVED`. Always present; null for every other type. Only members of
+             *     the seat (its participant and the class staff as viewers) ever receive this resource.
+             */
+            classroom: {
+                id: string;
+                name: string;
+                status: components["schemas"]["ClassroomStatus"];
+                ends_at: string;
+            } | null;
             created_at: string | null;
         };
         /**
@@ -7855,7 +8387,7 @@ export interface components {
                 };
             };
         };
-        /** @description The class is no longer `active`, or its `ends_at` has passed: joining and making a class link are refused. */
+        /** @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused. */
         ClassroomArchivedException: {
             headers: {
                 [name: string]: unknown;
@@ -7865,7 +8397,7 @@ export interface components {
                     /** @description Error overview, in Indonesian. */
                     message: string;
                     /**
-                     * @description The class is no longer `active`, or its `ends_at` has passed: joining and making a class link are refused.
+                     * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
                      * @enum {string}
                      */
                     code: "CLASSROOM_ARCHIVED";
@@ -8900,6 +9432,545 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.app.classrooms.assignments.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `AssignmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.assignments.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description `AssignmentResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ClassroomArchivedException"];
+            /**
+             * @description The class already holds `limit` assignments. Counted under the class row lock.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class already holds `limit` assignments. Counted under the class row lock.
+                         * @enum {string}
+                         */
+                        code: "ASSIGNMENT_LIMIT_REACHED";
+                        limit: number;
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.assignments.order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReorderAssignmentsRequest"];
+            };
+        };
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ClassroomArchivedException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.assignments.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assignment ID */
+                assignment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AssignmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.assignments.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assignment ID */
+                assignment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.assignments.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assignment ID */
+                assignment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["UpdateAssignmentRequest"];
+            };
+        };
+        responses: {
+            /** @description `AssignmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["ClassroomArchivedException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.assignments.summary": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assignment ID */
+                assignment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AssignmentSummaryResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentSummaryResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.assignments.participants.index": {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                /**
+                 * @description Only participants in this status.
+                 *     | |
+                 *     |---|
+                 *     | `not_started` <br/> "Belum mulai": no project linked, or the linked project has no deployment yet. |
+                 *     | `in_progress` <br/> "Berjalan": the latest deployment is queued, building, or starting. |
+                 *     | `failed` <br/> "Gagal build": the latest deployment failed; `failure_category` says at which step. |
+                 *     | `unchecked` <br/> "Belum dicek": the latest deployment succeeded and has no check yet (queued, or the queue is down). |
+                 *     | `unhealthy` <br/> "Tidak sehat": the latest deployment succeeded and its latest check failed or could not reach it. |
+                 *     | `healthy` <br/> "Sehat": the latest deployment succeeded and its latest check passed. |
+                 */
+                status?: components["schemas"]["AssignmentParticipantStatus"];
+            };
+            header?: never;
+            path: {
+                /** @description The assignment ID */
+                assignment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `AssignmentParticipantResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentParticipantResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.assignments.participants.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assignment ID */
+                assignment: string;
+                enrollment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AssignmentParticipantResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentParticipantResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.assignments.participants.checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assignment ID */
+                assignment: string;
+                enrollment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `AssignmentCheckResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentCheckResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.assignments.checks.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assignment ID */
+                assignment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RequestAssignmentChecksRequest"];
+            };
+        };
+        responses: {
+            /** @description Array of `AssignmentCheckRequestResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentCheckRequestResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /**
+             * @description Too many requests
+             *
+             *     Checking again is limited per project (1 per minute by default, `SAKALA_ASSIGNMENT_RECHECK_RATE_LIMIT`) and per class for a round of every participant (1 per 10 minutes by default, `SAKALA_ASSIGNMENT_RECHECK_ROUND_RATE_LIMIT`). `retry_after` is the number of seconds to wait. No check was queued.
+             */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Checking again is limited per project (1 per minute by default, `SAKALA_ASSIGNMENT_RECHECK_RATE_LIMIT`) and per class for a round of every participant (1 per 10 minutes by default, `SAKALA_ASSIGNMENT_RECHECK_ROUND_RATE_LIMIT`). `retry_after` is the number of seconds to wait. No check was queued.
+                         * @enum {string}
+                         */
+                        code: "ASSIGNMENT_CHECK_RATE_LIMITED";
+                        retry_after: number;
+                    };
+                };
+            };
         };
     };
     "admin.auditEvent": {
@@ -10113,9 +11184,9 @@ export interface operations {
             };
             404: components["responses"]["ClassroomInviteInvalidException"];
             /**
-             * @description The class is no longer `active`, or its `ends_at` has passed: joining and making a class link are refused.
+             * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
              *
-             *     The account already takes part in this class. `seat_workspace_id` is its class seat, to open instead.
+             *     The account already takes part in this class. `classroom_id` is the class, and `seat_workspace_id` its class seat, to open instead.
              */
             409: {
                 headers: {
@@ -10126,7 +11197,7 @@ export interface operations {
                         /** @description Error overview, in Indonesian. */
                         message: string;
                         /**
-                         * @description The class is no longer `active`, or its `ends_at` has passed: joining and making a class link are refused.
+                         * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
                          * @enum {string}
                          */
                         code: "CLASSROOM_ARCHIVED";
@@ -10134,10 +11205,11 @@ export interface operations {
                         /** @description Error overview, in Indonesian. */
                         message: string;
                         /**
-                         * @description The account already takes part in this class. `seat_workspace_id` is its class seat, to open instead.
+                         * @description The account already takes part in this class. `classroom_id` is the class, and `seat_workspace_id` its class seat, to open instead.
                          * @enum {string}
                          */
                         code: "CLASSROOM_ALREADY_JOINED";
+                        classroom_id: string;
                         seat_workspace_id: string | null;
                     };
                 };
@@ -14924,6 +15996,318 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.me.assignments.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `ParticipantAssignmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ParticipantAssignmentResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.assignments.project.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assignment ID */
+                assignment: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LinkAssignmentProjectRequest"];
+            };
+        };
+        responses: {
+            /** @description `AssignmentProgressResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentProgressResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
+             *
+             *     The project is already linked to another assignment, `assignment_id`. Kept by a unique index on the project, so two links at once cannot both win.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_ARCHIVED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The project is already linked to another assignment, `assignment_id`. Kept by a unique index on the project, so two links at once cannot both win.
+                         * @enum {string}
+                         */
+                        code: "ASSIGNMENT_PROJECT_TAKEN";
+                        assignment_id: string;
+                    };
+                };
+            };
+            /**
+             * @description The project is not in the caller's class seat for this class (another seat, a personal or team workspace, deleted, or no such project). The same answer for every case.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The project is not in the caller's class seat for this class (another seat, a personal or team workspace, deleted, or no such project). The same answer for every case.
+                         * @enum {string}
+                         */
+                        code: "ASSIGNMENT_PROJECT_INVALID";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.assignments.submission.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assignment ID */
+                assignment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AssignmentProgressResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentProgressResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.assignments.submission.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assignment ID */
+                assignment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AssignmentProgressResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentProgressResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
+             *
+             *     No project is linked to the assignment, or the linked project was deleted. Link one first.
+             *
+             *     The assignment's `due_at` (ISO 8601) has passed and its `allows_late` is false. Decided by the time the request arrives. A submission made before stays as it was.
+             *
+             *     The linked project has no active deployment and none queued or building, so there is nothing to submit. Deploy it first.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_ARCHIVED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description No project is linked to the assignment, or the linked project was deleted. Link one first.
+                         * @enum {string}
+                         */
+                        code: "ASSIGNMENT_PROJECT_MISSING";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The assignment's `due_at` (ISO 8601) has passed and its `allows_late` is false. Decided by the time the request arrives. A submission made before stays as it was.
+                         * @enum {string}
+                         */
+                        code: "ASSIGNMENT_PAST_DUE";
+                        due_at: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The linked project has no active deployment and none queued or building, so there is nothing to submit. Deploy it first.
+                         * @enum {string}
+                         */
+                        code: "ASSIGNMENT_NOTHING_DEPLOYED";
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.assignments.submission.checks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The assignment ID */
+                assignment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `AssignmentCheckResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentCheckResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
             /** @description Too many requests */
             429: {
                 headers: {

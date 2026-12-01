@@ -5,7 +5,7 @@ import type { components } from '../generated/schema';
 /*
  * Sakala Learn (ADR-026, sakala-api docs/LEARN.md): classes on a team workspace, the class link,
  * and joining it, by link or by an invitation email. Staff, the roster, and CSV imports are in
- * `classroom-roster.ts`. Checked against responses captured from sakala-api main ed468ed in
+ * `classroom-roster.ts`. Checked against responses captured from sakala-api main e1b96f0 in
  * tests/fixtures/learn.
  */
 

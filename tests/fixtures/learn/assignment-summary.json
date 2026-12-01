@@ -1,0 +1,29 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"assignment_id": "01a23054-b838-71b6-a716-5673691b2b60",
+			"participants_count": 12,
+			"counts": {
+				"not_started": 1,
+				"in_progress": 1,
+				"failed": 3,
+				"unchecked": 1,
+				"unhealthy": 2,
+				"healthy": 4
+			},
+			"failure_categories": [
+				{
+					"category": "build",
+					"count": 2
+				},
+				{
+					"category": "timeout",
+					"count": 1
+				}
+			],
+			"submitted_count": 5,
+			"late_count": 1
+		}
+	}
+}

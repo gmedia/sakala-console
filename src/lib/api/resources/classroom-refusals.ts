@@ -9,8 +9,14 @@ import { z } from 'zod';
 const schemas = {
 	CLASSROOM_LIMIT_REACHED: z.object({ limit: z.number().int(), current: z.number().int() }),
 	CLASSROOM_FULL: z.object({ limit: z.number().int() }),
-	/** The seat of the account that already joined; null when it is gone. */
-	CLASSROOM_ALREADY_JOINED: z.object({ seat_workspace_id: z.string().nullable() }),
+	/**
+	 * The class the account already takes part in (sakala-api #236; missing before it, read as null)
+	 * and its seat, null when it is gone.
+	 */
+	CLASSROOM_ALREADY_JOINED: z.object({
+		classroom_id: z.string().nullable().default(null),
+		seat_workspace_id: z.string().nullable()
+	}),
 	CLASSROOM_NOT_EMPTY: z.object({ participants: z.number().int() }),
 	/** Every class that would lose its last teacher. */
 	CLASSROOM_LAST_TEACHER: z.object({ classroom_ids: z.array(z.string()) }),
@@ -19,7 +25,11 @@ const schemas = {
 	 * Emails of this request that could still go out now (within the class and installation limits,
 	 * and only to addresses below their own). `retry_after` is read into `ApiError.retryAfterSeconds`.
 	 */
-	CLASSROOM_INVITE_RATE_LIMITED: z.object({ remaining: z.number().int().nonnegative() })
+	CLASSROOM_INVITE_RATE_LIMITED: z.object({ remaining: z.number().int().nonnegative() }),
+	ASSIGNMENT_LIMIT_REACHED: z.object({ limit: z.number().int() }),
+	/** The assignment the project is already linked to. */
+	ASSIGNMENT_PROJECT_TAKEN: z.object({ assignment_id: z.string() }),
+	ASSIGNMENT_PAST_DUE: z.object({ due_at: z.string() })
 } as const;
 
 export type ClassroomRefusalCode = keyof typeof schemas;

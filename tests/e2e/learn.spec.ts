@@ -4,6 +4,7 @@ import { LEARN_NOW, LEARN_PAGES, joinUrlOf, switcher } from './fixtures/learn-pa
 import {
 	ENDED_TOKEN,
 	HOST,
+	JOINED_CLASSROOM_ID,
 	REPLACED_TOKEN,
 	SEAT,
 	STAFF_SEAT,
@@ -307,7 +308,9 @@ test.describe('the class link', () => {
 		await page.getByLabel('NIM').fill(' 2207411001 ');
 		await page.getByRole('button', { name: 'Gabung' }).click();
 
-		await expect(page).toHaveURL('/projects');
+		// Joining opens the class page, where the assignments are (slice C3).
+		await expect(page).toHaveURL(`/kelas/${JOINED_CLASSROOM_ID}`);
+		await expect(page.getByTestId('participant-classroom-title')).toHaveText('Pemrograman Web A');
 		const accept = student.calls.find((call) => call.method === 'POST');
 		expect(accept).toMatchObject({
 			path: `app/classroom-invites/${TOKEN}/accept`,
@@ -316,7 +319,9 @@ test.describe('the class link', () => {
 		});
 		await expect(switcher(page)).toContainText(SEAT.name);
 		await expect(switcher(page)).toContainText('Ruang kelas');
-		await expect(page.getByTestId('class-seat-badge')).toContainText('Pemrograman Web A');
+		// On its own class page the title names the class once; the seat badge is for other pages.
+		await expect(page.getByRole('heading', { level: 1 })).toContainText('Pemrograman Web A');
+		await expect(page.getByTestId('class-seat-badge')).toHaveCount(0);
 
 		// Only this Console and the API: no third party ever sees the page.
 		const origins = new Set(requests.map((url) => new URL(url).origin));
@@ -400,7 +405,8 @@ test.describe('the class link', () => {
 			await page.getByRole('button', { name: 'Gabung' }).click();
 			await expect(page.getByTestId('join-error')).toContainText('Kamu sudah bergabung');
 			await page.getByTestId('open-joined-seat').click();
-			await expect(page).toHaveURL('/projects');
+			// CLASSROOM_ALREADY_JOINED names the class since sakala-api #236.
+			await expect(page).toHaveURL(`/kelas/${JOINED_CLASSROOM_ID}`);
 			await expect(switcher(page)).toContainText(SEAT.name);
 		});
 	});

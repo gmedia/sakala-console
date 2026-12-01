@@ -236,7 +236,21 @@ export const LEARN_ERROR_CODES = {
 	 * 429 with `remaining` and `retry_after`: the invitation emails would pass a daily limit (per
 	 * class, installation, or address). Nothing was invited or sent.
 	 */
-	inviteRateLimited: 'CLASSROOM_INVITE_RATE_LIMITED'
+	inviteRateLimited: 'CLASSROOM_INVITE_RATE_LIMITED',
+	/** 422 with `limit`: the class already has as many assignments as it may (50). */
+	assignmentLimitReached: 'ASSIGNMENT_LIMIT_REACHED',
+	/** 422: the project is not in the caller's own class seat; one answer for every case. */
+	assignmentProjectInvalid: 'ASSIGNMENT_PROJECT_INVALID',
+	/** 409 with `assignment_id`: the project is linked to another assignment. */
+	assignmentProjectTaken: 'ASSIGNMENT_PROJECT_TAKEN',
+	/** 409: submitting without a linked project, or after it was deleted. */
+	assignmentProjectMissing: 'ASSIGNMENT_PROJECT_MISSING',
+	/** 409: the linked project has no live, queued, or building deployment. */
+	assignmentNothingDeployed: 'ASSIGNMENT_NOTHING_DEPLOYED',
+	/** 409 with `due_at`: past the due date and late work is not accepted. */
+	assignmentPastDue: 'ASSIGNMENT_PAST_DUE',
+	/** 429 with `retry_after`: "Periksa ulang" past its limit per project or per class. */
+	assignmentCheckRateLimited: 'ASSIGNMENT_CHECK_RATE_LIMITED'
 } as const;
 
 export type ValidationErrors = Record<string, string[]>;

@@ -20,12 +20,14 @@
 	import { formatDate } from '$lib/utils/date';
 	import { createJoinClassroomMutation } from '../mutations';
 	import { RESUME_PATH, rememberClassLink } from '../pending-invite';
+	import { classroomHref } from '../routes';
 	import {
 		LEARN_COPY,
 		STUDENT_NUMBER_MAX_LENGTH,
 		joinProblem,
 		joinProblemCopy,
 		inviteKindCopy,
+		joinedClassroomId,
 		joinedSeatId,
 		asksForStudentNumber,
 		studentNumberServerError,
@@ -67,6 +69,8 @@
 				: null
 	);
 	const seatId = $derived(problem ? joinedSeatId(problem.error) : null);
+	// The class itself, so "already joined" opens its page (sakala-api #236).
+	const joinedClass = $derived(problem ? joinedClassroomId(problem.error) : null);
 
 	// The return path carries no token: it waits in this tab until the sign-in comes back.
 	const returnQuery = `?returnTo=${encodeURIComponent(RESUME_PATH)}`;
@@ -77,8 +81,11 @@
 		void goto(`${resolve(target)}${returnQuery}`);
 	}
 
-	/** Makes the class seat the active workspace and opens its projects. */
-	async function openSeat(id: string) {
+	/**
+	 * Makes the class seat the active workspace and opens its class page, or its projects for an API
+	 * before #236 that did not say which class.
+	 */
+	async function openSeat(id: string | null) {
 		opening = true;
 		try {
 			await client.fetchQuery({
@@ -89,8 +96,10 @@
 		} catch {
 			// The project list still opens; the switcher catches up on its own.
 		}
-		workspaceSelection.select(user?.id, id);
-		await goto(resolve('/projects'));
+		if (id) workspaceSelection.select(user?.id, id);
+		const classroomId = joinedClass;
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolveRoute() output
+		await goto(classroomId ? classroomHref(classroomId) : resolve('/projects'));
 	}
 
 	async function join(event: SubmitEvent) {
@@ -116,7 +125,9 @@
 			if (enrollment.seat_workspace) {
 				workspaceSelection.select(user?.id, enrollment.seat_workspace.id);
 			}
-			await goto(resolve('/projects'));
+			// The class page lists the assignments, the participant's next step.
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolveRoute() output
+			await goto(classroomHref(enrollment.classroom_id));
 		} catch (error) {
 			// Without the field on screen, a refused NIM reads as a problem next to the button instead.
 			const fieldError = askNim ? studentNumberServerError(error, studentNumber) : null;
@@ -210,7 +221,7 @@
 						data-testid="join-error"
 					>
 						<p><span class="font-semibold">{shown.title}.</span> {shown.message}</p>
-						{#if problem.kind === 'already_joined' && seatId}
+						{#if problem.kind === 'already_joined' && (joinedClass || seatId)}
 							<Button
 								size="sm"
 								class="w-fit"
@@ -218,7 +229,7 @@
 								disabled={opening}
 								data-testid="open-joined-seat"
 							>
-								Buka ruang kelasmu
+								{joinedClass ? 'Buka kelasmu' : 'Buka ruang kelasmu'}
 							</Button>
 						{:else if problem.kind === 'unverified'}
 							<ResendVerification email={user?.email} />

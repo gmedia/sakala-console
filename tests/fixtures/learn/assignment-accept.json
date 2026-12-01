@@ -1,0 +1,19 @@
+{
+	"status": 201,
+	"body": {
+		"data": {
+			"id": "01a23054-b79a-771e-9ebe-c568c5c4d5a5",
+			"classroom_id": "01a23054-b760-7d8d-a01d-174ee26def00",
+			"status": "active",
+			"source": "link",
+			"student_number": "2207411001",
+			"joined_at": "2026-12-01T03:00:00+00:00",
+			"seat_workspace": {
+				"id": "01a23054-b798-7db2-a439-eea992ad9caf",
+				"name": "Pemrograman Web A · Kursi 1",
+				"slug": "pemrograman-web-a-kursi-1",
+				"type": "class_seat"
+			}
+		}
+	}
+}

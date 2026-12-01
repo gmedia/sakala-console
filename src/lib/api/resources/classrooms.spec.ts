@@ -21,7 +21,20 @@ import {
 	parseRosterImport,
 	parseRosterPreview
 } from './classroom-roster';
+import { z } from 'zod';
+import {
+	assignmentParticipantSchema,
+	parseAssignment,
+	parseAssignmentChecks,
+	parseAssignmentList,
+	parseAssignmentParticipantPage,
+	parseAssignmentProgress,
+	parseAssignmentSummary,
+	parseCheckRequests,
+	parseParticipantAssignments
+} from './assignments';
 import { parsePilotLimitsResponse } from './pilot-limits';
+import { parseListProjectsResponse } from './projects';
 import { parseMemberList, parseWorkspaceList } from './workspaces';
 
 /** Each captured success, with the parser that reads it. A new fixture must be added here. */
@@ -80,8 +93,57 @@ const PARSERS: Record<string, (body: unknown) => unknown> = {
 	'roster-preview-mixed': parseRosterPreview,
 	'roster-preview-again': parseRosterPreview,
 	'roster-preview-not-fit': parseRosterPreview,
-	'roster-import': parseRosterImport
+	'roster-import': parseRosterImport,
+	// Slice A3: assignments, submissions, and checks (sakala-api e1b96f0).
+	'assignment-accept': parseClassroomEnrollment,
+	'workspaces-student-assignments': parseWorkspaceList,
+	'seat-projects': parseListProjectsResponse,
+	'assignments-empty': parseAssignmentList,
+	assignments: parseAssignmentList,
+	'assignments-mentor': parseAssignmentList,
+	'assignment-create': parseAssignment,
+	'assignment-update': parseAssignment,
+	'assignment-show': parseAssignment,
+	'assignment-show-b': parseAssignment,
+	'assignment-show-participant': parseAssignment,
+	'assignment-summary': parseAssignmentSummary,
+	'assignment-summary-b': parseAssignmentSummary,
+	'assignment-summary-c': parseAssignmentSummary,
+	'assignment-summary-empty': parseAssignmentSummary,
+	'assignment-summary-mentor': parseAssignmentSummary,
+	'assignment-participants': parseAssignmentParticipantPage,
+	'assignment-participants-b': parseAssignmentParticipantPage,
+	'assignment-participants-failed': parseAssignmentParticipantPage,
+	'assignment-participants-empty': parseAssignmentParticipantPage,
+	'participant-checks': parseAssignmentChecks,
+	'participant-checks-empty': parseAssignmentChecks,
+	'participant-checks-redirect': parseAssignmentChecks,
+	'checks-one': parseCheckRequests,
+	'checks-round': parseCheckRequests,
+	'me-assignments': parseParticipantAssignments,
+	'me-assignments-empty': parseParticipantAssignments,
+	'me-assignments-before': parseParticipantAssignments,
+	'me-assignments-late': parseParticipantAssignments,
+	'submission-not-started': parseAssignmentProgress,
+	'submission-unhealthy': parseAssignmentProgress,
+	'submission-unchecked': parseAssignmentProgress,
+	'submission-healthy': parseAssignmentProgress,
+	'submission-in-progress': parseAssignmentProgress,
+	'submission-submit': parseAssignmentProgress,
+	'submission-late': parseAssignmentProgress,
+	'project-link': parseAssignmentProgress,
+	'project-link-not-deployed': parseAssignmentProgress,
+	'submission-checks': parseAssignmentChecks,
+	// sakala-api #236: the class on a class seat, and one participant of an assignment.
+	'workspaces-teacher-assignments': parseWorkspaceList,
+	'assignment-participant': (body: unknown) => getAssignmentParticipantRow(body),
+	'assignment-participant-not-started': (body: unknown) => getAssignmentParticipantRow(body)
 };
+
+/** `GET .../participants/{enrollment}`: one row, the same shape as in the list. */
+function getAssignmentParticipantRow(body: unknown) {
+	return z.object({ data: assignmentParticipantSchema }).parse(body).data;
+}
 
 describe('Learn contract (captured from sakala-api)', () => {
 	it.each(Object.entries(PARSERS))('parses %s', (name, parse) => {
@@ -150,7 +212,18 @@ describe('Learn contract (captured from sakala-api)', () => {
 		['join-link-missing', 404, LEARN_ERROR_CODES.joinLinkMissing],
 		['classroom-delete-not-empty', 409, LEARN_ERROR_CODES.notEmpty],
 		['accept-unverified', 403, LEARN_ERROR_CODES.emailVerificationRequired],
-		['workspace-delete-host', 409, 'WORKSPACE_NOT_EMPTY']
+		['workspace-delete-host', 409, 'WORKSPACE_NOT_EMPTY'],
+		['assignment-create-limit', 422, LEARN_ERROR_CODES.assignmentLimitReached],
+		['project-link-invalid', 422, LEARN_ERROR_CODES.assignmentProjectInvalid],
+		['project-link-taken', 409, LEARN_ERROR_CODES.assignmentProjectTaken],
+		['submission-missing', 409, LEARN_ERROR_CODES.assignmentProjectMissing],
+		['submission-nothing-deployed', 409, LEARN_ERROR_CODES.assignmentNothingDeployed],
+		['submission-past-due', 409, LEARN_ERROR_CODES.assignmentPastDue],
+		['checks-one-rate-limited', 429, LEARN_ERROR_CODES.assignmentCheckRateLimited],
+		['checks-round-rate-limited', 429, LEARN_ERROR_CODES.assignmentCheckRateLimited],
+		['assignment-update-archived', 409, LEARN_ERROR_CODES.archived],
+		['project-link-archived', 409, LEARN_ERROR_CODES.archived],
+		['submission-archived', 409, LEARN_ERROR_CODES.archived]
 	])('%s answers %i %s', (name, status, code) => {
 		const error = errorFromLearnFixture(name);
 		expect(error.status).toBe(status);
@@ -352,5 +425,84 @@ describe('Learn contract (captured from sakala-api)', () => {
 			expect(error.status).toBe(404);
 			expect(error.code).toBeUndefined();
 		}
+	});
+});
+
+describe('assignments (slice A3)', () => {
+	it('reads the extra fields of each assignment refusal', () => {
+		expect(
+			parseClassroomRefusal(
+				'ASSIGNMENT_LIMIT_REACHED',
+				errorFromLearnFixture('assignment-create-limit').details
+			)
+		).toEqual({ limit: 50 });
+		const taken = parseClassroomRefusal(
+			'ASSIGNMENT_PROJECT_TAKEN',
+			errorFromLearnFixture('project-link-taken').details
+		);
+		expect(taken?.assignment_id).toBe(parseAssignment(getLearnFixture('assignment-show').body).id);
+		expect(
+			parseClassroomRefusal(
+				'ASSIGNMENT_PAST_DUE',
+				errorFromLearnFixture('submission-past-due').details
+			)
+		).toEqual({ due_at: '2026-12-15T17:00:00+00:00' });
+		expect(errorFromLearnFixture('checks-one-rate-limited').retryAfterSeconds).toBe(60);
+	});
+
+	it('sends no grade: progress has only technical fields', () => {
+		const late = parseAssignmentProgress(getLearnFixture('submission-late').body);
+		expect(late).toMatchObject({ status: 'healthy', submitted: true, late: true });
+		const raw = (getLearnFixture('submission-late').body as { data: Record<string, unknown> }).data;
+		expect(Object.keys(raw).some((key) => /grade|score|nilai/i.test(key))).toBe(false);
+	});
+
+	it('reads a round with every skip reason', () => {
+		const reasons = parseCheckRequests(getLearnFixture('checks-round').body).map(
+			(row) => row.reason
+		);
+		expect(new Set(reasons)).toEqual(
+			new Set([null, 'sleeping', 'rate_limited', 'not_running', 'no_project'])
+		);
+	});
+});
+
+describe('finding the class from a class seat (sakala-api #236)', () => {
+	it('puts the class on every class seat and nothing on other workspaces', () => {
+		const workspaces = parseWorkspaceList(getLearnFixture('workspaces-student-assignments').body);
+		expect(workspaces.map((item) => [item.type, item.classroom?.name ?? null])).toEqual([
+			['personal', null],
+			['class_seat', 'Kelas singkat'],
+			['class_seat', 'Pemrograman Web A']
+		]);
+		const seat = workspaces.find((item) => item.classroom?.name === 'Pemrograman Web A');
+		expect(seat?.classroom).toMatchObject({
+			status: 'active',
+			ends_at: '2027-02-12T17:00:00+00:00'
+		});
+		const assignment = parseAssignment(getLearnFixture('assignment-show').body);
+		expect(seat?.classroom?.id).toBe(assignment.classroom_id);
+	});
+
+	it('names the class in CLASSROOM_ALREADY_JOINED', () => {
+		const details = parseClassroomRefusal(
+			'CLASSROOM_ALREADY_JOINED',
+			errorFromLearnFixture('accept-already-joined').details
+		);
+		expect(details?.classroom_id).toBe(
+			parseClassroomEnrollment(getLearnFixture('accept').body).classroom_id
+		);
+	});
+
+	it('sends the repository and branch with the progress, and 404 for a missing participant', () => {
+		const row = getAssignmentParticipantRow(getLearnFixture('assignment-participant').body);
+		expect(row.progress.project).toMatchObject({
+			repository_url: 'https://github.com/eko/profil-eko',
+			branch: 'main'
+		});
+		expect(errorFromLearnFixture('assignment-participant-missing').status).toBe(404);
+		expect(errorFromLearnFixture('assignment-create-archived').code).toBe(
+			LEARN_ERROR_CODES.archived
+		);
 	});
 });

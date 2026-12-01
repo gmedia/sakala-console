@@ -1,0 +1,30 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"enrollment_id": "01a23054-b806-7a2d-b9f7-dfd8b99a50b2",
+			"seat_workspace_id": "01a23054-b805-78c8-b8e9-03eb5f8b4ca2",
+			"account": {
+				"id": 14,
+				"name": "Lukman Hakim",
+				"username": "lukman"
+			},
+			"student_number": "2207411012",
+			"progress": {
+				"status": "not_started",
+				"failure_category": null,
+				"submission_id": null,
+				"project": null,
+				"check_url": null,
+				"latest_deployment": null,
+				"running_commit_sha": null,
+				"submitted": false,
+				"submitted_at": null,
+				"submitted_deployment_id": null,
+				"submitted_commit_sha": null,
+				"late": null,
+				"last_check": null
+			}
+		}
+	}
+}

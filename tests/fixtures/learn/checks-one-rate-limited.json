@@ -1,0 +1,8 @@
+{
+	"status": 429,
+	"body": {
+		"message": "Pemeriksaan ulang baru saja dijalankan. Coba lagi sebentar lagi.",
+		"code": "ASSIGNMENT_CHECK_RATE_LIMITED",
+		"retry_after": 60
+	}
+}

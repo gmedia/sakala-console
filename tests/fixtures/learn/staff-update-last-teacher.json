@@ -3,6 +3,6 @@
 	"body": {
 		"message": "Kelas harus punya setidaknya satu pengajar. Tambahkan pengajar lain dulu.",
 		"code": "CLASSROOM_LAST_TEACHER",
-		"classroom_ids": ["01a22e1c-8671-79ba-a785-8386d08f6e19"]
+		"classroom_ids": ["01a23051-bec5-7f60-9868-87ec2302d2ff"]
 	}
 }

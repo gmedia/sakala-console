@@ -37,6 +37,7 @@ import {
 } from './fixtures/campus';
 import { mockWizardApi } from './fixtures/create-project';
 import { LEARN_PAGES } from './fixtures/learn-pages';
+import { ASSIGNMENT_PAGES } from './fixtures/learn-assignments';
 import { attachedDatabase, laravelInspection } from './fixtures/wizard-env-database';
 import { cacheValkey, mockValkeyApi, QUEUE_ID, queueValkey } from './fixtures/valkeys';
 import { mockWorkspaceApi, TEAM } from './fixtures/workspaces';
@@ -1151,7 +1152,12 @@ test.describe('the page templates', () => {
 			? findings.filter((finding) => !KNOWN_LOG_PAGE_FINDINGS.some((known) => known.test(finding)))
 			: findings;
 
-	for (const [name, open] of PAGES) {
+	// Assignments of Sakala Learn (slices C3 and C4): teachers, mentors, and participants.
+	const ASSIGNMENT_ENTRIES = Object.entries(ASSIGNMENT_PAGES).map(
+		([name, open]) => [`learn ${name}`, open] as [string, (page: Page) => Promise<void>]
+	);
+
+	for (const [name, open] of [...PAGES, ...ASSIGNMENT_ENTRIES]) {
 		for (const width of Object.values(WIDTHS)) {
 			test(`${name} at ${width} px keeps the accessibility floor`, async ({ page }) => {
 				await page.setViewportSize({ width, height: 900 });

@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Proyekmu belum punya deployment yang berjalan atau sedang dibangun. Deploy dulu, lalu kumpulkan.",
+		"code": "ASSIGNMENT_NOTHING_DEPLOYED"
+	}
+}

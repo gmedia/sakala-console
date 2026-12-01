@@ -129,6 +129,8 @@ Pakai ikon dari `src/lib/components/icons.ts`, berdasarkan konsepnya, bukan nama
 | Pengaturan | `SettingsIcon`         | GearSix           | Pengaturan                                 |
 | Kampus     | `CampusIcon`           | GraduationCap     | Verifikasi email kampus (menu admin)       |
 | Kelas      | `ClassroomIcon`        | ChalkboardTeacher | Kelas Sakala Learn dan ruang kelas peserta |
+| Naikkan    | `MoveUpIcon`           | ArrowUp           | Pindah satu tempat ke atas dalam urutan    |
+| Turunkan   | `MoveDownIcon`         | ArrowDown         | Pindah satu tempat ke bawah dalam urutan   |
 
 Aturannya:
 
