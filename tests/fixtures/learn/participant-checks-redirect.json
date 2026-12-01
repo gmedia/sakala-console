@@ -1,0 +1,16 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": 10,
+				"deployment_id": "01a22fb0-4945-7758-bafa-1a9e2d7be487",
+				"trigger": "deploy",
+				"result": "failed",
+				"http_status": 302,
+				"duration_ms": 96,
+				"checked_at": "2026-12-03T13:03:00+00:00"
+			}
+		]
+	}
+}

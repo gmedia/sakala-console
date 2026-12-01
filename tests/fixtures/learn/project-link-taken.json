@@ -1,0 +1,8 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Proyek ini sudah ditautkan ke penugasan lain. Satu proyek hanya untuk satu penugasan; buat proyek baru untuk penugasan ini.",
+		"code": "ASSIGNMENT_PROJECT_TAKEN",
+		"assignment_id": "01a22fb0-4613-7a9b-823a-8bcec11bbc99"
+	}
+}

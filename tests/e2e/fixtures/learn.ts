@@ -33,7 +33,7 @@ export type MockClassroom = {
 	created_at: string | null;
 	updated_at: string | null;
 };
-type Enrollment = { seat_workspace: { id: string; name: string } };
+type Enrollment = { classroom_id: string; seat_workspace: { id: string; name: string } };
 export type MockParticipant = {
 	id: string;
 	status: string;
@@ -64,6 +64,8 @@ export const HOST = teacherWorkspaces[1];
 export const STAFF_SEAT = teacherWorkspaces[2];
 /** The class seat the captured participant gets on joining. */
 export const SEAT = data<Enrollment>('accept').seat_workspace;
+/** The class the captured participant joins. */
+export const JOINED_CLASSROOM_ID = data<Enrollment>('accept').classroom_id;
 /** A class link token the mock accepts; the captured one. */
 export const TOKEN = data<{ token: string }>('join-link-show').token;
 export const REPLACED_TOKEN = data<{ token: string }>('join-link-replace').token;
@@ -474,6 +476,14 @@ export async function mockStudentApi(page: Page, options: StudentOptions = {}) {
 		joined = true;
 		return fulfill(route, capturedLearn('accept'));
 	});
+
+	// After joining, the class page: the class itself is for staff, the participant reads their own
+	// assignments (none yet in the slice A2 captures).
+	await page.route(/\/api\/v1\/app\/classrooms\/[^/]+(\/.*)?$/, (route) =>
+		pathOf(route).endsWith('/me/assignments')
+			? fulfill(route, { status: 200, body: { data: [] } })
+			: fulfill(route, { status: 403, body: { message: 'This action is unauthorized.' } })
+	);
 
 	await recordCalls(page, calls);
 	return {

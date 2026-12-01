@@ -19,7 +19,11 @@ const schemas = {
 	 * Emails of this request that could still go out now (within the class and installation limits,
 	 * and only to addresses below their own). `retry_after` is read into `ApiError.retryAfterSeconds`.
 	 */
-	CLASSROOM_INVITE_RATE_LIMITED: z.object({ remaining: z.number().int().nonnegative() })
+	CLASSROOM_INVITE_RATE_LIMITED: z.object({ remaining: z.number().int().nonnegative() }),
+	ASSIGNMENT_LIMIT_REACHED: z.object({ limit: z.number().int() }),
+	/** The assignment the project is already linked to. */
+	ASSIGNMENT_PROJECT_TAKEN: z.object({ assignment_id: z.string() }),
+	ASSIGNMENT_PAST_DUE: z.object({ due_at: z.string() })
 } as const;
 
 export type ClassroomRefusalCode = keyof typeof schemas;

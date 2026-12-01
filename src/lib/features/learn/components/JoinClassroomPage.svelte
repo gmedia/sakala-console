@@ -20,6 +20,8 @@
 	import { formatDate } from '$lib/utils/date';
 	import { createJoinClassroomMutation } from '../mutations';
 	import { RESUME_PATH, rememberClassLink } from '../pending-invite';
+	import { classroomHref } from '../routes';
+	import { seatClassrooms } from '../seat-classrooms.svelte';
 	import {
 		LEARN_COPY,
 		STUDENT_NUMBER_MAX_LENGTH,
@@ -90,7 +92,10 @@
 			// The project list still opens; the switcher catches up on its own.
 		}
 		workspaceSelection.select(user?.id, id);
-		await goto(resolve('/projects'));
+		seatClassrooms.load(user?.id);
+		const classroomId = seatClassrooms.map[id];
+		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolveRoute() output
+		await goto(classroomId ? classroomHref(classroomId) : resolve('/projects'));
 	}
 
 	async function join(event: SubmitEvent) {
@@ -114,9 +119,13 @@
 			});
 			toast.success(`Kamu bergabung ke ${invite.classroom_name}.`);
 			if (enrollment.seat_workspace) {
+				// The API tells a participant their class only here, so the seat remembers it.
+				seatClassrooms.remember(user?.id, enrollment.seat_workspace.id, enrollment.classroom_id);
 				workspaceSelection.select(user?.id, enrollment.seat_workspace.id);
 			}
-			await goto(resolve('/projects'));
+			// The class page lists the assignments, the participant's next step.
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolveRoute() output
+			await goto(classroomHref(enrollment.classroom_id));
 		} catch (error) {
 			// Without the field on screen, a refused NIM reads as a problem next to the button instead.
 			const fieldError = askNim ? studentNumberServerError(error, studentNumber) : null;

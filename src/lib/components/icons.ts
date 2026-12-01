@@ -31,3 +31,6 @@ export { default as EditIcon } from 'phosphor-svelte/lib/PencilSimple';
 export { default as CampusIcon } from 'phosphor-svelte/lib/GraduationCap';
 /** Classes of Sakala Learn (ADR-026): the Kelas menu and a participant's class seat. */
 export { default as ClassroomIcon } from 'phosphor-svelte/lib/ChalkboardTeacher';
+/** Move an item one place up or down a list it orders (the assignments of a class). */
+export { default as MoveUpIcon } from 'phosphor-svelte/lib/ArrowUp';
+export { default as MoveDownIcon } from 'phosphor-svelte/lib/ArrowDown';

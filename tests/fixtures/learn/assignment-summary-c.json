@@ -1,0 +1,20 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"assignment_id": "01a22fb0-4633-7733-9691-2f06c1fcad98",
+			"participants_count": 12,
+			"counts": {
+				"not_started": 12,
+				"in_progress": 0,
+				"failed": 0,
+				"unchecked": 0,
+				"unhealthy": 0,
+				"healthy": 0
+			},
+			"failure_categories": [],
+			"submitted_count": 0,
+			"late_count": 0
+		}
+	}
+}

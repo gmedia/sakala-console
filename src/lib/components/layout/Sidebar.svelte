@@ -32,6 +32,7 @@
 	import { BUCKET_COPY, bucketsInUse } from '$lib/features/buckets/presentation';
 	import { VALKEY_COPY, valkeysInUse } from '$lib/features/valkeys/presentation';
 	import { LEARN_COPY, classroomsInUse } from '$lib/features/learn/presentation';
+	import { classroomOfSeat, seatClassrooms } from '$lib/features/learn/seat-classrooms.svelte';
 	import { ClassroomIcon } from '$lib/components/icons';
 	import { useActiveWorkspace } from '$lib/features/workspaces/access.svelte';
 	import { limitsWorkspaceId } from '$lib/features/workspaces/presentation';
@@ -75,6 +76,15 @@
 	const showValkeys = $derived(valkeysInUse(limitsQuery.data));
 	// Kelas the same way: a team opened for classes, and never while the server's Learn flag is off.
 	const showClassrooms = $derived(classroomsInUse(limitsQuery.data, workspaces.active));
+	// A participant's own class seat leads to its class page, once the Console knows which class.
+	$effect(() => {
+		seatClassrooms.load(currentUserQuery.data?.id);
+	});
+	const seatClassroomId = $derived(
+		workspaces.active?.type === 'class_seat' && workspaces.active.role === 'owner'
+			? classroomOfSeat(seatClassrooms.map, workspaces.active.id)
+			: null
+	);
 
 	// Feedback opens from the project or deployment on screen, and the form lets the user remove it.
 	const navigation: readonly NavItem[] = $derived([
@@ -83,6 +93,9 @@
 		...(showBuckets ? [{ href: '/buckets', label: BUCKET_COPY.nav, icon: ArchiveIcon }] : []),
 		...(showValkeys ? [{ href: '/valkeys', label: VALKEY_COPY.nav, icon: MemoryIcon }] : []),
 		...(showClassrooms ? [{ href: '/kelas', label: LEARN_COPY.nav, icon: ClassroomIcon }] : []),
+		...(seatClassroomId
+			? [{ href: `/kelas/${seatClassroomId}`, label: LEARN_COPY.nav, icon: ClassroomIcon }]
+			: []),
 		{
 			href: feedbackPath('/feedback', {
 				projectId: page.params.id,

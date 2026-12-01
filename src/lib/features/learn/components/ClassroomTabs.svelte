@@ -3,7 +3,12 @@
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { page } from '$app/state';
 	import { createClassroomQuery } from '../queries';
-	import { classroomHref, classroomParticipantsHref, classroomSettingsHref } from '../routes';
+	import {
+		classroomAssignmentsHref,
+		classroomHref,
+		classroomParticipantsHref,
+		classroomSettingsHref
+	} from '../routes';
 
 	/**
 	 * The sections of one class, like a project's tabs. Shown once the class has been read, so a
@@ -15,12 +20,14 @@
 
 	const tabs = $derived([
 		{ id: 'overview', label: 'Ringkasan', href: classroomHref(classroomId) },
+		{ id: 'assignments', label: 'Penugasan', href: classroomAssignmentsHref(classroomId) },
 		{ id: 'participants', label: 'Peserta', href: classroomParticipantsHref(classroomId) },
 		{ id: 'settings', label: 'Pengaturan', href: classroomSettingsHref(classroomId) }
 	]);
 
 	const active = $derived.by(() => {
 		const path = page.url.pathname.replace(/\/+$/, '');
+		if (path.startsWith(classroomAssignmentsHref(classroomId))) return 'assignments';
 		if (path.startsWith(classroomParticipantsHref(classroomId))) return 'participants';
 		if (path.startsWith(classroomSettingsHref(classroomId))) return 'settings';
 		return 'overview';
@@ -29,7 +36,8 @@
 
 {#if query.data}
 	<nav class="mb-6 border-b border-border" aria-label="Bagian kelas" data-testid="classroom-tabs">
-		<ul class="-mb-px flex gap-x-4 sm:gap-x-8">
+		<!-- Wraps to a second row on a narrow screen instead of scrolling (docs/UI_GUIDELINES.md). -->
+		<ul class="-mb-px flex flex-wrap gap-x-4 sm:gap-x-8">
 			{#each tabs as tab (tab.id)}
 				<li>
 					<a

@@ -1,0 +1,25 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"status": "not_started",
+			"failure_category": null,
+			"submission_id": "01a22fb0-478a-7672-84ef-def2dba3a7b2",
+			"project": {
+				"id": "01a22fb0-46b0-7a0c-aa0b-3ba567a6d863",
+				"name": "API Buku Dewi",
+				"public_url": "https://api-buku-dewi.sakala.app",
+				"runtime_status": "not_deployed"
+			},
+			"check_url": "https://api-buku-dewi.sakala.app/api/v1/books",
+			"latest_deployment": null,
+			"running_commit_sha": null,
+			"submitted": false,
+			"submitted_at": null,
+			"submitted_deployment_id": null,
+			"submitted_commit_sha": null,
+			"late": null,
+			"last_check": null
+		}
+	}
+}

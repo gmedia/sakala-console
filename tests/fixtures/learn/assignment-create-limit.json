@@ -1,0 +1,8 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Satu kelas paling banyak punya 50 penugasan. Hapus penugasan yang tidak dipakai dulu.",
+		"code": "ASSIGNMENT_LIMIT_REACHED",
+		"limit": 50
+	}
+}

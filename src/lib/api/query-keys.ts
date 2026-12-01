@@ -129,7 +129,32 @@ export const queryKeys = {
 		/** Every page and filter of the roster. */
 		participantsAll: (classroomId: string) => ['classrooms', classroomId, 'participants'] as const,
 		participants: (classroomId: string, page: number, perPage: number, status: string) =>
-			['classrooms', classroomId, 'participants', { page, perPage, status }] as const
+			['classrooms', classroomId, 'participants', { page, perPage, status }] as const,
+		/** The class's assignments, for its staff. */
+		assignments: (classroomId: string) => ['classrooms', classroomId, 'assignments'] as const,
+		/** The signed-in participant's assignments with their own progress. */
+		myAssignments: (classroomId: string) =>
+			['classrooms', classroomId, 'me', 'assignments'] as const
+	},
+	/**
+	 * One assignment (ADR-026, slice A3) and what hangs off it. Every key starts with the detail key,
+	 * so invalidating that one refreshes the summary, the participants, and the checks too.
+	 */
+	assignments: {
+		all: ['assignments'] as const,
+		detail: (assignmentId: string) => ['assignments', assignmentId] as const,
+		summary: (assignmentId: string) => ['assignments', assignmentId, 'summary'] as const,
+		participantsAll: (assignmentId: string) =>
+			['assignments', assignmentId, 'participants'] as const,
+		participants: (assignmentId: string, page: number, perPage: number, status: string) =>
+			['assignments', assignmentId, 'participants', { page, perPage, status }] as const,
+		participant: (assignmentId: string, enrollmentId: string) =>
+			['assignments', assignmentId, 'participants', 'one', enrollmentId] as const,
+		participantChecks: (assignmentId: string, enrollmentId: string) =>
+			['assignments', assignmentId, 'checks', enrollmentId] as const,
+		submission: (assignmentId: string) => ['assignments', assignmentId, 'submission'] as const,
+		submissionChecks: (assignmentId: string) =>
+			['assignments', assignmentId, 'submission', 'checks'] as const
 	},
 	/**
 	 * The public side of a class link. Read once: the token either works or it does not, and the

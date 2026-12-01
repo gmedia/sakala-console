@@ -4,6 +4,7 @@ import { LEARN_NOW, LEARN_PAGES, joinUrlOf, switcher } from './fixtures/learn-pa
 import {
 	ENDED_TOKEN,
 	HOST,
+	JOINED_CLASSROOM_ID,
 	REPLACED_TOKEN,
 	SEAT,
 	STAFF_SEAT,
@@ -307,7 +308,9 @@ test.describe('the class link', () => {
 		await page.getByLabel('NIM').fill(' 2207411001 ');
 		await page.getByRole('button', { name: 'Gabung' }).click();
 
-		await expect(page).toHaveURL('/projects');
+		// Joining opens the class page, where the assignments are (slice C3).
+		await expect(page).toHaveURL(`/kelas/${JOINED_CLASSROOM_ID}`);
+		await expect(page.getByTestId('participant-classroom-title')).toHaveText('Pemrograman Web A');
 		const accept = student.calls.find((call) => call.method === 'POST');
 		expect(accept).toMatchObject({
 			path: `app/classroom-invites/${TOKEN}/accept`,

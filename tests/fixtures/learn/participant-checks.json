@@ -1,0 +1,34 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": 9,
+				"deployment_id": "01a22fb0-4902-7502-96e3-0c7acbd6c79e",
+				"trigger": "manual",
+				"result": "unreachable",
+				"http_status": null,
+				"duration_ms": 10000,
+				"checked_at": "2026-12-03T11:20:00+00:00"
+			},
+			{
+				"id": 8,
+				"deployment_id": "01a22fb0-4902-7502-96e3-0c7acbd6c79e",
+				"trigger": "deploy",
+				"result": "failed",
+				"http_status": 500,
+				"duration_ms": 412,
+				"checked_at": "2026-12-03T10:03:00+00:00"
+			},
+			{
+				"id": 7,
+				"deployment_id": "01a22fb0-48f7-7239-a7de-10721f3e8598",
+				"trigger": "deploy",
+				"result": "passed",
+				"http_status": 200,
+				"duration_ms": 184,
+				"checked_at": "2026-12-02T02:03:00+00:00"
+			}
+		]
+	}
+}
