@@ -376,7 +376,29 @@ const AGENT_LINES: [name: string, input: string, output: string][] = [
 		'Proxy-Authorization: [REDACTED] X-Authorization: [REDACTED]',
 		'Proxy-Authorization: [REDACTED] X-Authorization: [REDACTED]'
 	],
-	// The agent masks only the first word after `Authorization:`; the credential after it is masked here.
+	// From gmedia/sakala-agent#155 on, the agent keeps the scheme and
+	// masks the whole credential, as the API does.
+	['basic, scheme kept', 'Authorization: Basic [REDACTED]', 'Authorization: Basic [REDACTED]'],
+	['token, scheme kept', 'Authorization: Token [REDACTED]', 'Authorization: Token [REDACTED]'],
+	['digest, scheme kept', 'Authorization: Digest [REDACTED]', 'Authorization: Digest [REDACTED]'],
+	['upper-case scheme kept', 'AUTHORIZATION: BASIC [REDACTED]', 'AUTHORIZATION: BASIC [REDACTED]'],
+	[
+		'json, scheme kept',
+		'{"Authorization":"Token [REDACTED]"}',
+		'{"Authorization":"Token [REDACTED]"}'
+	],
+	[
+		'python dict, scheme kept',
+		"headers: {'Authorization': 'Basic [REDACTED]'}",
+		"headers: {'Authorization': 'Basic [REDACTED]'}"
+	],
+	[
+		'proxy, scheme kept',
+		'Proxy-Authorization: Basic [REDACTED]',
+		'Proxy-Authorization: Basic [REDACTED]'
+	],
+	// Older agents (0.20.0 and before) mask only the first word after `Authorization:`; the credential
+	// after it is masked here.
 	[
 		'basic credential the agent left',
 		'Authorization: [REDACTED] dXNlcjpwYXNzd29yZA==',
