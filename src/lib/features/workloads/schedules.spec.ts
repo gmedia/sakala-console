@@ -124,7 +124,7 @@ describe('presets', () => {
 			{ id: CRON_PRESET_IDS.interval, label: 'Setiap 15 menit', expression: '*/15 * * * *' },
 			{
 				id: CRON_PRESET_IDS.hourly,
-				label: 'Setiap jam pada menit 23',
+				label: 'Setiap jam, pada menit ke-23',
 				expression: '23 * * * *'
 			},
 			{ id: CRON_PRESET_IDS.daily, label: 'Setiap hari pukul 02.23', expression: '23 2 * * *' },
