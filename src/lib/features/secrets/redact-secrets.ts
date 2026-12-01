@@ -36,10 +36,19 @@ const SHAPE_RULES: Rule[] = [
 	],
 	// Authorization in every shape logs print it (header, JSON, `=>`, `:=`, a Python tuple, a Go map,
 	// a VarDumper array): the name and scheme stay, the credential goes; Digest to the end of the line.
+	// A value already `[REDACTED]` or `<scheme> [REDACTED]` (by sakala-agent or an earlier pass) is
+	// left alone: the look-aheads refuse it, the prefix is taken atomically through a look-ahead and
+	// back-reference (JavaScript has no possessive `?+`), and a credential never contains `[`.
 	[
-		/\b((?:proxy-|x-)?authorization(?:\\?["'][ \t]*,|\\?["']?[ \t]*(?::=|=>|[:=]))[ \t]*(?:array:\d+[ \t]*\[[ \t]*\d+[ \t]*=>[ \t]*|\[)?\\?["']?)(?:(digest)[ \t]+[^\r\n]*|(?:([a-z][a-z0-9_-]*)[ \t]+)?([^\s"'\\;\])]+))/gi,
-		(_match, head: string, digest?: string, scheme?: string) =>
+		/\b((?:proxy-|x-)?authorization(?:\\?["'][ \t]*,|\\?["']?[ \t]*(?::=|=>|:(?!=)|=(?!>)))[ \t]*(?!\\?["']?(?:[a-z][a-z0-9_-]*[ \t]+)?\[REDACTED\])(?=((?:array:\d+[ \t]*\[[ \t]*\d+[ \t]*=>[ \t]*|\[)?))\2\\?["']?)(?!(?:[a-z][a-z0-9_-]*[ \t]+)?\[REDACTED\])(?:(digest)[ \t]+[^\r\n]*|(?:([a-z][a-z0-9_-]*)[ \t]+)?([^\s"'\\;[\])]+))/gi,
+		(_match, head: string, _prefix: string, digest?: string, scheme?: string) =>
 			`${head}${digest || scheme ? `${digest || scheme} ` : ''}${REDACTED}`
+	],
+	// What sakala-agent leaves of a scheme header: it masks only the first word, so
+	// `Authorization: Basic <credential>` arrives as `Authorization: [REDACTED] <credential>`.
+	[
+		/\b((?:proxy-|x-)?authorization\\?["']?[ \t]*(?::=|=>|:(?!=)|=(?!>))[ \t]*\\?["']?\[REDACTED\][ \t]+)(?=[A-Za-z0-9+/._~-]*[0-9=])[A-Za-z0-9+/._~-]{8,}=*/gi,
+		`$1${REDACTED}`
 	],
 	// Cookie and Set-Cookie lines carry session tokens; the whole value goes.
 	[/(?<![A-Za-z0-9_-])((?:Set-)?Cookie[ \t]*:[ \t]*)[^\r\n]+/gi, `$1${REDACTED}`],
