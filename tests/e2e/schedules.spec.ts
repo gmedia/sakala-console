@@ -38,7 +38,7 @@ test.describe('schedules (ADR-022)', () => {
 		await expect(rows).toHaveCount(2);
 		await expect(rows.nth(0)).toContainText('Laporan harian');
 		await expect(rows.nth(0)).toContainText('Gagal 1 kali berturut-turut');
-		await expect(rows.nth(0)).toContainText('Pada 02.30 WIB');
+		await expect(rows.nth(0)).toContainText('Setiap hari pukul 02.30 WIB');
 		await expect(rows.nth(0)).toContainText(/Run berikutnya:.*WIB/);
 		await expect(rows.nth(1)).toContainText('Bersihkan sesi');
 		await expect(rows.nth(1)).toContainText('Aktif');
@@ -73,7 +73,7 @@ test.describe('schedules (ADR-022)', () => {
 		await expect(preview).toContainText('paling sering berjalan setiap 15 menit');
 		await expect(form.getByRole('radio', { name: 'Kustom' })).toBeChecked();
 		await form.getByLabel('Ekspresi cron').fill('30 2 * * *');
-		await expect(preview).toContainText('Pada 02.30 WIB');
+		await expect(preview).toContainText('Setiap hari pukul 02.30 WIB');
 		await screenshot(page, 'schedule-create-preview');
 
 		await form.getByRole('button', { name: 'Simpan jadwal' }).click();
@@ -236,6 +236,33 @@ test.describe('schedules (ADR-022)', () => {
 				expect.soft(audit.h1, `${at}: exactly one h1`).toBe(1);
 				expect.soft(audit.title, `${at}: a title of its own`).toMatch(/· Sakala$/);
 			}
+		});
+	}
+	// Reported from production at 1672 x 955: the page scrolled as well as the shell, so the form
+	// had two scrollbars and the sidebar slid up, leaving a strip of empty space under it.
+	for (const [width, height] of [
+		[1672, 955],
+		[1366, 768],
+		[1280, 800],
+		[390, 844]
+	] as const) {
+		test(`the form scrolls in one place at ${width} x ${height}`, async ({ page }) => {
+			await page.setViewportSize({ width, height });
+			await open(page);
+			await page.goto(`/projects/${PROJECT_ID}/settings/schedules/new`);
+			await expect(page.getByTestId('schedule-preview').getByRole('listitem')).toHaveCount(3);
+			const main = page.locator('main');
+			await main.evaluate((element) => element.scrollTo(0, element.scrollHeight));
+			await page.mouse.wheel(0, 2000);
+
+			await expect(page.getByRole('button', { name: 'Simpan jadwal' })).toBeInViewport();
+			expect(await page.evaluate(() => window.scrollY)).toBe(0);
+			const sizes = await page.evaluate(() => ({
+				page: document.documentElement.scrollHeight,
+				viewport: document.documentElement.clientHeight
+			}));
+			expect(sizes.page).toBe(sizes.viewport);
+			expect(await main.evaluate((element) => element.scrollTop)).toBeGreaterThan(0);
 		});
 	}
 });

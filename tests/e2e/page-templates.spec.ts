@@ -1828,9 +1828,11 @@ test.describe('the page templates', () => {
 		await expect(page.getByText(/Kosong berarti diambil dari EXPOSE/)).toBeVisible();
 
 		await LEFTOVER_PAGES['schedule-new'].open(page);
-		await expect(page.getByText('Contoh: 30 2 * * *.')).toBeVisible();
-		await expect(page.getByText(/Lima bagian: menit, jam/)).toBeHidden();
+		await expect(page.getByText('Urutan: menit, jam, tanggal, bulan, hari.')).toBeVisible();
+		await expect(page.getByText(/Lima bagian dipisah spasi/)).toBeHidden();
+		await expect(page.getByText(/Menitnya dipilih acak/)).toBeHidden();
 		await page.getByTestId('schedule-form').locator('summary').click();
-		await expect(page.getByText(/Lima bagian: menit, jam/)).toBeVisible();
+		await expect(page.getByText(/Lima bagian dipisah spasi/)).toBeVisible();
+		await expect(page.getByText(/Menitnya dipilih acak/)).toBeVisible();
 	});
 });

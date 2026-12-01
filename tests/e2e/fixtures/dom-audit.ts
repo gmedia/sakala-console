@@ -171,6 +171,12 @@ function auditInBrowser({ minTarget, minPrimary }: { minTarget: number; minPrima
 		if (main.scrollWidth > main.clientWidth) {
 			overflow.push(`main ${main.scrollWidth}>${main.clientWidth}`);
 		}
+		// The app shell scrolls inside <main>. When the page scrolls as well, there are two
+		// scrollbars and the whole shell slides up, leaving empty space under the sidebar.
+		const { overflowY } = getComputedStyle(main);
+		if ((overflowY === 'auto' || overflowY === 'scroll') && doc.scrollHeight > doc.clientHeight) {
+			overflow.push(`page height ${doc.scrollHeight}>${doc.clientHeight} beside a scrolling main`);
+		}
 	}
 	// `overflow: hidden` on the shell hides a page that is too wide instead of making it scroll,
 	// so anything past the viewport counts unless it is in a scroller of its own.

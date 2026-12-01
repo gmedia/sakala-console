@@ -17,7 +17,7 @@ import {
 import type { BadgeTone } from '$lib/components/ui/Badge.svelte';
 import { LARAVEL_FRAMEWORK } from '$lib/features/projects/build-help';
 import { formatDuration } from '$lib/utils/date';
-import { checkCronExpression, shortestCronGapMinutes } from './cron';
+import { checkCronExpression, describeCron, shortestCronGapMinutes } from './cron';
 import { commandError, parseWholeNumber, SCHEDULE_RULES } from './rules';
 
 const MINUTES_PER_HOUR = 60;
@@ -62,12 +62,18 @@ export const SCHEDULE_COPY = {
 	presetsLabel: 'Pilihan cepat',
 	customPreset: 'Kustom',
 	expressionLabel: 'Ekspresi cron',
-	/** The preview under the field reads the expression back, so the hint is an example only. */
-	expressionHint: 'Contoh: 30 2 * * *.',
+	/**
+	 * The field order. Not an example: the preview reads the expression back, the presets are the
+	 * examples, and an example ending in a full stop reads as part of the expression.
+	 */
+	expressionHint: 'Urutan: menit, jam, tanggal, bulan, hari.',
 	expressionLearn:
-		'Lima bagian: menit, jam, tanggal, bulan, hari. Contoh 30 2 * * * untuk setiap hari pukul 02.30.',
+		'Lima bagian dipisah spasi, dan * berarti setiap. Misalnya 30 2 * * * untuk setiap hari pukul 02.30.',
+	/** Why "02.17": the presets run at night, at a minute picked at random when the form opens. */
+	presetsLearn:
+		'Menitnya dipilih acak supaya tidak semua jadwal mulai bersamaan. Jadwal harian dan mingguan berjalan antara pukul 02.00 dan 03.00, saat aplikasi jarang dipakai. Ubah ekspresinya kalau butuh waktu tertentu.',
 	/** The "Pelajari" at the end of the form's first two sections. */
-	formLearnTopic: 'perintah dan ekspresi cron',
+	formLearnTopic: 'perintah, pilihan cepat, dan ekspresi cron',
 	previewTitle: 'Tiga run berikutnya',
 	previewNone: 'Ekspresi ini tidak pernah jatuh tempo.',
 	advancedToggle: 'Zona waktu dan batas waktu',
@@ -244,8 +250,6 @@ export const CRON_PRESET_IDS = {
 
 export type CronPreset = { id: string; label: string; expression: string };
 
-const pad = (value: number) => String(value).padStart(2, '0');
-
 /**
  * A minute from 1 to 59 for the hourly, daily, and weekly presets, so schedules do not all start
  * at minute 0 (ADR-022). Picked once when a form opens.
@@ -257,38 +261,27 @@ export function randomPresetMinute(random: () => number = Math.random): number {
 /**
  * The common choices, each a plain expression the field shows. The shortest one runs at the
  * workspace's minimum interval when that divides an hour, so the list never offers what the API
- * would refuse.
+ * would refuse. Each label is the sentence the preview says for it, so the two never differ.
  */
 export function cronPresets(minIntervalMinutes: number, minute: number): CronPreset[] {
-	const time = `${pad(PRESET_NIGHT_HOUR)}.${pad(minute)}`;
-	const presets: CronPreset[] = [];
+	const choices: Omit<CronPreset, 'label'>[] = [];
 	if (minIntervalMinutes < MINUTES_PER_HOUR && MINUTES_PER_HOUR % minIntervalMinutes === 0) {
-		presets.push({
-			id: CRON_PRESET_IDS.interval,
-			label: `Setiap ${minIntervalMinutes} menit`,
-			expression: `*/${minIntervalMinutes} * * * *`
-		});
+		choices.push({ id: CRON_PRESET_IDS.interval, expression: `*/${minIntervalMinutes} * * * *` });
 	}
 	if (minIntervalMinutes <= MINUTES_PER_HOUR) {
-		presets.push({
-			id: CRON_PRESET_IDS.hourly,
-			label: `Setiap jam pada menit ${pad(minute)}`,
-			expression: `${minute} * * * *`
-		});
+		choices.push({ id: CRON_PRESET_IDS.hourly, expression: `${minute} * * * *` });
 	}
-	presets.push(
-		{
-			id: CRON_PRESET_IDS.daily,
-			label: `Setiap hari pukul ${time}`,
-			expression: `${minute} ${PRESET_NIGHT_HOUR} * * *`
-		},
+	choices.push(
+		{ id: CRON_PRESET_IDS.daily, expression: `${minute} ${PRESET_NIGHT_HOUR} * * *` },
 		{
 			id: CRON_PRESET_IDS.weekly,
-			label: `Setiap Senin pukul ${time}`,
 			expression: `${minute} ${PRESET_NIGHT_HOUR} * * ${PRESET_WEEKDAY}`
 		}
 	);
-	return presets;
+	return choices.map((choice) => ({
+		...choice,
+		label: describeCron(choice.expression) ?? choice.expression
+	}));
 }
 
 /** The Indonesian zones first, then UTC; a schedule saved with another zone keeps it. */

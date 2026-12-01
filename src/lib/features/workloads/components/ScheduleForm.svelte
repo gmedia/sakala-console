@@ -295,12 +295,16 @@
 				{/if}
 			{/if}
 		</div>
-		<!-- One "Pelajari" for the command and the cron format, so each field keeps a one-line hint. -->
+		<!-- One "Pelajari" for the command, the presets, and the cron format, so each field keeps a one-line hint. -->
 		<LearnMore topic={SCHEDULE_COPY.formLearnTopic}>
 			<dl class="flex flex-col gap-2">
 				<div>
 					<dt class="font-medium text-foreground">{SCHEDULE_COPY.commandLabel}</dt>
 					<dd>{SCHEDULE_COPY.commandLearn}</dd>
+				</div>
+				<div>
+					<dt class="font-medium text-foreground">{SCHEDULE_COPY.presetsLabel}</dt>
+					<dd>{SCHEDULE_COPY.presetsLearn}</dd>
 				</div>
 				<div>
 					<dt class="font-medium text-foreground">{SCHEDULE_COPY.expressionLabel}</dt>
