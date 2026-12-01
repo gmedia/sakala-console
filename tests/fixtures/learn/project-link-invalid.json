@@ -1,0 +1,7 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Proyek itu tidak ada di ruang pesertamu untuk kelas ini. Pilih proyek dari ruang peserta kelas ini.",
+		"code": "ASSIGNMENT_PROJECT_INVALID"
+	}
+}

@@ -1,0 +1,14 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kolom title wajib diisi. (dan 3 kesalahan lainnya)",
+		"errors": {
+			"title": ["Kolom title wajib diisi."],
+			"template_repository": ["Saat ini Sakala hanya mendukung repository dari GitHub."],
+			"check_path": [
+				"Path cek harus diawali satu garis miring (/), paling panjang 200 karakter, tanpa domain, query string (?), fragmen (#), @, \\, spasi, atau segmen . dan .., juga dalam bentuk ter-encode."
+			],
+			"due_at": ["Kolom due at harus berupa tanggal setelah now."]
+		}
+	}
+}

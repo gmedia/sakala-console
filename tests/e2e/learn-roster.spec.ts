@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { LEARN_NOW, ROSTER_FILE, joinUrlOf, rosterClass } from './fixtures/learn-pages';
 import {
+	JOINED_CLASSROOM_ID,
 	TOKEN,
 	capturedParticipants,
 	capturedStaff,
@@ -277,7 +278,7 @@ test.describe('an invitation email', () => {
 		await expect(page.getByTestId('join-nim-fact')).toHaveText('Sudah dicatat pengajar');
 		await expect(page.getByLabel('NIM')).toHaveCount(0);
 		await page.getByRole('button', { name: 'Gabung' }).click();
-		await expect(page).toHaveURL('/projects');
+		await expect(page).toHaveURL(`/kelas/${JOINED_CLASSROOM_ID}`);
 		const accept = student.calls.find((call) => call.method === 'POST');
 		expect(accept?.body).toEqual({ student_number: null });
 	});
@@ -297,7 +298,7 @@ test.describe('an invitation email', () => {
 		expect(student.calls.filter((call) => call.method === 'POST')).toEqual([]);
 		await page.getByLabel('NIM').fill('2207411030');
 		await page.getByRole('button', { name: 'Gabung' }).click();
-		await expect(page).toHaveURL('/projects');
+		await expect(page).toHaveURL(`/kelas/${JOINED_CLASSROOM_ID}`);
 		expect(student.calls.find((call) => call.method === 'POST')?.body).toEqual({
 			student_number: '2207411030'
 		});

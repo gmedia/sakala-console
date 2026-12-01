@@ -1,0 +1,20 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"id": "01a22fb0-4623-7795-b46d-6dee9db1ebcf",
+			"classroom_id": "01a22fb0-439f-7960-9140-4c41b7b7bca3",
+			"title": "API daftar buku",
+			"description": "REST API dengan satu endpoint GET /api/v1/books yang menjawab JSON.",
+			"template_repository": null,
+			"template_url": null,
+			"template_generate_url": null,
+			"check_path": "/api/v1/books",
+			"due_at": "2026-12-15T17:00:00+00:00",
+			"allows_late": false,
+			"position": 2,
+			"created_at": "2026-12-01T03:00:00+00:00",
+			"updated_at": "2026-12-01T03:00:00+00:00"
+		}
+	}
+}

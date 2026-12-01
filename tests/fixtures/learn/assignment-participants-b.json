@@ -1,0 +1,354 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"enrollment_id": "01a22fb0-4441-701c-a677-4235d52afb70",
+				"seat_workspace_id": "01a22fb0-443b-7f85-9330-ec02669d8107",
+				"account": {
+					"id": 3,
+					"name": "Dewi Anggraini",
+					"username": "dewi"
+				},
+				"student_number": "2207411001",
+				"progress": {
+					"status": "in_progress",
+					"failure_category": null,
+					"submission_id": "01a22fb0-478a-7672-84ef-def2dba3a7b2",
+					"project": {
+						"id": "01a22fb0-46b0-7a0c-aa0b-3ba567a6d863",
+						"name": "API Buku Dewi",
+						"public_url": "https://api-buku-dewi.sakala.app",
+						"runtime_status": "not_deployed"
+					},
+					"check_url": "https://api-buku-dewi.sakala.app/api/v1/books",
+					"latest_deployment": {
+						"id": "01a22fb0-47d4-7b95-8b2e-e000220a4fa1",
+						"sequence": 1,
+						"status": "building",
+						"commit_sha": "1a2b3c4d5e6f708192a3b4c5d6e7f80912a3b4c5",
+						"created_at": "2026-12-03T04:58:00+00:00",
+						"finished_at": null
+					},
+					"running_commit_sha": null,
+					"submitted": false,
+					"submitted_at": null,
+					"submitted_deployment_id": null,
+					"submitted_commit_sha": null,
+					"late": null,
+					"last_check": null
+				}
+			},
+			{
+				"enrollment_id": "01a22fb0-4479-71d7-ac41-f24ce761e920",
+				"seat_workspace_id": "01a22fb0-4474-75f7-bec4-61617237639c",
+				"account": {
+					"id": 4,
+					"name": "Ani Lestari",
+					"username": "ani"
+				},
+				"student_number": "2207411002",
+				"progress": {
+					"status": "not_started",
+					"failure_category": null,
+					"submission_id": null,
+					"project": null,
+					"check_url": null,
+					"latest_deployment": null,
+					"running_commit_sha": null,
+					"submitted": false,
+					"submitted_at": null,
+					"submitted_deployment_id": null,
+					"submitted_commit_sha": null,
+					"late": null,
+					"last_check": null
+				}
+			},
+			{
+				"enrollment_id": "01a22fb0-4492-7ed4-9d79-d678842af961",
+				"seat_workspace_id": "01a22fb0-448e-7ba1-9075-e1a72ea84f7c",
+				"account": {
+					"id": 5,
+					"name": "Bayu Pratama",
+					"username": "bayu"
+				},
+				"student_number": "2207411003",
+				"progress": {
+					"status": "not_started",
+					"failure_category": null,
+					"submission_id": null,
+					"project": null,
+					"check_url": null,
+					"latest_deployment": null,
+					"running_commit_sha": null,
+					"submitted": false,
+					"submitted_at": null,
+					"submitted_deployment_id": null,
+					"submitted_commit_sha": null,
+					"late": null,
+					"last_check": null
+				}
+			},
+			{
+				"enrollment_id": "01a22fb0-44b1-74c0-98a0-3f4a609107de",
+				"seat_workspace_id": "01a22fb0-44ac-72f5-a5fd-5f1015c0e48c",
+				"account": {
+					"id": 6,
+					"name": "Citra Maharani",
+					"username": "citra"
+				},
+				"student_number": "2207411004",
+				"progress": {
+					"status": "not_started",
+					"failure_category": null,
+					"submission_id": null,
+					"project": null,
+					"check_url": null,
+					"latest_deployment": null,
+					"running_commit_sha": null,
+					"submitted": false,
+					"submitted_at": null,
+					"submitted_deployment_id": null,
+					"submitted_commit_sha": null,
+					"late": null,
+					"last_check": null
+				}
+			},
+			{
+				"enrollment_id": "01a22fb0-44d0-74e5-b3aa-ce3039c27a4e",
+				"seat_workspace_id": "01a22fb0-44ca-7bc2-975b-6e72590159ae",
+				"account": {
+					"id": 7,
+					"name": "Eko Saputra",
+					"username": "eko"
+				},
+				"student_number": "2207411005",
+				"progress": {
+					"status": "not_started",
+					"failure_category": null,
+					"submission_id": null,
+					"project": null,
+					"check_url": null,
+					"latest_deployment": null,
+					"running_commit_sha": null,
+					"submitted": false,
+					"submitted_at": null,
+					"submitted_deployment_id": null,
+					"submitted_commit_sha": null,
+					"late": null,
+					"last_check": null
+				}
+			},
+			{
+				"enrollment_id": "01a22fb0-44e9-76dd-9cd3-4e22c54680bb",
+				"seat_workspace_id": "01a22fb0-44e6-76ac-93bd-ced251f617f1",
+				"account": {
+					"id": 8,
+					"name": "Fajar Nugroho",
+					"username": "fajar"
+				},
+				"student_number": "2207411006",
+				"progress": {
+					"status": "not_started",
+					"failure_category": null,
+					"submission_id": null,
+					"project": null,
+					"check_url": null,
+					"latest_deployment": null,
+					"running_commit_sha": null,
+					"submitted": false,
+					"submitted_at": null,
+					"submitted_deployment_id": null,
+					"submitted_commit_sha": null,
+					"late": null,
+					"last_check": null
+				}
+			},
+			{
+				"enrollment_id": "01a22fb0-4506-70c8-9a85-9c3ddb08ab58",
+				"seat_workspace_id": "01a22fb0-4502-73f7-bac7-8a6372cf0192",
+				"account": {
+					"id": 9,
+					"name": "Gita Permata",
+					"username": "gita"
+				},
+				"student_number": "2207411007",
+				"progress": {
+					"status": "not_started",
+					"failure_category": null,
+					"submission_id": null,
+					"project": null,
+					"check_url": null,
+					"latest_deployment": null,
+					"running_commit_sha": null,
+					"submitted": false,
+					"submitted_at": null,
+					"submitted_deployment_id": null,
+					"submitted_commit_sha": null,
+					"late": null,
+					"last_check": null
+				}
+			},
+			{
+				"enrollment_id": "01a22fb0-4520-7c1c-8edb-a6198dd0524b",
+				"seat_workspace_id": "01a22fb0-451d-7547-bb51-8b924cce03d6",
+				"account": {
+					"id": 10,
+					"name": "Hendra Wijaya",
+					"username": "hendra"
+				},
+				"student_number": "2207411008",
+				"progress": {
+					"status": "not_started",
+					"failure_category": null,
+					"submission_id": null,
+					"project": null,
+					"check_url": null,
+					"latest_deployment": null,
+					"running_commit_sha": null,
+					"submitted": false,
+					"submitted_at": null,
+					"submitted_deployment_id": null,
+					"submitted_commit_sha": null,
+					"late": null,
+					"last_check": null
+				}
+			},
+			{
+				"enrollment_id": "01a22fb0-453d-7687-a15e-5276247bd39c",
+				"seat_workspace_id": "01a22fb0-4539-76d9-9d71-4022afad0fdb",
+				"account": {
+					"id": 11,
+					"name": "Indah Sari",
+					"username": "indah"
+				},
+				"student_number": "2207411009",
+				"progress": {
+					"status": "not_started",
+					"failure_category": null,
+					"submission_id": null,
+					"project": null,
+					"check_url": null,
+					"latest_deployment": null,
+					"running_commit_sha": null,
+					"submitted": false,
+					"submitted_at": null,
+					"submitted_deployment_id": null,
+					"submitted_commit_sha": null,
+					"late": null,
+					"last_check": null
+				}
+			},
+			{
+				"enrollment_id": "01a22fb0-455d-7ac0-9351-f8b67ce155a1",
+				"seat_workspace_id": "01a22fb0-455a-70ac-81d4-39870f0a3dde",
+				"account": {
+					"id": 12,
+					"name": "Joko Susilo",
+					"username": "joko"
+				},
+				"student_number": "2207411010",
+				"progress": {
+					"status": "not_started",
+					"failure_category": null,
+					"submission_id": null,
+					"project": null,
+					"check_url": null,
+					"latest_deployment": null,
+					"running_commit_sha": null,
+					"submitted": false,
+					"submitted_at": null,
+					"submitted_deployment_id": null,
+					"submitted_commit_sha": null,
+					"late": null,
+					"last_check": null
+				}
+			},
+			{
+				"enrollment_id": "01a22fb0-4579-7f2f-9d76-68ec85041486",
+				"seat_workspace_id": "01a22fb0-4577-7066-8a5f-83c9fc5e02d5",
+				"account": {
+					"id": 13,
+					"name": "Kartika Dewi",
+					"username": "kartika"
+				},
+				"student_number": "2207411011",
+				"progress": {
+					"status": "not_started",
+					"failure_category": null,
+					"submission_id": null,
+					"project": null,
+					"check_url": null,
+					"latest_deployment": null,
+					"running_commit_sha": null,
+					"submitted": false,
+					"submitted_at": null,
+					"submitted_deployment_id": null,
+					"submitted_commit_sha": null,
+					"late": null,
+					"last_check": null
+				}
+			},
+			{
+				"enrollment_id": "01a22fb0-4592-7385-8d11-0185976d777b",
+				"seat_workspace_id": "01a22fb0-458d-7439-8e50-e6b7647fce45",
+				"account": {
+					"id": 14,
+					"name": "Lukman Hakim",
+					"username": "lukman"
+				},
+				"student_number": "2207411012",
+				"progress": {
+					"status": "not_started",
+					"failure_category": null,
+					"submission_id": null,
+					"project": null,
+					"check_url": null,
+					"latest_deployment": null,
+					"running_commit_sha": null,
+					"submitted": false,
+					"submitted_at": null,
+					"submitted_deployment_id": null,
+					"submitted_commit_sha": null,
+					"late": null,
+					"last_check": null
+				}
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/app/assignments/01a22fb0-4623-7795-b46d-6dee9db1ebcf/participants?per_page=100&page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/app/assignments/01a22fb0-4623-7795-b46d-6dee9db1ebcf/participants?per_page=100&page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/app/assignments/01a22fb0-4623-7795-b46d-6dee9db1ebcf/participants?per_page=100&page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/app/assignments/01a22fb0-4623-7795-b46d-6dee9db1ebcf/participants",
+			"per_page": 100,
+			"to": 12,
+			"total": 12
+		}
+	}
+}

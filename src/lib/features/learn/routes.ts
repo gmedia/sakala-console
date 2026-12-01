@@ -27,3 +27,39 @@ export function classroomSettingsHref(classroomId: string): ResolvedPathname {
 
 /** The class link card on the roster page; the class page's steps lead to it. */
 export const JOIN_LINK_ANCHOR = 'tautan-kelas';
+
+export function classroomAssignmentsHref(classroomId: string): ResolvedPathname {
+	return resolve(`/kelas/${classroomId}/penugasan`);
+}
+
+export function newAssignmentHref(classroomId: string): ResolvedPathname {
+	return resolve(`/kelas/${classroomId}/penugasan/baru`);
+}
+
+/** The summary for staff; the steps for a participant. */
+export function assignmentHref(classroomId: string, assignmentId: string): ResolvedPathname {
+	return resolve(`/kelas/${classroomId}/penugasan/${assignmentId}`);
+}
+
+export function editAssignmentHref(classroomId: string, assignmentId: string): ResolvedPathname {
+	return resolve(`/kelas/${classroomId}/penugasan/${assignmentId}/ubah`);
+}
+
+export function assignmentParticipantHref(
+	classroomId: string,
+	assignmentId: string,
+	enrollmentId: string
+): ResolvedPathname {
+	return resolve(`/kelas/${classroomId}/penugasan/${assignmentId}/peserta/${enrollmentId}`);
+}
+
+export function projectHref(projectId: string): string {
+	return resolveRoute('/(app)/projects/[id]', { id: projectId });
+}
+
+export function deploymentHref(projectId: string, deploymentId: string): string {
+	return resolveRoute('/(app)/projects/[id]/deployments/[deploymentId]', {
+		id: projectId,
+		deploymentId
+	});
+}

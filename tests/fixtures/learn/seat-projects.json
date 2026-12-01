@@ -1,0 +1,101 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a22fb0-46b0-7a0c-aa0b-3ba567a6d863",
+				"name": "API Buku Dewi",
+				"repository_full_name": "sakala-demo/at-explicabo-aliquid-rerum",
+				"repository_source": "public_url",
+				"github_installation_id": null,
+				"github_repository_id": null,
+				"branch": "main",
+				"thumbnail_url": null,
+				"public_url": "https://api-buku-dewi.sakala.app",
+				"runtime_status": "not_deployed",
+				"suspension": null,
+				"latest_deployment": null,
+				"stack": null,
+				"last_deployed_at": null,
+				"databases": [],
+				"buckets": [],
+				"workspace": {
+					"id": "01a22fb0-443b-7f85-9330-ec02669d8107",
+					"name": "Pemrograman Web A · Kursi 1",
+					"slug": "pemrograman-web-a-kursi-1",
+					"type": "class_seat"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a22fb0-46ae-7e62-b837-73ed11196437",
+				"name": "Profil Dewi",
+				"repository_full_name": "sakala-demo/culpa-dolores-accusamus",
+				"repository_source": "public_url",
+				"github_installation_id": null,
+				"github_repository_id": null,
+				"branch": "main",
+				"thumbnail_url": null,
+				"public_url": "https://profil-dewi.sakala.app",
+				"runtime_status": "running",
+				"suspension": null,
+				"latest_deployment": {
+					"id": "01a22fb0-46be-7326-8645-5f77a74a951c",
+					"sequence": 1,
+					"status": "succeeded",
+					"branch": "main",
+					"commit_sha": "9f3c2a1b7e4d6c8a0b1f2e3d4c5b6a7980716253",
+					"commit_message": null,
+					"created_at": "2026-12-01T02:10:00+00:00",
+					"finished_at": "2026-12-01T02:12:00+00:00"
+				},
+				"stack": null,
+				"last_deployed_at": null,
+				"databases": [],
+				"buckets": [],
+				"workspace": {
+					"id": "01a22fb0-443b-7f85-9330-ec02669d8107",
+					"name": "Pemrograman Web A · Kursi 1",
+					"slug": "pemrograman-web-a-kursi-1",
+					"type": "class_seat"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/app/projects?workspace_id=01a22fb0-443b-7f85-9330-ec02669d8107&per_page=6&page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/app/projects?workspace_id=01a22fb0-443b-7f85-9330-ec02669d8107&per_page=6&page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/app/projects?workspace_id=01a22fb0-443b-7f85-9330-ec02669d8107&per_page=6&page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/app/projects",
+			"per_page": 6,
+			"to": 2,
+			"total": 2
+		}
+	}
+}
