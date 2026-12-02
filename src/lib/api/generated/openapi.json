@@ -32540,6 +32540,41 @@
                 ],
                 "title": "ParticipantAssignmentResource"
             },
+            "PendingResourceChange": {
+                "type": "string",
+                "description": "What happened to an attached resource since the active deployment (`pending_changes.resources[].change`).\n| |\n|---|\n| `attached` <br/> Attached after the active deployment was created. |\n| `detached` <br/> Detached since: the running deployment still has its variables. |\n| `replaced` <br/> Another resource of the same type is attached now. |\n| `updated` <br/> The same resource hands over other credentials or another address: a rotated password or key, a moved Valkey store. |",
+                "enum": [
+                    "attached",
+                    "detached",
+                    "replaced",
+                    "updated"
+                ],
+                "title": "PendingResourceChange"
+            },
+            "PendingResourceType": {
+                "type": "string",
+                "description": "The managed resource a pending change is about (`pending_changes.resources[].type` of ProjectResource).\n| |\n|---|\n| `database` <br/>  |\n| `bucket` <br/>  |\n| `valkey` <br/> Only while SAKALA_VALKEY_ENABLED is on (ADR-023). |",
+                "enum": [
+                    "database",
+                    "bucket",
+                    "valkey"
+                ],
+                "title": "PendingResourceType"
+            },
+            "PendingSettingChange": {
+                "type": "string",
+                "description": "A project setting that differs from what the active deployment was created with (`pending_changes.settings` of ProjectResource, PendingChangesPresenter). Each case is one deploy-relevant setting of DeploymentConfigFingerprint.\n| |\n|---|\n| `branch` <br/>  |\n| `port` <br/> `effective_port`: a configured port, or a newly detected one while none is configured. |\n| `build_command` <br/>  |\n| `start_command` <br/>  |\n| `release_command` <br/>  |\n| `root_directory` <br/>  |\n| `replicas` <br/>  |",
+                "enum": [
+                    "branch",
+                    "port",
+                    "build_command",
+                    "start_command",
+                    "release_command",
+                    "root_directory",
+                    "replicas"
+                ],
+                "title": "PendingSettingChange"
+            },
             "PilotLimitsResource": {
                 "type": "object",
                 "properties": {
@@ -33891,6 +33926,109 @@
                         "type": "boolean",
                         "description": "True while the serving deployment was created with another deploy-relevant configuration: branch, port,\nbuild configuration, replicas, environment variables, or the attached database or bucket (attaching,\ndetaching, and a rotated password or key). Changing a value back makes it false again."
                     },
+                    "pending_changes": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "What a redeploy would apply, by name and kind, never a value: the project's variables added, changed, and\nremoved, the settings that differ, worker processes (empty lists while workers are off), and attached\nresources (`attached`, `detached`, `replaced`, or `updated` for a rotated password or key). Compared with\nthe active deployment `deployment_sequence`. Null while `redeploy_required` is false, and when that\ndeployment was created before Sakala recorded what it ran with: show the plain notice then. A change set\nback to its old value is not listed. See docs/API_CONVENTIONS.md#perubahan-yang-menunggu-deploy.",
+                        "properties": {
+                            "deployment_id": {
+                                "type": "string"
+                            },
+                            "deployment_sequence": {
+                                "type": "integer"
+                            },
+                            "variables": {
+                                "type": "object",
+                                "properties": {
+                                    "added": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "changed": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "removed": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "added",
+                                    "changed",
+                                    "removed"
+                                ]
+                            },
+                            "settings": {
+                                "type": "array",
+                                "items": {
+                                    "$ref": "#/components/schemas/PendingSettingChange"
+                                }
+                            },
+                            "processes": {
+                                "type": "object",
+                                "properties": {
+                                    "added": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "changed": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "removed": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "string"
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "added",
+                                    "changed",
+                                    "removed"
+                                ]
+                            },
+                            "resources": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "type": {
+                                            "$ref": "#/components/schemas/PendingResourceType"
+                                        },
+                                        "change": {
+                                            "$ref": "#/components/schemas/PendingResourceChange"
+                                        }
+                                    },
+                                    "required": [
+                                        "type",
+                                        "change"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "deployment_id",
+                            "deployment_sequence",
+                            "variables",
+                            "settings",
+                            "processes",
+                            "resources"
+                        ]
+                    },
                     "active_deployment_id": {
                         "type": [
                             "string",
@@ -34469,6 +34607,7 @@
                     "auto_deploy_pause",
                     "restart",
                     "redeploy_required",
+                    "pending_changes",
                     "active_deployment_id",
                     "latest_deployment",
                     "preview_status",
