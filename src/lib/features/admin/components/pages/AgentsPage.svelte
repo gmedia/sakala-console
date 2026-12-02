@@ -16,6 +16,8 @@
 	import FilterSelect from '../FilterSelect.svelte';
 	import ListPagination from '../ListPagination.svelte';
 	import ReasonDialog from '../ReasonDialog.svelte';
+	import NodeCapacityMeters from '../NodeCapacityMeters.svelte';
+	import { CAPACITY_HELP, nodeCapacity } from '../../node-capacity';
 	import TokenOnceDialog from '../TokenOnceDialog.svelte';
 	import { publicConfig } from '$lib/config/public';
 	import { createAdminAgentsQuery, createAdminCountQuery } from '../../queries';
@@ -129,6 +131,8 @@
 					<dd>Token sudah dibuat, tapi agent belum mengirim heartbeat pertama.</dd>
 					<dt class="font-medium">Token dicabut</dt>
 					<dd>Node tidak bisa lagi autentikasi atau menerima command.</dd>
+					<dt class="font-medium">Kapasitas</dt>
+					<dd>{CAPACITY_HELP.source} {CAPACITY_HELP.thresholds}</dd>
 				</dl>
 			</LearnMore>
 		</div>
@@ -179,6 +183,7 @@
 				columns={[
 					{ label: 'Node' },
 					{ label: 'Status' },
+					{ label: 'Kapasitas' },
 					{ label: 'Token' },
 					{ label: 'Hostname' },
 					{ label: 'Network' },
@@ -197,6 +202,7 @@
 					{#each query.data?.data ?? [] as agent (agent.id)}
 						{@const status = agentStatus(agent.status)}
 						{@const auth = authStatus(agent.auth_status)}
+						{@const capacity = nodeCapacity(agent)}
 						<tr class="hover:bg-background">
 							<td class="px-4 py-3">
 								<a
@@ -209,6 +215,18 @@
 								</p>
 							</td>
 							<td class="px-4 py-3"><Badge tone={status.tone}>{status.label}</Badge></td>
+							<td class="px-4 py-3">
+								{#if capacity.reported}
+									{#if capacity.stale}
+										<p class="mb-1 text-xs text-muted">
+											Data terakhir: {formatRelativeTime(capacity.reportedAt)}
+										</p>
+									{/if}
+									<NodeCapacityMeters {capacity} variant="compact" />
+								{:else}
+									<span class="text-muted">Belum ada data</span>
+								{/if}
+							</td>
 							<td class="px-4 py-3"><Badge tone={auth.tone}>{auth.label}</Badge></td>
 							<td class="px-4 py-3 font-mono text-xs">{agent.hostname ?? '-'}</td>
 							<td class="px-4 py-3 font-mono text-xs">{agent.runtime_network ?? '-'}</td>
