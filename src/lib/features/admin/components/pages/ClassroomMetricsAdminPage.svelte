@@ -60,11 +60,10 @@
 				>
 			{/if}
 			{#if totals && totals.suppressed_snapshots_count > 0}
-				<Badge tone="neutral">
-					<span data-testid="suppressed-snapshots-count"
-						>{COPY.snapshotsSuppressed(totals.suppressed_snapshots_count)}</span
-					>
-				</Badge>
+				<!-- A sentence, not a badge: it says why some classes are left out of the totals. -->
+				<p class="min-w-0 text-sm text-foreground" data-testid="suppressed-snapshots-count">
+					{COPY.snapshotsSuppressed(totals.suppressed_snapshots_count)}
+				</p>
 			{/if}
 		</div>
 	{/snippet}

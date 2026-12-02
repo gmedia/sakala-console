@@ -276,7 +276,9 @@
 				{ label: 'Undangan hidup', value: formatNumber(classroom.invitations_count) },
 				{ label: 'Penugasan', value: formatNumber(classroom.assignments_count) },
 				{ label: 'Snapshot tenggat', value: formatNumber(classroom.snapshots_count) },
-				{ label: 'Diakhiri admin', value: formatWibDate(classroom.ended_by_admin_at) },
+				...(classroom.ended_by_admin_at
+					? [{ label: 'Diakhiri admin', value: formatWibDate(classroom.ended_by_admin_at) }]
+					: []),
 				{ label: 'Dibuat', value: formatWibDate(classroom.created_at) }
 			]}
 		/>

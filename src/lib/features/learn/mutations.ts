@@ -34,6 +34,7 @@ import {
 	type ClassroomSurveyAnswer
 } from '$lib/api/resources/classroom-pilot';
 import { moveProjectToPersonal } from '$lib/features/projects/api';
+import { projectKeys } from '$lib/features/projects/queries';
 
 type Client = ReturnType<typeof useQueryClient>;
 
@@ -283,9 +284,10 @@ export function createMoveProjectMutation() {
 	const client = useQueryClient();
 	return createMutation(() => ({
 		mutationFn: ({ projectId }: { projectId: string }) => moveProjectToPersonal(projectId),
-		onSuccess: (_project, { projectId }) => {
-			void client.invalidateQueries({ queryKey: queryKeys.projects.detail(projectId) });
-			void client.invalidateQueries({ queryKey: queryKeys.projects.lists });
+		onSuccess: (project, { projectId }) => {
+			// The project pages read `projectKeys.detail`; the answer already says where it lives now.
+			client.setQueryData(projectKeys.detail(projectId), project);
+			void client.invalidateQueries({ queryKey: projectKeys.all });
 			void client.invalidateQueries({ queryKey: queryKeys.workspaces.all });
 			void client.invalidateQueries({ queryKey: queryKeys.pilotLimits });
 			void client.invalidateQueries({ queryKey: queryKeys.assignments.all });
