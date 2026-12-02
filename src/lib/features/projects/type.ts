@@ -131,6 +131,17 @@ type ProjectVariableChangesFields = Partial<
 >;
 export type VariableChanges = components['schemas']['ProjectResource']['variable_changes'];
 
+/**
+ * What a redeploy would apply, by name and kind (sakala-api, P-21). An older API leaves it out;
+ * `null` while no redeploy is required or the live deployment predates it.
+ */
+type ProjectPendingChangesFields = Partial<
+	Pick<components['schemas']['ProjectResource'], 'pending_changes'>
+>;
+export type PendingChanges = NonNullable<
+	components['schemas']['ProjectResource']['pending_changes']
+>;
+
 type DeploymentContractFields = Pick<
 	components['schemas']['DeploymentResource'],
 	'is_active' | 'cancel_requested_at' | 'queue_state' | 'failure'
@@ -205,6 +216,7 @@ export interface Project
 		ProjectValkeyFields,
 		ProjectLatestDeploymentFields,
 		ProjectVariableChangesFields,
+		ProjectPendingChangesFields,
 		ProjectRollbackFields {}
 
 /** `id` is an integer (an auto-increment key), and the routes take it as one. */
