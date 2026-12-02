@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Kamu sudah dikeluarkan dari kelas ini, jadi ruang peserta ini tidak bisa dipakai untuk deploy lagi. Pindahkan proyekmu ke workspace pribadi sebelum ruang ini dihapus.",
+		"code": "CLASSROOM_PARTICIPANT_REMOVED"
+	}
+}

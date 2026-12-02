@@ -1,0 +1,10 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Workspace pribadimu sudah punya database bernama profil-db. Ganti salah satu namanya dulu.",
+		"code": "PROJECT_MOVE_BLOCKED",
+		"reason": "name_taken",
+		"resource_type": "database",
+		"resource_name": "profil-db"
+	}
+}
