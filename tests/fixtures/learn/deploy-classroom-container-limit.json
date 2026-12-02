@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kelas sedang menjalankan 5 aplikasi, lebih dari batasnya 3. Coba deploy lagi beberapa menit lagi; aplikasi yang tidak dibuka tidur sendiri setelah 10 menit.",
+		"code": "CLASSROOM_CONTAINER_LIMIT",
+		"limit": 3,
+		"in_use": 5
+	}
+}

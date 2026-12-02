@@ -1,0 +1,71 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a23875-ac87-70b0-adc6-52ff822cb698",
+				"assignment_id": "01a23875-ab1b-7f3f-8c4f-891ab32421cc",
+				"classroom_id": "01a23875-aac3-7a87-8fe3-eec5cb82bb5f",
+				"host_workspace_id": "01a23875-aaba-7b0a-b17c-2176e0ea1c8f",
+				"classroom_name": "Pemrograman Web A",
+				"assignment_title": "Deploy halaman profil",
+				"due_at": "2026-12-05T17:00:00+00:00",
+				"taken_at": "2026-12-05T17:00:40+00:00",
+				"participants_count": 6,
+				"suppressed": false,
+				"counts": {
+					"not_started": 2,
+					"moved": 1,
+					"in_progress": 0,
+					"failed": 1,
+					"unchecked": 0,
+					"unhealthy": 0,
+					"healthy": 2
+				},
+				"failure_categories": [
+					{
+						"category": "build",
+						"count": 1
+					}
+				],
+				"submitted_count": 1,
+				"late_count": 0
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/admin/assignment-snapshots?classroom_id=01a23875-aac3-7a87-8fe3-eec5cb82bb5f&page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/admin/assignment-snapshots?classroom_id=01a23875-aac3-7a87-8fe3-eec5cb82bb5f&page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/admin/assignment-snapshots?classroom_id=01a23875-aac3-7a87-8fe3-eec5cb82bb5f&page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/admin/assignment-snapshots",
+			"per_page": 25,
+			"to": 1,
+			"total": 1
+		}
+	}
+}

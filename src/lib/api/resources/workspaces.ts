@@ -19,6 +19,28 @@ export type WorkspaceType = z.infer<typeof workspaceTypeSchema>;
 
 export const limitProfileRefSchema = z.object({ id: z.string(), name: z.string() });
 
+/**
+ * The class of a class seat (docs/LEARN.md, "Menemukan kelas dari ruang peserta"). The fields after
+ * `ends_at` come with the end of a class (sakala-api #238); an older API leaves them out, which reads
+ * as a seat that stays.
+ */
+export const seatClassroomSchema = z.object({
+	id: z.string(),
+	name: z.string(),
+	status: z.string(),
+	ends_at: z.string(),
+	/** When the class's participant data goes (`ends_at` + `archive_days`); null while it runs. */
+	purge_at: z.string().nullable().default(null),
+	/** `removed` once a teacher took the owner out of the class; read as a string. */
+	seat_status: z.string().default('active'),
+	/**
+	 * When this seat and its projects are deleted unless moved first: the class's `purge_at`, or 14
+	 * days after the owner was removed. Null while the seat stays.
+	 */
+	seat_deletes_at: z.string().nullable().default(null)
+});
+export type SeatClassroom = z.output<typeof seatClassroomSchema>;
+
 export const workspaceSchema = z.object({
 	id: z.string(),
 	name: z.string(),
@@ -38,10 +60,7 @@ export const workspaceSchema = z.object({
 	 * (`active`, `archived`, `purged`, read as a string), and end. Null for every other type, and
 	 * missing from an API before sakala-api #236, which reads as null.
 	 */
-	classroom: z
-		.object({ id: z.string(), name: z.string(), status: z.string(), ends_at: z.string() })
-		.nullable()
-		.default(null),
+	classroom: seatClassroomSchema.nullable().default(null),
 	/** Projects in the workspace, not counting deleted ones waiting for purge. */
 	projects_count: z.number().int().nonnegative(),
 	/** Deployments queued or running there now, the number its concurrent deployment limit counts. */

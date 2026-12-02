@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Survei ini untuk pengajar yang mengajar kelas sebelum kelas selesai.",
+		"code": "CLASSROOM_SURVEY_NOT_ELIGIBLE"
+	}
+}

@@ -1,0 +1,23 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a23875-ac82-72b8-afd3-79263d85032f",
+				"assignment_id": "01a23875-ab1f-790e-a50f-ea3d9bdf457a",
+				"classroom_id": "01a23875-aac9-7570-9761-14b1d4130caf",
+				"host_workspace_id": "01a23875-aaba-7b0a-b17c-2176e0ea1c8f",
+				"classroom_name": "Kelas singkat",
+				"assignment_title": "Halo dunia",
+				"due_at": "2026-12-04T17:00:00+00:00",
+				"taken_at": "2026-12-05T17:00:40+00:00",
+				"participants_count": 2,
+				"suppressed": true,
+				"counts": null,
+				"failure_categories": null,
+				"submitted_count": null,
+				"late_count": null
+			}
+		]
+	}
+}

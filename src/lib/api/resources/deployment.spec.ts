@@ -62,6 +62,7 @@ const validDeployment: Deployment = {
 	finalization_deferred: false,
 	finalization_deferred_reason: null,
 	is_active: true,
+	queue_position: null,
 	cancel_requested_at: null,
 	queue_state: null,
 	agent_node_id: null,
