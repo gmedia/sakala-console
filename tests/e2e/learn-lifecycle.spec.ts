@@ -26,6 +26,9 @@ import {
  * and #240 (tests/fixtures/learn).
  */
 
+// Dates are read in WIB, as Console users see them, whatever the machine's zone (CI runs in UTC).
+test.use({ timezoneId: 'Asia/Jakarta' });
+
 const dialog = (page: Page) => page.getByRole('dialog');
 
 test.describe('participants', () => {
