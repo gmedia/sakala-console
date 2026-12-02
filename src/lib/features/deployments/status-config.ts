@@ -313,7 +313,7 @@ function getRunningMessage(
 				desc:
 					queuePosition === 1
 						? `${position}. Deployment ini yang berikutnya diambil server.`
-						: `${position}. Server mengambil deployment ini setelah build di depannya selesai. Angka ini perkiraan.`
+						: `${position}. Server mengambil deployment ini setelah build di depannya selesai, jadi urutannya bisa bergeser.`
 			};
 		}
 		return {
