@@ -27,6 +27,7 @@
 	} from '../../settings-anchors';
 	import { SETTINGS_HELP_LINKS, SETTINGS_PANEL_COPY } from '../../settings-panel';
 	import ProjectDangerZone from '../detail/ProjectDangerZone.svelte';
+	import SeatProjectMove from '$lib/features/learn/components/SeatProjectMove.svelte';
 	import ProjectSettingsForm from '../detail/ProjectSettingsForm.svelte';
 	import RedeployRequiredNotice from '../detail/RedeployRequiredNotice.svelte';
 	import ProjectSettingsNav from './ProjectSettingsNav.svelte';
@@ -124,7 +125,10 @@
 			{#if access.readOnly}
 				{@render unavailable(SETTINGS_PANEL_COPY.dangerReadOnly, 'danger-read-only')}
 			{:else}
-				<ProjectDangerZone {project} />
+				<div class="flex flex-col gap-4">
+					<SeatProjectMove {project} variant="settings" />
+					<ProjectDangerZone {project} />
+				</div>
 			{/if}
 		{:else if !workloads.settled}
 			{@render waiting(SETTINGS_PANEL_COPY.loading(section.label))}

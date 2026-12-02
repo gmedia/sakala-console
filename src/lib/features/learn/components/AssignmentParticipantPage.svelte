@@ -3,6 +3,7 @@
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import ArrowLeft from 'phosphor-svelte/lib/ArrowLeft';
 	import { ApiError } from '$lib/api/errors';
+	import { formatDate } from '$lib/utils/date';
 	import type { Classroom } from '$lib/api/resources/classrooms';
 	import EmptyState from '$lib/components/feedback/EmptyState.svelte';
 	import ErrorBlock from '$lib/components/feedback/ErrorBlock.svelte';
@@ -185,7 +186,13 @@
 				data-testid="participant-facts"
 			>
 				<h3 id="facts-heading" class="text-base font-semibold text-foreground">Proyek</h3>
-				{#if !progress.project}
+				{#if !progress.project && progress.project_moved_at}
+					<p class="text-sm text-foreground" data-testid="participant-project-moved">
+						Peserta memindahkan proyeknya ke workspace pribadi {formatDate(
+							progress.project_moved_at
+						)}, jadi proyeknya tidak bisa dibuka lagi. Yang sudah dikumpulkan tetap tercatat.
+					</p>
+				{:else if !progress.project}
 					<p class="text-sm text-muted">Peserta ini belum menautkan proyek.</p>
 				{:else}
 					<dl class="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-[max-content_minmax(0,1fr)]">

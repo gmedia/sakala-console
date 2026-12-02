@@ -5,7 +5,10 @@ import {
 	createClassroom,
 	createClassroomJoinLink,
 	deleteClassroom,
+	endClassroom,
 	revokeClassroomJoinLink,
+	updateClassroom,
+	type ClassroomUpdate,
 	type Classroom,
 	type ClassroomJoinLink,
 	type ClassroomPayload
@@ -15,6 +18,7 @@ import {
 	changeClassroomStaffRole,
 	importClassroomRoster,
 	previewClassroomRoster,
+	removeClassroomParticipant,
 	removeClassroomStaff,
 	resendClassroomInvitation,
 	revokeClassroomInvitation,
@@ -24,6 +28,12 @@ import {
 	type RosterImport
 } from '$lib/api/resources/classroom-roster';
 import { listWorkspaces } from '$lib/api/resources/workspaces';
+import {
+	answerClassroomSurvey,
+	type ClassroomSurvey,
+	type ClassroomSurveyAnswer
+} from '$lib/api/resources/classroom-pilot';
+import { moveProjectToPersonal } from '$lib/features/projects/api';
 
 type Client = ReturnType<typeof useQueryClient>;
 
@@ -207,5 +217,79 @@ export function createRevokeInvitationMutation() {
 		mutationFn: ({ classroomId, invitationId }: StaffTarget & { invitationId: string }) =>
 			revokeClassroomInvitation(classroomId, invitationId),
 		onSuccess: (_result, { classroomId }) => afterRosterChange(client, classroomId)
+	}));
+}
+
+/**
+ * A class that ended or opened again changes its status, its dates, and what the host's list shows,
+ * and the survey opens or closes with it.
+ */
+function afterClassroomChange(client: Client, classroom: Classroom) {
+	client.setQueryData(queryKeys.classrooms.detail(classroom.id), classroom);
+	void client.invalidateQueries({
+		queryKey: queryKeys.workspaces.classrooms(classroom.host_workspace_id)
+	});
+	void client.invalidateQueries({ queryKey: queryKeys.classrooms.survey(classroom.id) });
+	void client.invalidateQueries({ queryKey: queryKeys.classrooms.participantsAll(classroom.id) });
+}
+
+/** A new end date (extends, or opens an ended class again) or archive period. */
+export function createUpdateClassroomMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: ({ classroomId, payload }: StaffTarget & { payload: ClassroomUpdate }) =>
+			updateClassroom(classroomId, payload),
+		onSuccess: (classroom: Classroom) => afterClassroomChange(client, classroom)
+	}));
+}
+
+export function createEndClassroomMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: ({ classroomId }: StaffTarget) => endClassroom(classroomId),
+		onSuccess: (classroom: Classroom) => afterClassroomChange(client, classroom)
+	}));
+}
+
+/** Takes an active participant out: the roster, the counts, and the summaries all change. */
+export function createRemoveParticipantMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: ({ classroomId, enrollmentId }: StaffTarget & { enrollmentId: string }) =>
+			removeClassroomParticipant(classroomId, enrollmentId),
+		onSuccess: (_row: ClassroomParticipant, { classroomId }) => {
+			afterRosterChange(client, classroomId);
+			void client.invalidateQueries({ queryKey: queryKeys.assignments.all });
+		}
+	}));
+}
+
+export function createAnswerSurveyMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: ({ classroomId, answer }: StaffTarget & { answer: ClassroomSurveyAnswer }) =>
+			answerClassroomSurvey(classroomId, answer),
+		onSuccess: (survey: ClassroomSurvey, { classroomId }) => {
+			client.setQueryData(queryKeys.classrooms.survey(classroomId), survey);
+		}
+	}));
+}
+
+/**
+ * Moves a project out of the participant's class seat. The project keeps its ID, so its pages
+ * stay; the workspaces, their counts and limits, and the project lists all change.
+ */
+export function createMoveProjectMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: ({ projectId }: { projectId: string }) => moveProjectToPersonal(projectId),
+		onSuccess: (_project, { projectId }) => {
+			void client.invalidateQueries({ queryKey: queryKeys.projects.detail(projectId) });
+			void client.invalidateQueries({ queryKey: queryKeys.projects.lists });
+			void client.invalidateQueries({ queryKey: queryKeys.workspaces.all });
+			void client.invalidateQueries({ queryKey: queryKeys.pilotLimits });
+			void client.invalidateQueries({ queryKey: queryKeys.assignments.all });
+			void client.invalidateQueries({ queryKey: queryKeys.classrooms.all });
+		}
 	}));
 }

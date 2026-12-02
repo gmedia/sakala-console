@@ -3,7 +3,6 @@ import type { Classroom } from '$lib/api/resources/classrooms';
 import { parseClassroomRefusal } from '$lib/api/resources/classroom-refusals';
 import type { PilotLimits } from '$lib/api/resources/pilot-limits';
 import type { Workspace } from '$lib/api/resources/workspaces';
-import type { BadgeTone } from '$lib/components/ui/Badge.svelte';
 import type { PanelStep } from '$lib/components/panel/panel';
 
 /*
@@ -104,13 +103,6 @@ export function classroomPhase(
 	if (classroom.status !== 'active') return 'other';
 	return new Date(classroom.ends_at).getTime() <= now ? 'ended' : 'active';
 }
-
-export const PHASE_BADGES: Record<ClassroomPhase, { label: string; tone: BadgeTone }> = {
-	active: { label: 'Aktif', tone: 'success' },
-	ended: { label: 'Kelas selesai', tone: 'neutral' },
-	archived: { label: 'Arsip', tone: 'neutral' },
-	other: { label: 'Tidak aktif', tone: 'muted' }
-};
 
 export function participantsLabel(
 	classroom: Pick<Classroom, 'participants_count' | 'max_participants'>
