@@ -40,7 +40,7 @@
 	}: Props = $props();
 
 	/** Carries on where the person was going; set while the dialog is open. */
-	let resume = $state<(() => void) | null>(null);
+	let resume = $state<((discard?: () => void) => void) | null>(null);
 	let saving = $state(false);
 	let saveError = $state('');
 
@@ -60,10 +60,10 @@
 
 	beforeNavigate(handleBeforeNavigate);
 
-	function carryOn() {
+	function carryOn(discard?: () => void) {
 		const next = resume;
 		resume = null;
-		next?.();
+		next?.(discard);
 	}
 
 	async function save() {
@@ -80,10 +80,11 @@
 		}
 	}
 
+	// The discard runs once the person really leaves: another form may still be asked, and its
+	// "Tetap di sini" keeps this input as well.
 	function discard() {
 		if (saving) return;
-		onDiscard?.();
-		carryOn();
+		carryOn(onDiscard);
 	}
 
 	function stay() {
