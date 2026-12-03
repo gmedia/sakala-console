@@ -148,7 +148,7 @@ Form yang isiannya hilang kalau ditinggalkan memakai `LeaveGuard` (`src/lib/comp
 - Tautan, Back, dan Forward keluar dari halaman (atau dari bagian yang menyimpan isiannya, lewat `keepsInput`) membuka satu dialog: "Simpan perubahan dulu?" dengan Simpan, Buang perubahan, dan Tetap di sini kalau form bisa disimpan dari sana (`onSave`), atau "Tinggalkan halaman ini?" dengan Buang perubahan dan Tetap di sini kalau tidak. Form pembuatan tidak dikirim dari dialog.
 - Menutup tab atau memuat ulang memakai prompt bawaan browser.
 - Kontrol yang meninggalkan halaman tanpa navigasi sendiri, seperti pemilih workspace, memanggil `confirmLeave()` dulu.
-- Navigasi yang dijalankan Console sendiri (`goto`, misalnya setelah submit berhasil) tidak ditanya. Tombol Batal yang memang membuang isian menandai form bersih dulu.
+- Navigasi yang dijalankan Console sendiri (`goto`, misalnya setelah submit berhasil) tidak ditanya. Tautan Batal dengan isian tetap ditanya, seperti tautan lain.
 - Beberapa form yang sama-sama punya isian ditanya bergantian dalam satu navigasi.
 
 ## Status
