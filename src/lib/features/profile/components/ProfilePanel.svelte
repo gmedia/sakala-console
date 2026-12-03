@@ -31,7 +31,9 @@
 	const username = $derived(usernameEdit ?? user?.username ?? '');
 	const trimmedName = $derived(name.trim());
 	const isDirty = $derived(
-		trimmedName !== (user?.name ?? '') || username !== (user?.username ?? '')
+		// Trimmed on both sides: a name stored with a stray space is not an edit, and would
+		// otherwise make the leave prompt ask on every visit.
+		trimmedName !== (user?.name ?? '').trim() || username !== (user?.username ?? '')
 	);
 	const usernameProblem = $derived(usernameEdit === null ? null : usernameError(username));
 	const canSave = $derived(
