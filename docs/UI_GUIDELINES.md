@@ -131,6 +131,7 @@ Pakai ikon dari `src/lib/components/icons.ts`, berdasarkan konsepnya, bukan nama
 | Kelas      | `ClassroomIcon`        | ChalkboardTeacher | Kelas Sakala Learn dan ruang kelas peserta |
 | Naikkan    | `MoveUpIcon`           | ArrowUp           | Pindah satu tempat ke atas dalam urutan    |
 | Turunkan   | `MoveDownIcon`         | ArrowDown         | Pindah satu tempat ke bawah dalam urutan   |
+| Commit     | `CommitIcon`           | GitCommit         | Deploy satu commit pilihan, bukan head     |
 
 Aturannya:
 

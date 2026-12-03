@@ -44,6 +44,8 @@
 	import { canOfferProjectBucket } from '$lib/features/buckets/presentation';
 	import CreateProjectBucketLink from '$lib/features/buckets/components/CreateProjectBucketLink.svelte';
 	import { useProjectCustomDomains } from '$lib/features/domains/availability.svelte';
+	import DeployCommitDialog from '$lib/features/deployments/components/DeployCommitDialog.svelte';
+	import { useDeployCommit } from '$lib/features/deployments/use-deploy-commit.svelte';
 
 	type Props = {
 		project: Project;
@@ -61,6 +63,7 @@
 		() => ({ idleSleepMinutes: idleWindow.minutes })
 	);
 	const redeploy = useProjectRedeploy(() => project);
+	const deployCommit = useDeployCommit(() => project);
 	const wake = useProjectWake(() => project);
 	const restart = useProjectRestart(
 		() => project,
@@ -79,7 +82,7 @@
 	const showPort = $derived(!servesStaticFiles(project));
 	const lastDeploy = $derived(lastDeployTime(project));
 	const showUrl = $derived(header.serving || header.showUrl === true);
-	const isBusy = $derived(redeploy.isProcessing || header.redeployBusy);
+	const isBusy = $derived(redeploy.isProcessing || deployCommit.isPending || header.redeployBusy);
 	const hasFacts = $derived(header.kind !== 'not_deployed' && header.kind !== 'failed');
 
 	const autoDeployPause = $derived(project.auto_deploy_pause ?? null);
@@ -103,6 +106,9 @@
 	const canForceBuild = $derived(
 		header.kind !== 'not_deployed' && Boolean(project.active_deployment_id)
 	);
+
+	// Once the project has deployed: before that the branch head is the only sensible first deploy.
+	const offerCommitChoice = $derived(header.kind !== 'not_deployed');
 
 	const suspensionReason = $derived(project.suspension?.reason ?? null);
 	// A static site keeps no files of its own, so the clause would only worry its owner.
@@ -280,6 +286,9 @@
 						label={redeployLabel}
 						offerForceBuild={canForceBuild}
 						restart={restartOption}
+						onChooseCommit={offerCommitChoice
+							? () => deployCommit.open({ kind: 'enter' })
+							: undefined}
 					/>
 				{/if}
 			</div>
@@ -366,6 +375,19 @@
 		/>
 	{/if}
 </div>
+
+<DeployCommitDialog
+	target={deployCommit.target}
+	branch={project.branch}
+	autoDeploy={project.auto_deploy}
+	value={deployCommit.value}
+	fieldError={deployCommit.fieldError}
+	error={deployCommit.errorMessage}
+	isLoading={deployCommit.isPending}
+	onValueChange={deployCommit.setValue}
+	onConfirm={deployCommit.confirm}
+	onClose={deployCommit.close}
+/>
 
 <RestartProjectDialog
 	open={restart.dialogOpen}

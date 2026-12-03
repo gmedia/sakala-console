@@ -1,6 +1,7 @@
 import { page, userEvent } from 'vitest/browser';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { DEPLOY_COMMIT_COPY } from '$lib/features/deployments/deploy-commit';
 import type { Deployment } from '../../type';
 import DeploymentRow from './DeploymentRow.svelte';
 
@@ -103,6 +104,51 @@ describe('DeploymentRow in the history', () => {
 		await userEvent.keyboard('{Enter}');
 
 		expect(onRollback).toHaveBeenCalledOnce();
+	});
+
+	it('offers "Deploy commit ini" beside a rollback, each saying what it keeps', async () => {
+		const onRollback = vi.fn();
+		const onDeployCommit = vi.fn();
+		await render(DeploymentRow, {
+			deployment: { ...deployment, is_active: false },
+			withActions: true,
+			onRollback,
+			onDeployCommit
+		});
+
+		(
+			page.getByRole('button', { name: 'Pilihan untuk deployment #14' }).element() as HTMLElement
+		).focus();
+		await userEvent.keyboard('{Enter}');
+		const deployItem = page.getByRole('menuitem', { name: DEPLOY_COMMIT_COPY.rowAction });
+		await expect.element(deployItem).toHaveAccessibleDescription(DEPLOY_COMMIT_COPY.rowDescription);
+		await expect
+			.element(page.getByRole('menuitem', { name: 'Kembalikan ke versi ini' }))
+			.toHaveAccessibleDescription(DEPLOY_COMMIT_COPY.rollbackDescription);
+
+		// Opening by keyboard focuses the rollback first; the deploy is the next one.
+		await userEvent.keyboard('{ArrowDown}');
+		await expect.element(deployItem).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+
+		expect(onDeployCommit).toHaveBeenCalledOnce();
+		expect(onRollback).not.toHaveBeenCalled();
+	});
+
+	it('has the menu for a failed row whose commit can be deployed, without a rollback', async () => {
+		await render(DeploymentRow, {
+			deployment: { ...deployment, status: 'failed', is_active: false },
+			withActions: true,
+			onDeployCommit: vi.fn()
+		});
+
+		await page.getByRole('button', { name: 'Pilihan untuk deployment #14' }).click();
+		await expect
+			.element(page.getByRole('menuitem', { name: 'Kembalikan ke versi ini' }))
+			.not.toBeInTheDocument();
+		await expect
+			.element(page.getByRole('menuitem', { name: DEPLOY_COMMIT_COPY.rowAction }))
+			.toBeVisible();
 	});
 
 	it('keeps the menu column empty for a row that cannot be rolled back to', async () => {
