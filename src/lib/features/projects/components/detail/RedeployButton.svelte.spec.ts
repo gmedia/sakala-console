@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { REDEPLOY_COPY } from '../../presentation';
 import { RESTART_COPY } from '../../restart';
+import { DEPLOY_COMMIT_COPY } from '$lib/features/deployments/deploy-commit';
 import RedeployButton from './RedeployButton.svelte';
 
 describe('RedeployButton', () => {
@@ -43,6 +44,24 @@ describe('RedeployButton', () => {
 		expect(onRedeploy).toHaveBeenCalledExactlyOnceWith({ forceBuild: true });
 		await expect.element(forceBuild).not.toBeInTheDocument();
 		await expect.element(trigger).toHaveFocus();
+	});
+
+	it('offers "Pilih commit" in the menu, also where no live image can be reused', async () => {
+		const onRedeploy = vi.fn();
+		const onChooseCommit = vi.fn();
+		await render(RedeployButton, { onRedeploy, onChooseCommit });
+
+		await page.getByRole('button', { name: REDEPLOY_COPY.menuLabel }).click();
+		const choose = page.getByRole('menuitem', { name: DEPLOY_COMMIT_COPY.menuLabel });
+		await expect.element(choose).toHaveAccessibleDescription(DEPLOY_COMMIT_COPY.menuDescription);
+		// Without a live image, a full build is no separate choice.
+		await expect
+			.element(page.getByRole('menuitem', { name: REDEPLOY_COPY.forceBuild.label }))
+			.not.toBeInTheDocument();
+		await choose.click();
+
+		expect(onChooseCommit).toHaveBeenCalledOnce();
+		expect(onRedeploy).not.toHaveBeenCalled();
 	});
 
 	it('has no menu where there is no live image to reuse', async () => {

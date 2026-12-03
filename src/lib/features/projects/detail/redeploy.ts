@@ -7,6 +7,8 @@ import type {
 } from '../type';
 
 export interface ExecuteRedeployParams extends RedeployOptions {
+	/** One per confirmation, so a retry after a lost answer returns the same deployment. */
+	idempotencyKey?: string;
 	project: { id: string; branch?: string | null };
 	detailState?: {
 		draftName?: string | null;
@@ -27,7 +29,9 @@ export async function executeRedeployFlow({
 	detailState,
 	updateProject,
 	triggerRedeploy,
-	forceBuild = false
+	forceBuild = false,
+	commitSha,
+	idempotencyKey
 }: ExecuteRedeployParams): Promise<void> {
 	const activeBranch = detailState?.draftBranch || project.branch || 'main';
 
@@ -57,11 +61,14 @@ export async function executeRedeployFlow({
 		projectId: project.id,
 		branch: activeBranch,
 		idempotencyKey:
-			typeof crypto !== 'undefined' && crypto.randomUUID
+			idempotencyKey ??
+			(typeof crypto !== 'undefined' && crypto.randomUUID
 				? crypto.randomUUID()
-				: 'redeploy-' + Date.now(),
+				: 'redeploy-' + Date.now()),
 		// Left out by default, so the API decides whether the live image can be reused.
-		...(forceBuild && { forceBuild: true })
+		...(forceBuild && { forceBuild: true }),
+		// Left out by default, so the API deploys the branch head.
+		...(commitSha && { commitSha })
 	});
 }
 

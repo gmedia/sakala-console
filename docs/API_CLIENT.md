@@ -234,6 +234,15 @@ Kontraknya `DeploymentResource.triggered_by`, `rollback`, `rollback_target`, `Pr
 - Banner jeda auto-deploy (`AutoDeployPausedBanner`) tampil selama `auto_deploy_pause` tidak `null`. Nomor versi tujuan diambil dari `rollback.target_sequence` deployment rollback itu (daftar terbaru, atau satu baca deployment). "Nyalakan lagi auto-deploy" mengirim `auto_deploy: true` lewat `createUpdateProjectMutation()`; viewer membaca siapa yang bisa menyalakannya. Selama jeda, Redeploy di header bernama "Redeploy commit terbaru", dan `RedeployRequiredNotice` menjelaskan hal yang sama dengan tombol sekunder. Push yang ditahan (`reason` `auto_deploy_paused` di skipped pushes) tampil sebagai "Ditahan".
 - Restart ada di menu Redeploy (Hick, satu aksi utama) selama `runtime_status` `running` atau `crashed`, dengan dialog konfirmasi. Selama `restart` tidak `null`, header menampilkan "Sedang restart" dan `useProjectRestart()` membaca ulang project tiap 5 detik paling lama 2 menit. Hasilnya hanya dikatakan dari `restart.outcome` di broadcast `deployment.updated` untuk command yang diminta halaman itu; polling saja tidak menyimpulkan berhasil. `PROJECT_NOT_RUNNING`, `PROJECT_RUNTIME_BUSY`, dan `PROJECT_SUSPENDED` dibaca dari `code`.
 
+## Deploy Commit Tertentu
+
+Kontraknya `commit_sha` opsional di `POST app/projects/{project}/deployments` (sakala-api, deploy commit tertentu): SHA 7 sampai 40 karakter heksadesimal yang ada di riwayat branch proyek. API memeriksanya ke GitHub dan menjawab `422` pada `commit_sha` bila commit tidak dikenal atau bukan bagian dari branch. Teks dan aturannya ada di `features/deployments/deploy-commit.ts`, state dialognya di `use-deploy-commit.svelte.ts`.
+
+- Dua pintu, satu dialog (`DeployCommitDialog`). Menu Redeploy di header berisi "Pilih commit" setelah proyek pernah di-deploy; dialognya meminta SHA, memeriksa format sebelum mengirim, dan menaruh penolakan API di field itu. Menu baris Riwayat berisi "Deploy commit ini" untuk deployment yang sudah selesai (berhasil, gagal, atau dibatalkan), punya commit, dari branch proyek, dan tidak sedang melayani (`canDeployCommitOf()`); dialognya menampilkan commit itu tanpa field.
+- Baris yang juga bisa di-rollback menampilkan kedua aksi dengan satu baris penjelas masing-masing: rollback memakai kode dan pengaturan build saat itu, deploy commit memakai kode itu dengan pengaturan sekarang.
+- Seperti Redeploy, draft pengaturan disimpan dulu (`executeRedeployFlow`). Seperti rollback, satu `Idempotency-Key` per dialog yang dibuka, diganti setelah API menolak, jadi pengiriman ulang setelah jawaban hilang tidak membuat deployment kedua.
+- Dialog menyebut bahwa pengaturan dan variabel yang dipakai adalah yang sekarang, dan bila `auto_deploy` menyala, bahwa push berikutnya tetap di-deploy. Perbedaan dengan rollback dan pemakaian ulang image ada di "Pelajari".
+
 ## Ringkasan Proyek
 
 `/projects/{id}` adalah tab Ringkasan, tab pertama halaman proyek. Dulu alamat ini dialihkan ke `/projects/{id}/deployments`; sekarang Riwayat tetap di alamatnya sendiri, dan link lama ke `/deployments` tetap jalan. Tab ini tidak menambah endpoint dan hanya memakai data yang sudah dikirim API:

@@ -110,7 +110,8 @@ export function createRedeployMutation() {
 			triggerRedeploy(variables.projectId, {
 				branch: variables.branch,
 				idempotencyKey: variables.idempotencyKey,
-				...(variables.forceBuild && { forceBuild: true })
+				...(variables.forceBuild && { forceBuild: true }),
+				...(variables.commitSha && { commitSha: variables.commitSha })
 			}),
 		onSuccess: (_: Deployment, variables) => {
 			queryClient.invalidateQueries({ queryKey: projectKeys.deployments(variables.projectId) });

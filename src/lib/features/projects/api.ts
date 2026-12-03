@@ -133,9 +133,11 @@ export async function triggerRedeploy(
 					: 'deploy-' + Date.now());
 
 	// Without `force_build` the API reuses the live image when the commit and build settings match.
+	// Without `commit_sha` it deploys the branch head.
 	const body: StoreDeploymentRequest = {
 		branch,
-		...(typeof payload !== 'string' && payload.forceBuild && { force_build: true })
+		...(typeof payload !== 'string' && payload.forceBuild && { force_build: true }),
+		...(typeof payload !== 'string' && payload.commitSha && { commit_sha: payload.commitSha })
 	};
 
 	const res = await apiRequest<{ data: Deployment }>(

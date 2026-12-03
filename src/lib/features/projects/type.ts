@@ -295,8 +295,13 @@ export interface PaginatedSkippedPushes {
 
 /** How a redeploy gets its image. By default the API decides whether the live image can be reused. */
 export interface RedeployOptions {
-	/** Always build from the latest commit, without the live image (`force_build`). */
+	/** Always build, without the live image (`force_build`). */
 	forceBuild?: boolean;
+	/**
+	 * Deploy this commit instead of the branch head (`commit_sha`): a SHA of 7 to 40 hexadecimal
+	 * characters in the branch's history. The API answers the full SHA.
+	 */
+	commitSha?: string;
 }
 
 export interface TriggerRedeployPayload extends RedeployOptions {

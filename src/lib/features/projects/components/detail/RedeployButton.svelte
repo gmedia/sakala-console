@@ -5,7 +5,9 @@
 	import CircleNotch from 'phosphor-svelte/lib/CircleNotch';
 	import Hammer from 'phosphor-svelte/lib/Hammer';
 	import Power from 'phosphor-svelte/lib/Power';
+	import { CommitIcon } from '$lib/components/icons';
 	import Button from '$lib/components/ui/Button.svelte';
+	import { DEPLOY_COMMIT_COPY } from '$lib/features/deployments/deploy-commit';
 	import { buttonClasses } from '$lib/components/ui/button-classes';
 	import { cn } from '$lib/utils/cn';
 	import { REDEPLOY_COPY } from '../../presentation';
@@ -26,6 +28,8 @@
 		 * waits for its node.
 		 */
 		restart?: { pending: boolean; onSelect: () => void } | null;
+		/** "Pilih commit": opens the dialog that deploys one commit of the branch instead of its head. */
+		onChooseCommit?: () => void;
 		iconSize?: number;
 		class?: string;
 	};
@@ -38,6 +42,7 @@
 		disabled = false,
 		offerForceBuild = false,
 		restart = null,
+		onChooseCommit,
 		iconSize = 18,
 		class: className = ''
 	}: Props = $props();
@@ -48,11 +53,14 @@
 		reuseDescription: `${uid}-reuse-description`,
 		forceLabel: `${uid}-force-label`,
 		forceDescription: `${uid}-force-description`,
+		commitLabel: `${uid}-commit-label`,
+		commitDescription: `${uid}-commit-description`,
 		restartLabel: `${uid}-restart-label`,
 		restartDescription: `${uid}-restart-description`
 	};
 
-	const hasMenu = $derived(offerForceBuild || restart !== null);
+	const hasMenu = $derived(offerForceBuild || restart !== null || onChooseCommit !== undefined);
+	const hasDeployItems = $derived(offerForceBuild || onChooseCommit !== undefined);
 	const menuLabel = $derived(
 		restart ? REDEPLOY_COPY.menuLabelWithRestart : REDEPLOY_COPY.menuLabel
 	);
@@ -152,8 +160,32 @@
 							</span>
 						</DropdownMenu.Item>
 					{/if}
+					{#if onChooseCommit}
+						<DropdownMenu.Item
+							class={itemClass}
+							aria-labelledby={ids.commitLabel}
+							aria-describedby={ids.commitDescription}
+							onSelect={onChooseCommit}
+							data-testid="choose-commit-menu-item"
+						>
+							<CommitIcon
+								size={16}
+								weight="bold"
+								class="mt-0.5 shrink-0 text-foreground"
+								aria-hidden="true"
+							/>
+							<span class="flex min-w-0 flex-col gap-0.5">
+								<span id={ids.commitLabel} class="text-sm font-semibold text-foreground"
+									>{DEPLOY_COMMIT_COPY.menuLabel}</span
+								>
+								<span id={ids.commitDescription} class="text-xs text-muted"
+									>{DEPLOY_COMMIT_COPY.menuDescription}</span
+								>
+							</span>
+						</DropdownMenu.Item>
+					{/if}
 					{#if restart}
-						{#if offerForceBuild}
+						{#if hasDeployItems}
 							<DropdownMenu.Separator class="my-1 h-px bg-border" />
 						{/if}
 						<DropdownMenu.Item
