@@ -34,6 +34,8 @@
 		titleClass?: string;
 		descriptionClass?: string;
 		footerClass?: string;
+		/** A third button between cancel and confirm, for a choice such as "Buang perubahan". */
+		secondaryAction?: Snippet;
 		children?: Snippet;
 	};
 
@@ -58,6 +60,7 @@
 		titleClass,
 		descriptionClass,
 		footerClass,
+		secondaryAction,
 		children
 	}: Props = $props();
 
@@ -150,6 +153,10 @@
 				>
 					{cancelLabel}
 				</DialogPrimitive.Close>
+
+				{#if secondaryAction}
+					{@render secondaryAction()}
+				{/if}
 
 				{#if !hideConfirm}
 					<Button

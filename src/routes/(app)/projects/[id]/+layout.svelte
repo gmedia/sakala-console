@@ -6,6 +6,7 @@
 	import { resolveRoute } from '$app/paths';
 	import { settingsHref } from '$lib/features/projects/overview/links';
 	import { initProjectDetailContext } from '$lib/features/projects/detail/projectDetailState.svelte';
+	import SettingsDraftGuard from '$lib/features/projects/components/settings/SettingsDraftGuard.svelte';
 	import {
 		activeProjectTab,
 		PROJECT_TAB_LABELS,
@@ -77,6 +78,9 @@
 </script>
 
 <svelte:window onresize={measureTabs} />
+
+<!-- Asks before leaving the project with an unsaved settings draft (M-18). -->
+<SettingsDraftGuard {projectId} draft={detailState} />
 
 <div class="flex w-full min-w-0 flex-col gap-4">
 	{#if projectQuery.isLoading}
