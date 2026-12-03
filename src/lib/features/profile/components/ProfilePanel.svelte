@@ -1,5 +1,7 @@
 <script lang="ts">
-	import { settingsHref } from '$lib/features/settings/tabs';
+	import { DEFAULT_SETTINGS_TAB, settingsHref } from '$lib/features/settings/tabs';
+	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
+	import type { NavigationTarget } from '$lib/components/leave-guard/leave-guard';
 	import Button from '$lib/components/ui/Button.svelte';
 	import BreakableUrl from '$lib/components/ui/BreakableUrl.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
@@ -38,6 +40,24 @@
 
 	const joinedDate = $derived(user?.created_at ? formatDate(user.created_at) : '-');
 
+	/** Sends the changed fields; throws what the API refused, for the form and the leave prompt. */
+	async function saveProfile() {
+		await updateProfile.mutateAsync({
+			...(trimmedName !== user?.name ? { name: trimmedName } : {}),
+			...(username !== user?.username ? { username } : {})
+		});
+		nameEdit = null;
+		usernameEdit = null;
+		saved = true;
+	}
+
+	/** The other account tabs are other pages of input: only this tab keeps the edit. */
+	function staysOnProfileTab(to: NavigationTarget, from: NavigationTarget): boolean {
+		const tab = (target: NavigationTarget) =>
+			target?.url.searchParams.get('tab') ?? DEFAULT_SETTINGS_TAB;
+		return Boolean(to && from && to.url.pathname === from.url.pathname && tab(to) === tab(from));
+	}
+
 	async function handleSave(event: SubmitEvent) {
 		event.preventDefault();
 		if (!canSave) return;
@@ -45,13 +65,7 @@
 		saved = false;
 
 		try {
-			await updateProfile.mutateAsync({
-				...(trimmedName !== user?.name ? { name: trimmedName } : {}),
-				...(username !== user?.username ? { username } : {})
-			});
-			nameEdit = null;
-			usernameEdit = null;
-			saved = true;
+			await saveProfile();
 		} catch (error) {
 			const nameError = getFieldError(error, 'name');
 			const usernameApiError = getFieldError(error, 'username');
@@ -128,6 +142,13 @@
 		}
 	}
 </script>
+
+<LeaveGuard
+	dirty={isDirty}
+	canSave={trimmedName.length > 0 && !usernameProblem}
+	onSave={saveProfile}
+	keepsInput={staysOnProfileTab}
+/>
 
 <!-- The account's facts sit under the photo, like a resource's facts under its name. -->
 <form class="surface-card flex flex-col gap-6 p-4 sm:p-6" onsubmit={handleSave} novalidate>

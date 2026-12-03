@@ -150,6 +150,7 @@ Form yang isiannya hilang kalau ditinggalkan memakai `LeaveGuard` (`src/lib/comp
 - Kontrol yang meninggalkan halaman tanpa navigasi sendiri, seperti pemilih workspace, memanggil `confirmLeave()` dulu.
 - Navigasi yang dijalankan Console sendiri (`goto`, misalnya setelah submit berhasil) tidak ditanya. Tautan Batal dengan isian tetap ditanya, seperti tautan lain.
 - Beberapa form yang sama-sama punya isian ditanya bergantian dalam satu navigasi.
+- Dipasang di Pengaturan proyek (draft Umum dan Build), wizard proyek baru, form jadwal, penugasan dan buat kelas (Learn), buat Valkey, masukan, profil akun, tempel .env dan tambah variabel di Variabel, dan profil batas admin. Tidak dipasang di form satu field yang sudah inline (`InlineEditor`), dialog (buat database, bucket, workspace, proses worker, undang anggota), form auth, dan saran `.env.example` (isinya datang lagi dari repository).
 
 ## Status
 
