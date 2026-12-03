@@ -19,7 +19,12 @@ function navigation(
 ) {
 	const nav = {
 		from: target('/form'),
-		to: to === null ? null : target(to),
+		to:
+			to === null
+				? null
+				: willUnload
+					? { url: new URL(to), route: { id: null }, params: null }
+					: target(to),
 		type,
 		willUnload,
 		delta: undefined,
@@ -70,7 +75,11 @@ describe('handleBeforeNavigate', () => {
 
 		expect(nav.cancel).toHaveBeenCalledOnce();
 		state.resume?.();
-		expect(goto).toHaveBeenCalledWith(new URL('http://localhost/elsewhere'));
+		expect(goto).toHaveBeenCalledWith(new URL('http://localhost/elsewhere'), {
+			noScroll: false,
+			keepFocus: false,
+			replaceState: false
+		});
 	});
 
 	it('asks once per navigation, even with every guard calling it', () => {
@@ -97,6 +106,26 @@ describe('handleBeforeNavigate', () => {
 		expect(state.resume).toBeNull();
 	});
 
+	it('asks with the dialog for a link out of the Console, then lets the browser follow it', () => {
+		const assign = vi.fn();
+		vi.stubGlobal('location', { assign });
+		const { state } = track(form());
+		const nav = navigation('https://github.com/apps/sakala', { willUnload: true });
+		handleBeforeNavigate(nav);
+
+		expect(nav.cancel).toHaveBeenCalledOnce();
+		expect(state.resume).not.toBeNull();
+		state.resume?.();
+		expect(assign).toHaveBeenCalledWith(new URL('https://github.com/apps/sakala'));
+		expect(goto).not.toHaveBeenCalled();
+
+		// The unload that follows counts as the person's own and asks nothing more.
+		const unload = navigation(null, { type: 'leave', willUnload: true });
+		handleBeforeNavigate(unload);
+		expect(unload.cancel).not.toHaveBeenCalled();
+		vi.unstubAllGlobals();
+	});
+
 	it("cancels closing or reloading, which brings the browser's own prompt", () => {
 		const { state } = track(form());
 		const nav = navigation(null, { type: 'leave', willUnload: true });
@@ -118,6 +147,42 @@ describe('handleBeforeNavigate', () => {
 		handleBeforeNavigate(resumed);
 		expect(resumed.cancel).toHaveBeenCalledOnce();
 		expect(second.state.resume).not.toBeNull();
+	});
+});
+
+describe('discarding', () => {
+	it("waits for the person to really leave: a later form's Tetap di sini keeps it", () => {
+		const first = track(form());
+		const second = track(form());
+		const discardFirst = vi.fn();
+		handleBeforeNavigate(navigation('/elsewhere'));
+		first.state.resume?.(discardFirst);
+		handleBeforeNavigate(navigation('/elsewhere', { type: 'goto' }));
+
+		expect(discardFirst).not.toHaveBeenCalled();
+		expect(second.state.resume).not.toBeNull();
+		cancelLeave();
+		expect(discardFirst).not.toHaveBeenCalled();
+	});
+
+	it('runs once the navigation passes every form', () => {
+		const first = track(form());
+		const discardFirst = vi.fn();
+		handleBeforeNavigate(navigation('/elsewhere'));
+		first.state.resume?.(discardFirst);
+		first.state.dirty = false;
+
+		handleBeforeNavigate(navigation('/elsewhere', { type: 'goto' }));
+		expect(discardFirst).toHaveBeenCalledOnce();
+	});
+
+	it('runs before a confirmed workspace switch, and not when it was stayed', () => {
+		const first = track(form());
+		const discardFirst = vi.fn();
+		const proceed = vi.fn(() => expect(discardFirst).toHaveBeenCalledOnce());
+		confirmLeave(proceed);
+		first.state.resume?.(discardFirst);
+		expect(proceed).toHaveBeenCalledOnce();
 	});
 });
 

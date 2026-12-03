@@ -192,6 +192,29 @@ test.describe('leaving the project with an unsaved settings draft', () => {
 		await expect(switcher).toHaveAccessibleName(new RegExp(`Workspace aktif: ${TEAM.name}`));
 	});
 
+	test('a link out of the Console in the same tab asks with the dialog, then the browser follows it', async ({
+		page
+	}) => {
+		await withUnsavedName(page);
+		await page.route('https://github.com/**', (route) =>
+			route.fulfill({ contentType: 'text/html', body: '<title>GitHub</title>' })
+		);
+		// The shape of "Hubungkan ulang GitHub": an external link without a new tab.
+		await page.evaluate(() => {
+			const link = document.createElement('a');
+			link.href = 'https://github.com/apps/sakala/installations/new';
+			link.textContent = 'Ke GitHub';
+			document.querySelector('main')?.prepend(link);
+		});
+
+		await page.getByRole('link', { name: 'Ke GitHub' }).click();
+		const dialog = page.getByRole('dialog', { name: DIALOG_NAME });
+		await expect(dialog).toBeVisible();
+		await dialog.getByRole('button', { name: 'Buang perubahan' }).click();
+
+		await expect(page).toHaveURL('https://github.com/apps/sakala/installations/new');
+	});
+
 	test('reloading with a draft gets the browser prompt', async ({ page }) => {
 		await withUnsavedName(page);
 		const prompt = new Promise<string>((resolve) => {
