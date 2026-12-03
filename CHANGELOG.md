@@ -6,6 +6,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ### Added
 
+- More forms ask before their input is lost, with the same dialog as Pengaturan (`LeaveGuard`): the new-project wizard once a repository is chosen (configuration and variables, pasted .env included, and variables of a created project the API has not taken yet), a new or changed schedule, a new or changed assignment, a new class, a new Valkey store, a written feedback message, the profile on account settings (with Simpan, since it saves in place; moving to another account tab counts as leaving it), and a pasted .env or a variable being typed on Variabel. Forms that create something offer only Buang perubahan and Tetap di sini. The Console's own move after a successful submit does not ask.
+
 - Leaving a project with unsaved changes on Pengaturan Umum or Build dan start now asks first (M-18): a link, Back, or Forward to a page outside the project opens "Simpan perubahan dulu?" with Simpan (saves, then goes on), Buang perubahan, and Tetap di sini; Simpan is left out while a field holds a value the API would refuse, and a failed save keeps the dialog open with the error. Closing the tab or reloading gets the browser's own prompt. Moving between the project's tabs and settings pages never asks, and nothing asks after a save. Switching workspace in the sidebar asks with the same dialog before the workspace changes. The Console's own moves (Redeploy, deleting the project, an ended session) are not asked about. The guard is a shared `LeaveGuard` component with one registry, so other forms can use it, and a control that leaves without a navigation calls `confirmLeave()`.
 
 - Campus email verification (ADR-025, requires gmedia/sakala-api#222 with `SAKALA_CAMPUS_VERIFICATION_ENABLED`). Nothing new shows, and no campus endpoint is called, unless the personal `pilot-limits` says `campus_verification.enabled`.
@@ -33,6 +35,7 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ### Changed
 
+- The admin limit profile form asks with the Console's dialog instead of the browser's `confirm()`, like every other form.
 - **Participants find their class in any browser** (requires gmedia/sakala-api#236). A class seat carries its class (`classroom` on the workspace: id, name, status, end), so the "Kelas" menu of a participant's seat, the class name in the header, and the participant's class page come from the workspace list. The class map #192 kept in `localStorage` (`sakala.class-seats.<user>`) is gone, and what is left of it is removed once. "Kamu sudah bergabung" opens the class (`CLASSROOM_ALREADY_JOINED.classroom_id`).
 - In a class that ended (`classroom.status` not `active`, or `ends_at` past), the participant's "Tautkan", "Buat proyek baru", and "Kumpulkan" are off, with one sentence saying why.
 - One participant of an assignment is read with `GET assignments/{a}/participants/{enrollment}`, and their repository and branch come with the progress (`project.repository_url`, `branch`), so the page no longer reads the project. Creating or changing an assignment in a class that just ended says so from `409 CLASSROOM_ARCHIVED`.

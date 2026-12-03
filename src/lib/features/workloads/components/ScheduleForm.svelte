@@ -9,6 +9,7 @@
 	import FormField from '$lib/components/ui/FormField.svelte';
 	import LearnMore from '$lib/components/ui/LearnMore.svelte';
 	import ToggleField from '$lib/components/ui/ToggleField.svelte';
+	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 	import type { ResolvedPathname } from '$app/types';
 	import { describeCron, nextCronRuns } from '../cron';
 	import { createSaveScheduleMutation } from '../mutations';
@@ -103,6 +104,9 @@
 	}
 
 	let draft = $state<ScheduleDraft>(initialDraft());
+	/** What the form opened with, to tell whether leaving would lose anything. */
+	const openedWith = JSON.stringify(draft);
+	const hasInput = $derived(JSON.stringify(draft) !== openedWith);
 	let errors = $state<ScheduleDraftErrors>({});
 	let formError = $state('');
 	let advancedOpen = $state(initialAdvancedOpen());
@@ -197,6 +201,8 @@
 		}
 	}
 </script>
+
+<LeaveGuard dirty={hasInput} />
 
 <form class="flex flex-col gap-6" novalidate onsubmit={handleSubmit} data-testid="schedule-form">
 	{#if laravelSuggestion && !schedule}

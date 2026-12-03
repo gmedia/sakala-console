@@ -9,6 +9,7 @@
 	import { ClassroomIcon } from '$lib/components/icons';
 	import FocusedPageLayout from '$lib/components/layout/templates/FocusedPageLayout.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 	import { buttonClasses } from '$lib/components/ui/button-classes';
 	import FormField from '$lib/components/ui/FormField.svelte';
 	import { useActiveWorkspace } from '$lib/features/workspaces/access.svelte';
@@ -56,6 +57,10 @@
 	let endsOn = $state('');
 	let archiveDays = $state<number | null>(ARCHIVE_DAYS_DEFAULT);
 	let asksStudentNumber = $state(false);
+	const fields = () => JSON.stringify([name, endsOn, archiveDays, asksStudentNumber]);
+	/** What the form opened with, to tell whether leaving would lose anything. */
+	const openedWith = fields();
+	const hasInput = $derived(fields() !== openedWith);
 	let errors = $state<ClassroomFormErrors>({});
 	let formError = $state<string | null>(null);
 	// `isPending` flips a tick after mutate(), too late for a double click.
@@ -112,6 +117,8 @@
 		}
 	}
 </script>
+
+<LeaveGuard dirty={hasInput} />
 
 <FocusedPageLayout>
 	<a
