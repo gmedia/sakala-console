@@ -35,7 +35,7 @@ function navigation(
 
 /** A registered form, with its prompt captured instead of shown. */
 function form(dirty = true, keepsInput = samePath) {
-	const state = { dirty, resume: null as (() => void) | null };
+	const state = { dirty, resume: null as ((discard?: () => void) => void) | null };
 	const unregister = registerLeaveGuard({
 		dirty: () => state.dirty,
 		keepsInput,
