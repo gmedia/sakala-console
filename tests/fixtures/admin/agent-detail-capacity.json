@@ -1,0 +1,45 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"id": "01a23915-6f61-7d22-a096-888d4316942a",
+			"agent_id": "agent-01a23915-6f61-72b0-a096-888d42e27cd8",
+			"name": "agent-jog-01",
+			"description": "Id sed saepe nostrum corrupti repellat aut.",
+			"token_prefix": "NB4ErCd1ZY",
+			"auth_status": "active",
+			"status": "ready",
+			"desired_state": "active",
+			"protocol_version": 4,
+			"agent_version": "0.20.0",
+			"hostname": "runtime-jog-1",
+			"runtime_network": "sakala-runtime",
+			"region": null,
+			"region_override": null,
+			"reported_region": null,
+			"edge_address": null,
+			"edge_address_override": null,
+			"reported_edge_address": null,
+			"capacity": {
+				"memory_total_bytes": 17179869184,
+				"memory_available_bytes": 2576980377,
+				"active_workloads": 17,
+				"maximum_active_workloads": 20,
+				"free_workload_slots": 3,
+				"cpu_total": 8,
+				"cpu_load_1m": 3.12,
+				"disk_total_bytes": 214748364800,
+				"disk_available_bytes": 98784247808,
+				"disk_minimum_free_bytes": 2147483648,
+				"reported_at": "2026-12-03T02:59:52+00:00"
+			},
+			"capabilities": ["docker-runtime", "replicas", "workload-metrics", "idle-sleep"],
+			"active_workload_count": 12,
+			"open_commands_count": 0,
+			"registered_at": "2026-12-03T03:00:00+00:00",
+			"last_seen_at": "2026-12-03T02:59:52+00:00",
+			"created_at": "2026-12-03T02:59:00+00:00",
+			"updated_at": "2026-12-03T03:00:00+00:00"
+		}
+	}
+}

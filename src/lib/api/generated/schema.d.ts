@@ -3596,7 +3596,7 @@ export interface components {
             edge_address_override: string | null;
             /** @description From the last heartbeat. */
             reported_edge_address: string | null;
-            /** @description Free memory and container slots from the last heartbeat, as the scheduler ranks nodes. */
+            /** @description CPU, memory, disk, and container slots from the last heartbeat. Memory and slots are what the scheduler ranks nodes by. */
             capacity: components["schemas"]["AgentNodeCapacityResource"];
             /** @description For example `docker`, `caddy`, `railpack`. */
             capabilities: string[];
@@ -4307,6 +4307,21 @@ export interface components {
             maximum_active_workloads: number | null;
             /** @description `maximum_active_workloads` minus `active_workloads`, never below 0. */
             free_workload_slots: number | null;
+            /** @description Logical CPUs the agent can use. */
+            cpu_total: number | null;
+            /**
+             * @description The host's one-minute load average (`/proc/loadavg`): runnable processes, so a value above `cpu_total`
+             *     means work is waiting for a CPU.
+             */
+            cpu_load_1m: number | null;
+            /** @description Size of the filesystem that holds the agent workspace, where builds and checkouts run. */
+            disk_total_bytes: number | null;
+            /** @description Free space on that filesystem. */
+            disk_available_bytes: number | null;
+            /** @description Below this much free space the agent refuses checkouts and builds (`SAKALA_MIN_WORKSPACE_FREE_MB`). */
+            disk_minimum_free_bytes: number | null;
+            /** @description When the heartbeat that carried these values arrived, the same as the node's `last_seen_at`. */
+            reported_at: string | null;
         };
         /** AgentNodeControlResource */
         AgentNodeControlResource: {
