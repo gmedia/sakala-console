@@ -1,13 +1,11 @@
+import type { NavigationTarget as LeaveTarget } from '$lib/components/leave-guard/leave-guard';
 import type { UpdateProjectPayload } from './type';
 
 /** The project's own pages: tabs and settings sub-pages share the layout that holds the draft. */
 const PROJECT_ROUTE_PREFIX = '/(app)/projects/[id]';
 
-/** Where a navigation goes, as SvelteKit's `beforeNavigate` describes it. */
-export type NavigationTarget = {
-	route: { id: string | null };
-	params: Record<string, string> | null;
-} | null;
+/** Where a navigation goes: the route and its parameters are enough here. */
+export type NavigationTarget = Pick<NonNullable<LeaveTarget>, 'route' | 'params'> | null;
 
 /**
  * True when the navigation leaves this project's pages, which drops the settings draft: the
@@ -44,14 +42,7 @@ export function savedMessage(payload: UpdateProjectPayload): string {
 	return changesBuild(payload) ? SETTINGS_SAVE_COPY.savedNextDeployment : SETTINGS_SAVE_COPY.saved;
 }
 
-/** The prompt when leaving the project with an unsaved settings draft (M-18). */
+/** What the prompt says when leaving the project with an unsaved settings draft (M-18). */
 export const UNSAVED_DRAFT_COPY = {
-	title: 'Simpan perubahan dulu?',
-	description: 'Perubahan di Pengaturan proyek belum disimpan dan hilang kalau kamu keluar.',
-	/** When a field holds a value the API would refuse, so only discarding or staying is offered. */
-	invalid: 'Ada isian yang belum benar, jadi belum bisa disimpan.',
-	save: 'Simpan',
-	discard: 'Buang perubahan',
-	stay: 'Tetap di sini',
-	saveFailed: 'Perubahan belum tersimpan. Coba simpan lagi, atau tetap di sini.'
+	description: 'Perubahan di Pengaturan proyek belum disimpan dan hilang kalau kamu keluar.'
 } as const;

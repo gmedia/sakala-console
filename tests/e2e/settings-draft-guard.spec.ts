@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { auditDom } from './fixtures/dom-audit';
 import { baseProject, mockProjectApi, PROJECT_ID } from './fixtures/project-detail';
+import { captured, TEAM } from './fixtures/workspaces';
 
 const GENERAL_URL = `/projects/${PROJECT_ID}/settings/general`;
 const BUILD_URL = `/projects/${PROJECT_ID}/settings/build`;
@@ -159,6 +160,38 @@ test.describe('leaving the project with an unsaved settings draft', () => {
 		await expect(page).toHaveURL(/\/databases$/);
 	});
 
+	test('switching workspace asks first, and the workspace only changes once confirmed', async ({
+		page
+	}) => {
+		await page.setViewportSize({ width: 1440, height: 900 });
+		await withUnsavedName(page);
+		const workspaces = captured('workspaces').body;
+		await page.route(/\/api\/v1\/app\/workspaces(\?.*)?$/, (route) =>
+			route.fulfill({ json: workspaces })
+		);
+		await page.reload();
+		await page.getByLabel('Nama proyek').fill('nama-baru');
+		const switcher = page.getByTestId('workspace-switcher').first();
+
+		await switcher.click();
+		await page.getByRole('menuitemradio', { name: new RegExp(TEAM.name) }).click();
+		const dialog = page.getByRole('dialog', { name: DIALOG_NAME });
+		await expect(dialog).toBeVisible();
+		await dialog.getByRole('button', { name: 'Tetap di sini' }).click();
+
+		await expect(dialog).toHaveCount(0);
+		await expect(page).toHaveURL(new RegExp(`${GENERAL_URL}$`));
+		await expect(switcher).toHaveAccessibleName(/Workspace aktif: Pribadi/);
+		await expect(page.getByLabel('Nama proyek')).toHaveValue('nama-baru');
+
+		await switcher.click();
+		await page.getByRole('menuitemradio', { name: new RegExp(TEAM.name) }).click();
+		await dialog.getByRole('button', { name: 'Buang perubahan' }).click();
+
+		await expect(page).toHaveURL(/\/projects$/);
+		await expect(switcher).toHaveAccessibleName(new RegExp(`Workspace aktif: ${TEAM.name}`));
+	});
+
 	test('reloading with a draft gets the browser prompt', async ({ page }) => {
 		await withUnsavedName(page);
 		const prompt = new Promise<string>((resolve) => {
@@ -181,6 +214,8 @@ test.describe('leaving the project with an unsaved settings draft', () => {
 			await breadcrumbProjects(page).click();
 
 			await expect(page.getByRole('dialog', { name: DIALOG_NAME })).toBeVisible();
+			// Colours mid-transition (the form's Save turning enabled) are not what anyone reads.
+			await page.waitForFunction(() => document.getAnimations().length === 0);
 			const audit = await auditDom(page, 24, width < 768 ? 44 : 24);
 			expect(audit.overflow).toEqual([]);
 			expect(audit.contrast).toEqual([]);
