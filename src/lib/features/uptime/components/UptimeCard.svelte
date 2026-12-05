@@ -5,7 +5,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import LearnMore from '$lib/components/ui/LearnMore.svelte';
 	import { ErrorIcon } from '$lib/components/icons';
-	import { formatDateTime, formatDuration, formatRelativeTime } from '$lib/utils/date';
+	import { formatDuration, formatRelativeTime, formatShortDateTime } from '$lib/utils/date';
 	import {
 		UPTIME_COPY as COPY,
 		UPTIME_VISIBLE_INCIDENTS,
@@ -14,6 +14,7 @@
 		incidentDurationSeconds,
 		incidentOutcome,
 		isUptimeOff,
+		uptimeSince,
 		uptimeStatusView
 	} from '../presentation';
 	import { createProjectUptimeQuery } from '../queries';
@@ -31,6 +32,7 @@
 	const view = $derived(uptime ? uptimeStatusView(uptime) : null);
 	// Times are said against the moment the answer arrived, so they do not drift between polls.
 	const now = $derived(query.dataUpdatedAt || Date.now());
+	const since = $derived(uptime ? uptimeSince(uptime) : null);
 	const openIncident = $derived(uptime?.incidents.find((incident) => incident.ended_at === null));
 	let showAll = $state(false);
 	const incidents = $derived(
@@ -95,11 +97,13 @@
 
 			{#if uptime.status !== 'unknown' || uptime.downtime_seconds_7d > 0}
 				<dl class="grid grid-cols-2 gap-x-6 gap-y-3 sm:flex sm:flex-wrap">
-					{#if uptime.status_since && (uptime.status === 'up' || uptime.status === 'down')}
+					{#if since}
 						<div class="min-w-0">
 							<dt class="text-xs text-muted">{COPY.since}</dt>
 							<dd class="text-sm font-medium text-foreground tabular-nums">
-								{formatDateTime(uptime.status_since, new Date(now))}
+								<time datetime={since} data-testid="uptime-since"
+									>{formatShortDateTime(since, new Date(now))}</time
+								>
 							</dd>
 						</div>
 					{/if}
@@ -109,7 +113,7 @@
 							<dd class="text-sm font-medium text-foreground">
 								<time
 									datetime={uptime.last_checked_at}
-									title={formatDateTime(uptime.last_checked_at)}
+									title={formatShortDateTime(uptime.last_checked_at, new Date(now))}
 									>{formatRelativeTime(uptime.last_checked_at, now)}</time
 								>
 							</dd>
@@ -142,7 +146,7 @@
 								data-testid="uptime-incident"
 							>
 								<time datetime={incident.started_at} class="text-foreground tabular-nums sm:w-44"
-									>{formatDateTime(incident.started_at, new Date(now))}</time
+									>{formatShortDateTime(incident.started_at, new Date(now))}</time
 								>
 								<span class="font-medium text-foreground">
 									{failureLabel(incident.reason, incident.status_code)}

@@ -64,6 +64,12 @@ test.describe('uptime card', () => {
 			'14 pemeriksaan terakhir gagal: aplikasi menjawab dengan error 503.'
 		);
 		await expect(card).toContainText('Masih berlangsung');
+		// Minutes, written the Indonesian way; the outage starts at its first failed check (14.46
+		// WIB), in "Sejak" and on its incident row alike, and an older day carries its date.
+		await expect(card.getByTestId('uptime-since')).toHaveText('14.46');
+		await expect(page.getByTestId('uptime-incident').first()).toContainText('14.46');
+		await expect(page.getByTestId('uptime-incident').nth(1)).toContainText('3 Des 2026, 15.00');
+		await expect(card).not.toContainText(/\d{2}:\d{2}:\d{2}/);
 		await expect(card.getByRole('link', { name: 'Lihat log' })).toHaveAttribute(
 			'href',
 			/\/deployments\/[^/]+#deployment-logs$/

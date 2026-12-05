@@ -99,6 +99,15 @@ export function uptimeStatusView(uptime: ProjectUptime): UptimeStatusView {
 				sentence: 'Aplikasimu menjawab pemeriksaan Sakala.'
 			};
 		case 'down': {
+			// Recovering: a check answered, which resets the failures, but the app counts as down
+			// until `successes_before_recovery` answer in a row.
+			if (uptime.consecutive_failures === 0) {
+				return {
+					label: 'Tidak menjawab',
+					tone: 'error',
+					sentence: `Pemeriksaan terakhir berhasil. Dianggap menjawab lagi setelah ${uptime.policy.successes_before_recovery} kali berhasil berturut-turut.`
+				};
+			}
 			const failure = uptime.last_failure;
 			const why = failure ? `: ${failureSentence(failure.reason, failure.status_code)}` : '';
 			return {
@@ -124,6 +133,20 @@ export function uptimeStatusView(uptime: ProjectUptime): UptimeStatusView {
 		default:
 			return { label: 'Status tidak dikenal', tone: 'muted', sentence: '' };
 	}
+}
+
+/**
+ * When the current state began, for "Sejak": for a down app the outage's start, the first failed
+ * check (the open incident's `started_at`), not the moment it was declared down (`status_since`,
+ * a few checks later), so the card names one start for one outage. For an app that answers,
+ * `status_since`. Nothing for the other states: a stored time from before a sleep means nothing.
+ */
+export function uptimeSince(uptime: ProjectUptime): string | null {
+	if (uptime.status === 'down') {
+		const open = uptime.incidents.find((incident) => incident.ended_at === null);
+		return open?.started_at ?? uptime.status_since;
+	}
+	return uptime.status === 'up' ? uptime.status_since : null;
 }
 
 /** `12 menit`, or "Tidak pernah" for a clean week. */

@@ -10,6 +10,7 @@ import {
 	incidentOutcome,
 	isUptimeOff,
 	uptimeEnabled,
+	uptimeSince,
 	uptimeStatusView
 } from './presentation';
 import { resolveUptimePollInterval } from './queries';
@@ -29,6 +30,17 @@ describe('uptimeStatusView', () => {
 		});
 		expect(uptimeStatusView(base).label).toBe('Menunggu pemeriksaan');
 		expect(uptimeStatusView({ ...base, status: 'later' }).label).toBe('Status tidak dikenal');
+	});
+
+	it('says a down app that answered its last check is recovering, not "0 checks failed"', () => {
+		const recovering = { ...parseProjectUptimeResponse(down.body), consecutive_failures: 0 };
+
+		expect(uptimeStatusView(recovering)).toEqual({
+			label: 'Tidak menjawab',
+			tone: 'error',
+			sentence:
+				'Pemeriksaan terakhir berhasil. Dianggap menjawab lagi setelah 2 kali berhasil berturut-turut.'
+		});
 	});
 
 	it('says why an app is not checked, for every reason the API sends', () => {
@@ -52,6 +64,26 @@ describe('uptimeStatusView', () => {
 		expect(
 			uptimeStatusView({ ...base, status: 'not_monitored', not_monitored_reason: 'later' }).sentence
 		).toBe('Aplikasi ini sedang tidak diperiksa.');
+	});
+});
+
+describe('uptimeSince', () => {
+	it('dates an outage from its first failed check, not from when it was declared down', () => {
+		const uptime = parseProjectUptimeResponse(down.body);
+
+		expect(uptime.status_since).toBe('2026-12-05T07:48:00.000000Z');
+		expect(uptimeSince(uptime)).toBe('2026-12-05T07:46:00.000000Z');
+		expect(uptimeSince({ ...uptime, incidents: [] })).toBe(uptime.status_since);
+	});
+
+	it('uses the stored change for an app that answers, and nothing otherwise', () => {
+		expect(uptimeSince({ ...base, status: 'up', status_since: '2026-12-04T09:12:00Z' })).toBe(
+			'2026-12-04T09:12:00Z'
+		);
+		expect(
+			uptimeSince({ ...base, status: 'not_monitored', status_since: '2026-12-04T09:12:00Z' })
+		).toBeNull();
+		expect(uptimeSince(base)).toBeNull();
 	});
 });
 

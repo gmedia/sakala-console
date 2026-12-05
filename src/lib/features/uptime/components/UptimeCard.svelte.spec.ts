@@ -10,6 +10,7 @@ import unknown from '../../../../../tests/fixtures/log-uptime/uptime-unknown.jso
 import sleeping from '../../../../../tests/fixtures/log-uptime/uptime-sleeping.json';
 import nodeUnsupported from '../../../../../tests/fixtures/log-uptime/uptime-node-unsupported.json';
 import off from '../../../../../tests/fixtures/log-uptime/uptime-off.json';
+import { formatShortDateTime } from '$lib/utils/date';
 import UptimeCard from './UptimeCard.svelte';
 
 vi.mock('$lib/config/public', () => ({ publicConfig: { apiUrl: 'http://api.test' } }));
@@ -68,6 +69,13 @@ describe('UptimeCard', () => {
 				`/projects/${PROJECT_ID}/deployments/${down.body.data.incidents[0].deployment_id}#deployment-logs`
 			);
 		await expect.element(page.getByTestId('uptime-downtime')).toHaveTextContent('20 menit');
+		// One start for one outage: "Sejak" is the first failed check, as on the incident row.
+		const outageStart = formatShortDateTime(down.body.data.incidents[0].started_at);
+		expect(outageStart).not.toContain(':');
+		await expect.element(page.getByTestId('uptime-since')).toHaveTextContent(outageStart);
+		await expect
+			.element(page.getByTestId('uptime-incident').first())
+			.toHaveTextContent(outageStart);
 
 		const incidents = page.getByTestId('uptime-incident');
 		await expect.element(incidents.first()).toHaveTextContent('Error 503');
