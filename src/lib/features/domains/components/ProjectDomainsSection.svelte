@@ -158,7 +158,7 @@
 					>
 					<p class="mt-1">{DOMAIN_COPY.allowedHostsBody}</p>
 					<ul class="mt-1 flex flex-col gap-0.5">
-						{#each DOMAIN_COPY.allowedHosts as item (item.framework)}
+						{#each DOMAIN_COPY.allowedHosts as item (item.setting)}
 							<li>
 								{item.framework}: <code class="font-mono text-foreground">{item.setting}</code>
 							</li>
