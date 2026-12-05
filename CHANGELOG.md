@@ -49,6 +49,9 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - Kampus tab under an admin's limit profile (`profile_source: admin`): grace says "Email ini tetap tercatat di akunmu sampai ...", renewal near the end says only "Berakhir ...", and releasing says the address stays 30 days and the admin's limits do not change, instead of the campus limits "tetap berlaku" (ADR-025 staging test, 30 November).
 - `CAMPUS_EMAIL_NOT_ELIGIBLE` with `reason: address` (quotes, brackets, or accented letters before the `@`) asks to write the address without them, instead of asking for an .ac.id ending it already has. Needs gmedia/sakala-api#224; an API without `reason` gets the .ac.id sentence as before.
 
+- The custom domain hint "Aplikasimu menolak domain baru?" names only settings that make a framework refuse an unknown `Host`: Vite `preview.allowedHosts` and `server.allowedHosts`, Django `ALLOWED_HOSTS`, and Rails `config.hosts`. Laravel `APP_URL` is gone from it, because Laravel does not refuse a host.
+- The "Masalah proyek" notification row and the unsubscribe page say the category also covers custom domain problems, which the API already sends under `project_issue`.
+
 - "Salin ringkasan error" no longer changes a line that is already redacted: `Authorization: [REDACTED]` from sakala-agent or the API became `Authorization: [[REDACTED]]`, and `Bearer [REDACTED]` became `Bearer [REDACTED]]`. The same fix as gmedia/sakala-api for the Authorization rule, including masking the credential sakala-agent leaves after `Authorization: [REDACTED]` for a Basic or Token header, and every line in the redaction tests is checked to redact to the same text twice with balanced brackets.
 
 ### Security
