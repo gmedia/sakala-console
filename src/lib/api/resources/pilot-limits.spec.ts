@@ -1,6 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { getPilotLimits, parsePilotLimitsResponse } from './pilot-limits';
 import { apiRequest } from '../client';
+import limitsOn from '../../../../tests/fixtures/log-uptime/pilot-limits-on.json';
+import limitsOff from '../../../../tests/fixtures/log-uptime/pilot-limits-off.json';
 
 vi.mock('../client', () => ({ apiRequest: vi.fn() }));
 
@@ -46,6 +48,29 @@ describe('pilot limits resource', () => {
 		expect(limits.quotas.max_projects_per_user).toBe(3);
 		expect(limits.runtime_defaults.memory_mb).toBe(256);
 		expect(limits.timeouts.build_timeout_seconds).toBe(600);
+	});
+
+	it('reads runtime log search and uptime from the API, and leaves them out for an older one', () => {
+		const on = parsePilotLimitsResponse(limitsOn.body);
+		expect(on.runtime_log_search).toEqual({
+			enabled: true,
+			retention_days: 7,
+			daily_bytes: 4194304,
+			max_window_days: 7
+		});
+		expect(on.uptime).toEqual({
+			enabled: true,
+			failures_before_alert: 3,
+			successes_before_recovery: 2
+		});
+
+		const off = parsePilotLimitsResponse(limitsOff.body);
+		expect(off.runtime_log_search?.enabled).toBe(false);
+		expect(off.uptime?.enabled).toBe(false);
+
+		const older = parsePilotLimitsResponse(response);
+		expect(older.runtime_log_search).toBeUndefined();
+		expect(older.uptime).toBeUndefined();
 	});
 
 	it('refuses a response without quotas, instead of showing an invented limit', () => {

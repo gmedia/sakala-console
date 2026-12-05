@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Bell from 'phosphor-svelte/lib/Bell';
 	import CheckCircle from 'phosphor-svelte/lib/CheckCircle';
+	import Heartbeat from 'phosphor-svelte/lib/Heartbeat';
 	import ShieldCheck from 'phosphor-svelte/lib/ShieldCheck';
 	import UsersThree from 'phosphor-svelte/lib/UsersThree';
 	import WarningCircle from 'phosphor-svelte/lib/WarningCircle';
@@ -28,6 +29,9 @@
 				return { icon: ShieldCheck, tone: 'bg-primary-50 text-primary-dark' };
 			case 'workspace':
 				return { icon: UsersThree, tone: 'bg-primary-50 text-primary-dark' };
+			// Down and back up share the category, so the title says which; the icon stays neutral.
+			case 'project_uptime':
+				return { icon: Heartbeat, tone: 'bg-primary-50 text-primary-dark' };
 			default:
 				return { icon: Bell, tone: 'bg-background-soft text-foreground/70' };
 		}

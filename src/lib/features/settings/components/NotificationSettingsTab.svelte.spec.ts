@@ -6,7 +6,10 @@ import {
 	updateNotificationPreferences
 } from '$lib/api/resources/notifications';
 import { apiErrorFromResponse } from '$lib/api/errors';
+import { getPilotLimits } from '$lib/api/resources/pilot-limits';
 import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
+import limitsOn from '../../../../../tests/fixtures/log-uptime/pilot-limits-on.json';
+import limitsOff from '../../../../../tests/fixtures/log-uptime/pilot-limits-off.json';
 import NotificationSettingsTab from './NotificationSettingsTab.svelte';
 
 vi.mock('$lib/api/resources/notifications', () => ({
@@ -17,6 +20,8 @@ vi.mock('$lib/api/resources/notifications', () => ({
 	markNotificationRead: vi.fn(),
 	updateNotificationPreferences: vi.fn()
 }));
+vi.mock('$lib/api/resources/pilot-limits', () => ({ getPilotLimits: vi.fn() }));
+vi.mock('$lib/config/public', () => ({ publicConfig: { apiUrl: 'http://api.test' } }));
 
 const saved = {
 	deployment_success: true,
@@ -24,12 +29,21 @@ const saved = {
 	project_issue: false,
 	account_security: true,
 	workspace: false,
-	email: { deployment_success: false, deployment_failure: true, project_issue: true }
+	project_uptime: true,
+	email: {
+		deployment_success: false,
+		deployment_failure: true,
+		project_issue: true,
+		project_uptime: true
+	}
 };
 
 beforeEach(() => {
 	vi.mocked(getNotificationPreferences).mockReset().mockResolvedValue(saved);
 	vi.mocked(updateNotificationPreferences).mockReset();
+	vi.mocked(getPilotLimits)
+		.mockReset()
+		.mockResolvedValue(limitsOff.body.data as Awaited<ReturnType<typeof getPilotLimits>>);
 });
 
 const renderTab = () => render(QueryTestHost, { props: { component: NotificationSettingsTab } });
@@ -152,6 +166,41 @@ describe('NotificationSettingsTab', () => {
 			account_security: true
 		});
 		expect(change).not.toHaveProperty('email');
+	});
+
+	it('shows the uptime row only where the installation checks uptime', async () => {
+		await renderTab();
+		await expect.element(bell('Masalah proyek')).toBeVisible();
+		await expect
+			.element(page.getByTestId('notification-row-project_uptime'))
+			.not.toBeInTheDocument();
+	});
+
+	it('saves the uptime email, and the master switch covers the uptime bell', async () => {
+		vi.mocked(getPilotLimits).mockResolvedValue(
+			limitsOn.body.data as Awaited<ReturnType<typeof getPilotLimits>>
+		);
+		vi.mocked(updateNotificationPreferences).mockResolvedValue({
+			...saved,
+			email: { ...saved.email, project_uptime: false }
+		});
+		await renderTab();
+
+		await expect
+			.element(page.getByTestId('notification-row-project_uptime'))
+			.toHaveTextContent(/Aplikasi berhenti menjawab pemeriksaan/);
+		await email('Aplikasi tidak menjawab').click();
+		await vi.waitFor(() =>
+			expect(updateNotificationPreferences).toHaveBeenCalledWith({
+				email: { project_uptime: false }
+			})
+		);
+
+		await page.getByRole('switch', { name: 'Semua notifikasi lonceng' }).click();
+		await vi.waitFor(() => expect(updateNotificationPreferences).toHaveBeenCalledTimes(2));
+		expect(vi.mocked(updateNotificationPreferences).mock.calls[1][0]).toMatchObject({
+			project_uptime: true
+		});
 	});
 
 	it('explains a failed load instead of showing defaults', async () => {
