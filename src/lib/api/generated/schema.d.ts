@@ -2632,6 +2632,28 @@ export interface paths {
         patch: operations["v1.app.projects.processes.update"];
         trace?: never;
     };
+    "/v1/app/projects/{project}/runtime-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search what a project's running containers printed
+         * @description Runtime lines of every deployment of the project, newest first, within a window of at most 7 days inside the
+         *     retention. Lines over the project's daily budget were not stored; `meta.today` shows the budget. 404 while
+         *     `SAKALA_RUNTIME_LOG_SEARCH_ENABLED` is off.
+         */
+        get: operations["v1.app.projects.runtime-logs.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/app/projects/{project}/schedules": {
         parameters: {
             query?: never;
@@ -2672,6 +2694,28 @@ export interface paths {
          *     enabling a paused schedule clears the pause
          */
         patch: operations["v1.app.projects.schedules.update"];
+        trace?: never;
+    };
+    "/v1/app/projects/{project}/uptime": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Whether a project's app answers its uptime checks
+         * @description The agent opens `GET /` of the app from inside its node with the deploy readiness rule (below 500 is up). An app
+         *     is down after 3 failed checks in a row and up again after 2 answered ones. Owners, members, viewers, and admins
+         *     may read it. 404 while `SAKALA_UPTIME_ALERTS_ENABLED` is off.
+         */
+        get: operations["v1.app.projects.uptime.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/public/projects/{slug}/wake": {
@@ -4070,6 +4114,8 @@ export interface components {
                     databases?: number;
                     /** @description Additive within protocol revision 4, sent with `buckets`. */
                     buckets?: number;
+                    /** @description Sent with `probes`. */
+                    probes?: number;
                 };
                 resources: {
                     cpu_total: number | null;
@@ -4168,6 +4214,18 @@ export interface components {
                          *     containers, whose samples are not project metrics.
                          */
                         process?: string | null;
+                    }[];
+                    probes?: {
+                        /** Format: uuid */
+                        project_id: string;
+                        /** Format: uuid */
+                        deployment_id: string;
+                        /** Format: date-time */
+                        checked_at: string;
+                        outcome: components["schemas"]["UptimeProbeOutcome"];
+                        status_code: number | null;
+                        failure: components["schemas"]["UptimeFailureReason"] | null;
+                        duration_ms: number;
                     }[];
                 };
                 /**
@@ -6009,6 +6067,8 @@ export interface components {
              *     sent regardless, since they are the invitation itself.
              */
             workspace: boolean;
+            /** @description A running app stopped answering its uptime checks, or answered again. Default true. */
+            project_uptime: boolean;
             /**
              * @description Email, independent of the in-app switch above. Only categories that can be emailed are listed:
              *     `account_security` and `workspace` have no email preference.
@@ -6020,6 +6080,8 @@ export interface components {
                 deployment_failure: boolean;
                 /** @description Default true. A crash of the running app, or a push that auto-deploy skipped. */
                 project_issue: boolean;
+                /** @description Default true. A running app that stopped answering, and its recovery when the first was emailed. */
+                project_uptime: boolean;
             };
         };
         /** NotificationResource */
@@ -6040,7 +6102,7 @@ export interface components {
         /** NotificationUnsubscribeResource */
         NotificationUnsubscribeResource: {
             /** @enum {string} */
-            category: "deployment_success" | "deployment_failure" | "project_issue";
+            category: "deployment_success" | "deployment_failure" | "project_issue" | "project_uptime";
             /** @description Always false: email for this category is now off. */
             email: boolean;
         };
@@ -6262,6 +6324,29 @@ export interface components {
                 enabled: boolean;
                 max_classrooms: number;
                 current_classrooms_count: number;
+            };
+            /**
+             * @description Runtime log search on this installation. `enabled` follows `SAKALA_RUNTIME_LOG_SEARCH_ENABLED`; while it
+             *     is false `projects/{project}/runtime-logs` answers 404 and the Console hides the Log tab.
+             *     `retention_days` is how long runtime lines are kept, `daily_bytes` how many runtime bytes one project may
+             *     store per UTC day (lines over it are dropped), and `max_window_days` the widest window one search covers.
+             */
+            runtime_log_search: {
+                enabled: boolean;
+                retention_days: number;
+                daily_bytes: number;
+                max_window_days: number;
+            };
+            /**
+             * @description Uptime alerts on this installation. `enabled` follows `SAKALA_UPTIME_ALERTS_ENABLED`; while it is false
+             *     `projects/{project}/uptime` answers 404 and the Console hides the uptime card. An app is down after
+             *     `failures_before_alert` failed checks in a row and up again after `successes_before_recovery` answered
+             *     ones.
+             */
+            uptime: {
+                enabled: boolean;
+                failures_before_alert: number;
+                successes_before_recovery: number;
             };
         };
         /** PilotValidationMetricsResource */
@@ -6713,6 +6798,65 @@ export interface components {
          * @enum {string}
          */
         ProjectStatus: "draft" | "active" | "failed" | "suspended";
+        /** ProjectUptimeIncidentResource */
+        ProjectUptimeIncidentResource: {
+            id: string;
+            /** @description The active deployment when it started; null once that deployment is deleted. */
+            deployment_id: string | null;
+            /** @description The first failed check. */
+            started_at: string;
+            /** @description Null while the app still does not answer. */
+            ended_at: string | null;
+            /**
+             * @description Why the check that opened it failed.
+             *     | |
+             *     |---|
+             *     | `http_5xx` <br/> The app answered with a status of 500 or more. |
+             *     | `no_connection` <br/>  |
+             *     | `timeout` <br/> No answer within the probe's read timeout (UptimePolicy::PROBE_TIMEOUT_SECONDS). |
+             *     | `unresolved` <br/> The app's container was not found from the router. |
+             */
+            reason: components["schemas"]["UptimeFailureReason"];
+            /** @description The status the app answered with, for `http_5xx`. */
+            status_code: number | null;
+            ended_reason: components["schemas"]["UptimeIncidentEndReason"] | null;
+            /** @description Whether the down email went to at least one recipient. */
+            notified: boolean;
+        };
+        /** ProjectUptimeResource */
+        ProjectUptimeResource: {
+            /**
+             * @description `unknown` until enough checks ran, `up`, `down`, or `not_monitored` (see `not_monitored_reason`).
+             *     | |
+             *     |---|
+             *     | `unknown` <br/> Checks run, but too few for a verdict yet. |
+             *     | `up` <br/>  |
+             *     | `down` <br/> Failed UptimePolicy::failuresBeforeAlert() checks in a row; an incident is open. |
+             *     | `not_monitored` <br/> Not checked now: see UptimeNotMonitoredReason. |
+             */
+            status: components["schemas"]["UptimeStatus"];
+            not_monitored_reason: components["schemas"]["UptimeNotMonitoredReason"] | null;
+            /** @description When the stored status last changed; null before the first check. */
+            status_since: string | null;
+            /** @description The last check taken into account; written at most every 5 minutes while nothing changes. */
+            last_checked_at: string | null;
+            consecutive_failures: number;
+            /** @description The last failed check; null before the first one. */
+            last_failure: {
+                reason: components["schemas"]["UptimeFailureReason"];
+                status_code: number | null;
+                checked_at: string | null;
+            } | null;
+            /** @description Seconds the app did not answer in the last 7 days, open incident included. */
+            downtime_seconds_7d: number;
+            /** @description Incidents of the last 7 days, newest first, at most 20. */
+            incidents: components["schemas"]["ProjectUptimeIncidentResource"][];
+            /** @description Checks in a row that make an app down, and up again. */
+            policy: {
+                failures_before_alert: number;
+                successes_before_recovery: number;
+            };
+        };
         /** ProvisionedAgentResource */
         ProvisionedAgentResource: {
             agent: components["schemas"]["AdminAgentResource"];
@@ -6879,6 +7023,45 @@ export interface components {
          * @enum {string}
          */
         RuntimeCleanupTarget: "stale_workspaces" | "stale_images" | "stale_routes";
+        /** RuntimeLogLineResource */
+        RuntimeLogLineResource: {
+            id: number;
+            deployment_id: string;
+            /** @description The deployment's number within the project, as in its history. */
+            deployment_sequence: number;
+            /** @description The line's position in its deployment's log, for `#L{sequence}` links. */
+            sequence: number;
+            stream: components["schemas"]["LogStream"];
+            /** @description The worker the line came from; `null` for the web process. */
+            process: string | null;
+            message: string;
+            recorded_at: string;
+        };
+        /** RuntimeLogSearchResource */
+        RuntimeLogSearchResource: {
+            data: components["schemas"]["RuntimeLogLineResource"][];
+            meta: {
+                per_page: number;
+                /** @description Pass as `cursor`, with the same filters, for the next (older) page; `null` on the last page. */
+                next_cursor: string | null;
+                /** @description The window searched, after defaults and clamping: `recorded_at >= since` and `< until`. */
+                window: {
+                    since: string;
+                    until: string;
+                };
+                /** @description Days runtime lines are kept. */
+                retention_days: number;
+                /** @description The project's runtime log budget for the current UTC day. */
+                today: {
+                    /** @description The UTC day, `YYYY-MM-DD`; it starts at 07.00 WIB. */
+                    day: string;
+                    limit_bytes: number;
+                    used_bytes: number;
+                    /** @description Lines acknowledged but not stored because the budget was reached. */
+                    dropped_lines: number;
+                };
+            };
+        };
         /**
          * RuntimeStatus
          * @description | |
@@ -7522,7 +7705,7 @@ export interface components {
         UnsubscribeNotificationEmailRequest: {
             user: number;
             /** @enum {string} */
-            category: "deployment_success" | "deployment_failure" | "project_issue";
+            category: "deployment_success" | "deployment_failure" | "project_issue" | "project_uptime";
         };
         /** UnsuspendProjectRequest */
         UnsuspendProjectRequest: {
@@ -7638,10 +7821,12 @@ export interface components {
             project_issue?: boolean;
             account_security?: boolean;
             workspace?: boolean;
+            project_uptime?: boolean;
             email?: {
                 deployment_success?: boolean;
                 deployment_failure?: boolean;
                 project_issue?: boolean;
+                project_uptime?: boolean;
             };
         };
         /** UpdateProfileRequest */
@@ -7730,6 +7915,60 @@ export interface components {
         UpdateWorkspaceRequest: {
             name: string;
         };
+        /**
+         * UptimeFailureReason
+         * @description Why one uptime check failed, as the agent classifies it with the readiness rule (heartbeat `metadata.workloads.probes[].failure`).
+         *     | |
+         *     |---|
+         *     | `http_5xx` <br/> The app answered with a status of 500 or more. |
+         *     | `no_connection` <br/>  |
+         *     | `timeout` <br/> No answer within the probe's read timeout (UptimePolicy::PROBE_TIMEOUT_SECONDS). |
+         *     | `unresolved` <br/> The app's container was not found from the router. |
+         * @enum {string}
+         */
+        UptimeFailureReason: "http_5xx" | "no_connection" | "timeout" | "unresolved";
+        /**
+         * UptimeIncidentEndReason
+         * @description How an uptime incident ended.
+         *     | |
+         *     |---|
+         *     | `recovered` <br/> The app answered UptimePolicy::successesBeforeRecovery() checks in a row. |
+         *     | `not_monitored` <br/> Checking stopped (sleep, stop, deploy, crash, suspension, or no recent checks); no email. |
+         * @enum {string}
+         */
+        UptimeIncidentEndReason: "recovered" | "not_monitored";
+        /**
+         * UptimeNotMonitoredReason
+         * @description Why a project's app is not checked now, derived when it is read.
+         *     | |
+         *     |---|
+         *     | `sleeping` <br/>  |
+         *     | `stopped` <br/> Stopped by its owner, crashed, failed, or never deployed: nothing runs to check. |
+         *     | `deploying` <br/> A deployment of the project is in progress. |
+         *     | `suspended` <br/>  |
+         *     | `node_unsupported` <br/> The node serving it does not advertise the `workload-probes` capability. |
+         *     | `no_recent_checks` <br/> The node sent no check for UptimePolicy::staleAfterSeconds(). |
+         * @enum {string}
+         */
+        UptimeNotMonitoredReason: "sleeping" | "stopped" | "deploying" | "suspended" | "node_unsupported" | "no_recent_checks";
+        /**
+         * UptimeProbeOutcome
+         * @description One uptime check: any replica answered below 500 (`up`), or none did (`down`).
+         * @enum {string}
+         */
+        UptimeProbeOutcome: "up" | "down";
+        /**
+         * UptimeStatus
+         * @description Whether a project's app answers its uptime checks (`GET app/projects/{project}/uptime`).
+         *     | |
+         *     |---|
+         *     | `unknown` <br/> Checks run, but too few for a verdict yet. |
+         *     | `up` <br/>  |
+         *     | `down` <br/> Failed UptimePolicy::failuresBeforeAlert() checks in a row; an incident is open. |
+         *     | `not_monitored` <br/> Not checked now: see UptimeNotMonitoredReason. |
+         * @enum {string}
+         */
+        UptimeStatus: "unknown" | "up" | "down" | "not_monitored";
         /** UsageSignalsResource */
         UsageSignalsResource: {
             from: string;
@@ -15788,7 +16027,7 @@ export interface operations {
         parameters: {
             query: {
                 /** @description The category whose email to turn off. */
-                category: "deployment_success" | "deployment_failure" | "project_issue";
+                category: "deployment_success" | "deployment_failure" | "project_issue" | "project_uptime";
                 /** @description The account the link was sent to. */
                 user: number;
                 /** @description HMAC of the link. Forward the query string unchanged: order and encoding are signed. */
@@ -17731,6 +17970,98 @@ export interface operations {
             };
         };
     };
+    "v1.app.projects.runtime-logs.index": {
+        parameters: {
+            query?: {
+                /**
+                 * @description Case-insensitive substring of the line; `%`, `_`, and `\` are taken literally. Absent or empty means
+                 *     every line, newest first.
+                 */
+                q?: string | null;
+                /**
+                 * @description ISO 8601 date-time. Defaults to 24 hours before `until`, and is moved up to the oldest line kept;
+                 *     the effective value comes back in `meta.window.since`.
+                 */
+                since?: string;
+                /** @description ISO 8601 date-time, after `since`. Defaults to now. The window may be at most 7 days. */
+                until?: string;
+                /** @description `web` for the deployment's own lines, or a worker name. */
+                process?: string;
+                stream?: components["schemas"]["LogStream"];
+                /** @description Only lines of this deployment; one of another project gives an empty list. */
+                deployment_id?: string;
+                /** @description Defaults to false: lines containing `sakala-uptime` (the uptime probe's requests) are left out. */
+                include_probes?: boolean;
+                /** @description Defaults to 100. */
+                per_page?: number;
+                /** @description `meta.next_cursor` of the previous page, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The project ID */
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `RuntimeLogSearchResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeLogSearchResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The search was too broad to finish in time
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian, with how to narrow the search. */
+                        message: string;
+                        /**
+                         * @description The search ran longer than SAKALA_LOG_SEARCH_TIMEOUT_MS and was stopped. A narrower window or a more specific `q` finishes sooner.
+                         * @enum {string}
+                         */
+                        code: "LOG_SEARCH_TOO_BROAD";
+                        /** @description A window, in hours, to try instead. */
+                        suggested_window_hours: number;
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.app.projects.schedules.index": {
         parameters: {
             query?: never;
@@ -17985,6 +18316,46 @@ export interface operations {
                     };
                 };
             };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.projects.uptime.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project ID */
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ProjectUptimeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProjectUptimeResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
             /** @description Too many requests */
             429: {
                 headers: {

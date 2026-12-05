@@ -1,0 +1,8 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Pencarian ini terlalu luas untuk diselesaikan. Persempit rentang waktunya, misalnya 24 jam, atau tambah kata kunci yang lebih khas.",
+		"code": "LOG_SEARCH_TOO_BROAD",
+		"suggested_window_hours": 24
+	}
+}

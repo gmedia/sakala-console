@@ -57,14 +57,22 @@ export function getFailureWindow(
 	return { start: start ? Date.parse(start) : -Infinity, end };
 }
 
-function inWindow(line: DeploymentLogLine, window: FailureWindow): boolean {
+/**
+ * What classifying reads of a line. The runtime log search (`features/runtime-logs`) classifies its
+ * lines with the same rules, without a failure window.
+ */
+export type ClassifiableLogLine = Pick<DeploymentLogLine, 'message' | 'recorded_at'> & {
+	stream: string;
+};
+
+function inWindow(line: ClassifiableLogLine, window: FailureWindow): boolean {
 	const time = Date.parse(line.recorded_at);
 	return time >= window.start && time <= window.end;
 }
 
 /** One level per line, in the order of `lines`. */
 export function classifyLogLines(
-	lines: readonly DeploymentLogLine[],
+	lines: readonly ClassifiableLogLine[],
 	window: FailureWindow | null
 ): LogLevel[] {
 	let finalStderr = -1;

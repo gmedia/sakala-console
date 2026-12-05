@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { activeProjectTab, PROJECT_TAB_LABELS, PROJECT_TABS } from './tabs';
+import { activeProjectTab, PROJECT_TAB_LABELS, PROJECT_TABS, visibleProjectTabs } from './tabs';
 
 const ID = '01a0cd45';
 
@@ -9,9 +9,20 @@ describe('project tabs', () => {
 			'Ringkasan',
 			'Riwayat',
 			'Metrik',
+			'Log',
 			'Variabel',
 			'Pengaturan'
 		]);
+	});
+
+	it('shows Log only with runtime log search on', () => {
+		expect(visibleProjectTabs(true)).toContain('logs');
+		expect(visibleProjectTabs(false)).not.toContain('logs');
+		expect(visibleProjectTabs(false)).toHaveLength(PROJECT_TABS.length - 1);
+	});
+
+	it('marks Log on the log search page', () => {
+		expect(activeProjectTab(`/projects/${ID}/logs`, ID)).toBe('logs');
 	});
 
 	it('marks the overview only on the project address itself', () => {

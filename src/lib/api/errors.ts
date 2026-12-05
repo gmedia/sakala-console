@@ -70,6 +70,12 @@ export const DEPLOYMENT_NOT_ROLLBACK_TARGET = 'DEPLOYMENT_NOT_ROLLBACK_TARGET';
 export const PROJECT_NOT_RUNNING = 'PROJECT_NOT_RUNNING';
 /** A 409 on restart: a deployment, or a restart, stop, sleep, or wake, of the project is still open. */
 export const PROJECT_RUNTIME_BUSY = 'PROJECT_RUNTIME_BUSY';
+/**
+ * A 422 on runtime log search: the query ran past the API's statement timeout and was stopped.
+ * Carries `suggested_window_hours`, read through `parseTooBroadSuggestion()` in
+ * `api/resources/runtime-logs.ts`.
+ */
+export const LOG_SEARCH_TOO_BROAD = 'LOG_SEARCH_TOO_BROAD';
 
 /**
  * Refusals of the managed database endpoints (DatabaseRuleException in sakala-api). Their extra

@@ -3,12 +3,11 @@
 	import ArrowDown from 'phosphor-svelte/lib/ArrowDown';
 	import CaretUp from 'phosphor-svelte/lib/CaretUp';
 	import CircleNotch from 'phosphor-svelte/lib/CircleNotch';
-	import XCircle from 'phosphor-svelte/lib/XCircle';
 	import { formatLogTime } from '$lib/features/deployments/deployment-presentation';
 	import type { DeploymentLogLine } from '$lib/features/deployments/deployment-logs';
 	import type { LogLevel } from '$lib/features/deployments/log-classification';
 	import { cn } from '$lib/utils/cn';
-	import { JOB_PROCESS } from '$lib/features/workloads/rules';
+	import LogLineBody from './LogLineBody.svelte';
 
 	const FOLLOW_THRESHOLD_PX = 24;
 
@@ -206,47 +205,7 @@
 				<span class="hidden text-terminal-muted tabular-nums sm:block">
 					{formatLogTime(line.recorded_at)}
 				</span>
-				<span
-					class={cn(
-						'flex items-start text-xs leading-5 sm:leading-6',
-						level === 'error'
-							? 'text-terminal-error'
-							: level === 'warning'
-								? 'text-terminal-warning'
-								: 'text-terminal-muted'
-					)}
-				>
-					{#if level === 'error'}
-						<XCircle
-							size={14}
-							weight="bold"
-							class="mt-[0.1875rem] shrink-0 sm:mt-[0.3125rem] sm:mr-1"
-							aria-hidden="true"
-						/>
-						<span class="sr-only sm:not-sr-only">error</span>
-					{:else if level === 'warning'}
-						<span aria-hidden="true" class="sm:hidden">!</span>
-						<span class="sr-only sm:not-sr-only">warn</span>
-					{:else if line.stream !== 'stdout'}
-						<span class="sr-only sm:not-sr-only">{line.stream}</span>
-					{/if}
-				</span>
-				<span
-					class={cn(
-						'wrap-anywhere whitespace-pre-wrap',
-						level === 'error'
-							? 'text-terminal-error'
-							: level === 'warning'
-								? 'text-terminal-warning'
-								: line.stream === 'system'
-									? 'text-terminal-muted'
-									: 'text-terminal-text'
-					)}
-					>{#if line.process && line.process !== JOB_PROCESS}<span
-							class="mr-2 text-terminal-muted"
-							data-testid="log-line-process">[{line.process}]</span
-						>{/if}{line.message}</span
-				>
+				<LogLineBody {level} stream={line.stream} process={line.process} message={line.message} />
 			</div>
 		{:else}
 			<div class="px-3 py-1 sm:px-4">{@render children?.()}</div>

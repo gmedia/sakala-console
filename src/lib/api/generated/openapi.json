@@ -14794,7 +14794,8 @@
                             "enum": [
                                 "deployment_success",
                                 "deployment_failure",
-                                "project_issue"
+                                "project_issue",
+                                "project_uptime"
                             ]
                         }
                     },
@@ -18423,6 +18424,209 @@
                 }
             }
         },
+        "/v1/app/projects/{project}/runtime-logs": {
+            "get": {
+                "operationId": "v1.app.projects.runtime-logs.index",
+                "description": "Runtime lines of every deployment of the project, newest first, within a window of at most 7 days inside the\nretention. Lines over the project's daily budget were not stored; `meta.today` shows the budget. 404 while\n`SAKALA_RUNTIME_LOG_SEARCH_ENABLED` is off.",
+                "summary": "Search what a project's running containers printed",
+                "tags": [
+                    "ProjectRuntimeLog"
+                ],
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Case-insensitive substring of the line; `%`, `_`, and `\\` are taken literally. Absent or empty means\nevery line, newest first.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 200
+                        }
+                    },
+                    {
+                        "name": "since",
+                        "in": "query",
+                        "description": "ISO 8601 date-time. Defaults to 24 hours before `until`, and is moved up to the oldest line kept;\nthe effective value comes back in `meta.window.since`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "until",
+                        "in": "query",
+                        "description": "ISO 8601 date-time, after `since`. Defaults to now. The window may be at most 7 days.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "process",
+                        "in": "query",
+                        "description": "`web` for the deployment's own lines, or a worker name.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]*$",
+                            "maxLength": 30
+                        }
+                    },
+                    {
+                        "name": "stream",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/LogStream"
+                        }
+                    },
+                    {
+                        "name": "deployment_id",
+                        "in": "query",
+                        "description": "Only lines of this deployment; one of another project gives an empty list.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "include_probes",
+                        "in": "query",
+                        "description": "Defaults to false: lines containing `sakala-uptime` (the uptime probe's requests) are left out.",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Defaults to 100.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 200
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "description": "`meta.next_cursor` of the previous page, with the same filters.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`RuntimeLogSearchResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuntimeLogSearchResource"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The search was too broad to finish in time\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian, with how to narrow the search."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The search ran longer than SAKALA_LOG_SEARCH_TIMEOUT_MS and was stopped. A narrower window or a more specific `q` finishes sooner.",
+                                                    "enum": [
+                                                        "LOG_SEARCH_TOO_BROAD"
+                                                    ]
+                                                },
+                                                "suggested_window_hours": {
+                                                    "type": "integer",
+                                                    "description": "A window, in hours, to try instead."
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "suggested_window_hours"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/v1/app/projects/{project}/schedules": {
             "get": {
                 "operationId": "v1.app.projects.schedules.index",
@@ -18932,6 +19136,76 @@
                 "responses": {
                     "204": {
                         "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/projects/{project}/uptime": {
+            "get": {
+                "operationId": "v1.app.projects.uptime.show",
+                "description": "The agent opens `GET /` of the app from inside its node with the deploy readiness rule (below 500 is up). An app\nis down after 3 failed checks in a row and up again after 2 answered ones. Owners, members, viewers, and admins\nmay read it. 404 while `SAKALA_UPTIME_ALERTS_ENABLED` is off.",
+                "summary": "Whether a project's app answers its uptime checks",
+                "tags": [
+                    "ProjectUptime"
+                ],
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ProjectUptimeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ProjectUptimeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "429": {
                         "description": "Too many requests",
@@ -26495,6 +26769,11 @@
                                         "type": "integer",
                                         "description": "Additive within protocol revision 4, sent with `buckets`.",
                                         "minimum": 0
+                                    },
+                                    "probes": {
+                                        "type": "integer",
+                                        "description": "Sent with `probes`.",
+                                        "minimum": 0
                                     }
                                 }
                             },
@@ -26807,6 +27086,62 @@
                                             ]
                                         },
                                         "maxItems": 500
+                                    },
+                                    "probes": {
+                                        "type": "array",
+                                        "items": {
+                                            "type": "object",
+                                            "properties": {
+                                                "project_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "deployment_id": {
+                                                    "type": "string",
+                                                    "format": "uuid"
+                                                },
+                                                "checked_at": {
+                                                    "type": "string",
+                                                    "format": "date-time"
+                                                },
+                                                "outcome": {
+                                                    "$ref": "#/components/schemas/UptimeProbeOutcome"
+                                                },
+                                                "status_code": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ],
+                                                    "minimum": 100,
+                                                    "maximum": 599
+                                                },
+                                                "failure": {
+                                                    "anyOf": [
+                                                        {
+                                                            "$ref": "#/components/schemas/UptimeFailureReason"
+                                                        },
+                                                        {
+                                                            "type": "null"
+                                                        }
+                                                    ]
+                                                },
+                                                "duration_ms": {
+                                                    "type": "integer",
+                                                    "minimum": 0
+                                                }
+                                            },
+                                            "required": [
+                                                "project_id",
+                                                "deployment_id",
+                                                "checked_at",
+                                                "outcome",
+                                                "status_code",
+                                                "failure",
+                                                "duration_ms"
+                                            ]
+                                        },
+                                        "maxItems": 200,
+                                        "uniqueItems": true
                                     }
                                 },
                                 "required": [
@@ -32365,6 +32700,10 @@
                         "type": "boolean",
                         "description": "Invitations to an account's verified address, and changes to its team memberships. Invitation emails are\nsent regardless, since they are the invitation itself."
                     },
+                    "project_uptime": {
+                        "type": "boolean",
+                        "description": "A running app stopped answering its uptime checks, or answered again. Default true."
+                    },
                     "email": {
                         "type": "object",
                         "description": "Email, independent of the in-app switch above. Only categories that can be emailed are listed:\n`account_security` and `workspace` have no email preference.",
@@ -32380,12 +32719,17 @@
                             "project_issue": {
                                 "type": "boolean",
                                 "description": "Default true. A crash of the running app, or a push that auto-deploy skipped."
+                            },
+                            "project_uptime": {
+                                "type": "boolean",
+                                "description": "Default true. A running app that stopped answering, and its recovery when the first was emailed."
                             }
                         },
                         "required": [
                             "deployment_success",
                             "deployment_failure",
-                            "project_issue"
+                            "project_issue",
+                            "project_uptime"
                         ]
                     }
                 },
@@ -32395,6 +32739,7 @@
                     "project_issue",
                     "account_security",
                     "workspace",
+                    "project_uptime",
                     "email"
                 ],
                 "title": "NotificationPreferenceResource"
@@ -32484,7 +32829,8 @@
                         "enum": [
                             "deployment_success",
                             "deployment_failure",
-                            "project_issue"
+                            "project_issue",
+                            "project_uptime"
                         ]
                     },
                     "email": {
@@ -32963,6 +33309,50 @@
                             "max_classrooms",
                             "current_classrooms_count"
                         ]
+                    },
+                    "runtime_log_search": {
+                        "type": "object",
+                        "description": "Runtime log search on this installation. `enabled` follows `SAKALA_RUNTIME_LOG_SEARCH_ENABLED`; while it\nis false `projects/{project}/runtime-logs` answers 404 and the Console hides the Log tab.\n`retention_days` is how long runtime lines are kept, `daily_bytes` how many runtime bytes one project may\nstore per UTC day (lines over it are dropped), and `max_window_days` the widest window one search covers.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean"
+                            },
+                            "retention_days": {
+                                "type": "integer"
+                            },
+                            "daily_bytes": {
+                                "type": "integer"
+                            },
+                            "max_window_days": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "enabled",
+                            "retention_days",
+                            "daily_bytes",
+                            "max_window_days"
+                        ]
+                    },
+                    "uptime": {
+                        "type": "object",
+                        "description": "Uptime alerts on this installation. `enabled` follows `SAKALA_UPTIME_ALERTS_ENABLED`; while it is false\n`projects/{project}/uptime` answers 404 and the Console hides the uptime card. An app is down after\n`failures_before_alert` failed checks in a row and up again after `successes_before_recovery` answered\nones.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean"
+                            },
+                            "failures_before_alert": {
+                                "type": "integer"
+                            },
+                            "successes_before_recovery": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "enabled",
+                            "failures_before_alert",
+                            "successes_before_recovery"
+                        ]
                     }
                 },
                 "required": [
@@ -32982,7 +33372,9 @@
                     "valkeys",
                     "custom_domains",
                     "campus_verification",
-                    "learn"
+                    "learn",
+                    "runtime_log_search",
+                    "uptime"
                 ],
                 "title": "PilotLimitsResource"
             },
@@ -34609,6 +35001,174 @@
                 ],
                 "title": "ProjectStatus"
             },
+            "ProjectUptimeIncidentResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "deployment_id": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The active deployment when it started; null once that deployment is deleted."
+                    },
+                    "started_at": {
+                        "type": "string",
+                        "description": "The first failed check."
+                    },
+                    "ended_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Null while the app still does not answer."
+                    },
+                    "reason": {
+                        "description": "Why the check that opened it failed.\n| |\n|---|\n| `http_5xx` <br/> The app answered with a status of 500 or more. |\n| `no_connection` <br/>  |\n| `timeout` <br/> No answer within the probe's read timeout (UptimePolicy::PROBE_TIMEOUT_SECONDS). |\n| `unresolved` <br/> The app's container was not found from the router. |",
+                        "$ref": "#/components/schemas/UptimeFailureReason"
+                    },
+                    "status_code": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "The status the app answered with, for `http_5xx`."
+                    },
+                    "ended_reason": {
+                        "anyOf": [
+                            {
+                                "description": "`recovered`, `not_monitored` (checking stopped; no email), or null while open.\n| |\n|---|\n| `recovered` <br/> The app answered UptimePolicy::successesBeforeRecovery() checks in a row. |\n| `not_monitored` <br/> Checking stopped (sleep, stop, deploy, crash, suspension, or no recent checks); no email. |",
+                                "$ref": "#/components/schemas/UptimeIncidentEndReason"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "notified": {
+                        "type": "boolean",
+                        "description": "Whether the down email went to at least one recipient."
+                    }
+                },
+                "required": [
+                    "id",
+                    "deployment_id",
+                    "started_at",
+                    "ended_at",
+                    "reason",
+                    "status_code",
+                    "ended_reason",
+                    "notified"
+                ],
+                "title": "ProjectUptimeIncidentResource"
+            },
+            "ProjectUptimeResource": {
+                "type": "object",
+                "properties": {
+                    "status": {
+                        "description": "`unknown` until enough checks ran, `up`, `down`, or `not_monitored` (see `not_monitored_reason`).\n| |\n|---|\n| `unknown` <br/> Checks run, but too few for a verdict yet. |\n| `up` <br/>  |\n| `down` <br/> Failed UptimePolicy::failuresBeforeAlert() checks in a row; an incident is open. |\n| `not_monitored` <br/> Not checked now: see UptimeNotMonitoredReason. |",
+                        "$ref": "#/components/schemas/UptimeStatus"
+                    },
+                    "not_monitored_reason": {
+                        "anyOf": [
+                            {
+                                "description": "Why it is not checked now; null unless `status` is `not_monitored`.\n| |\n|---|\n| `sleeping` <br/>  |\n| `stopped` <br/> Stopped by its owner, crashed, failed, or never deployed: nothing runs to check. |\n| `deploying` <br/> A deployment of the project is in progress. |\n| `suspended` <br/>  |\n| `node_unsupported` <br/> The node serving it does not advertise the `workload-probes` capability. |\n| `no_recent_checks` <br/> The node sent no check for UptimePolicy::staleAfterSeconds(). |",
+                                "$ref": "#/components/schemas/UptimeNotMonitoredReason"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "status_since": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the stored status last changed; null before the first check."
+                    },
+                    "last_checked_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The last check taken into account; written at most every 5 minutes while nothing changes."
+                    },
+                    "consecutive_failures": {
+                        "type": "integer"
+                    },
+                    "last_failure": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The last failed check; null before the first one.",
+                        "properties": {
+                            "reason": {
+                                "$ref": "#/components/schemas/UptimeFailureReason"
+                            },
+                            "status_code": {
+                                "type": [
+                                    "integer",
+                                    "null"
+                                ]
+                            },
+                            "checked_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "reason",
+                            "status_code",
+                            "checked_at"
+                        ]
+                    },
+                    "downtime_seconds_7d": {
+                        "type": "integer",
+                        "description": "Seconds the app did not answer in the last 7 days, open incident included."
+                    },
+                    "incidents": {
+                        "type": "array",
+                        "description": "Incidents of the last 7 days, newest first, at most 20.",
+                        "items": {
+                            "$ref": "#/components/schemas/ProjectUptimeIncidentResource"
+                        }
+                    },
+                    "policy": {
+                        "type": "object",
+                        "description": "Checks in a row that make an app down, and up again.",
+                        "properties": {
+                            "failures_before_alert": {
+                                "type": "integer"
+                            },
+                            "successes_before_recovery": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "failures_before_alert",
+                            "successes_before_recovery"
+                        ]
+                    }
+                },
+                "required": [
+                    "status",
+                    "not_monitored_reason",
+                    "status_since",
+                    "last_checked_at",
+                    "consecutive_failures",
+                    "last_failure",
+                    "downtime_seconds_7d",
+                    "incidents",
+                    "policy"
+                ],
+                "title": "ProjectUptimeResource"
+            },
             "ProvisionedAgentResource": {
                 "type": "object",
                 "properties": {
@@ -35035,6 +35595,136 @@
                     "stale_routes"
                 ],
                 "title": "RuntimeCleanupTarget"
+            },
+            "RuntimeLogLineResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "deployment_id": {
+                        "type": "string"
+                    },
+                    "deployment_sequence": {
+                        "type": "integer",
+                        "description": "The deployment's number within the project, as in its history."
+                    },
+                    "sequence": {
+                        "type": "integer",
+                        "description": "The line's position in its deployment's log, for `#L{sequence}` links."
+                    },
+                    "stream": {
+                        "$ref": "#/components/schemas/LogStream"
+                    },
+                    "process": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The worker the line came from; `null` for the web process."
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "deployment_id",
+                    "deployment_sequence",
+                    "sequence",
+                    "stream",
+                    "process",
+                    "message",
+                    "recorded_at"
+                ],
+                "title": "RuntimeLogLineResource"
+            },
+            "RuntimeLogSearchResource": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RuntimeLogLineResource"
+                        }
+                    },
+                    "meta": {
+                        "type": "object",
+                        "properties": {
+                            "per_page": {
+                                "type": "integer"
+                            },
+                            "next_cursor": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Pass as `cursor`, with the same filters, for the next (older) page; `null` on the last page."
+                            },
+                            "window": {
+                                "type": "object",
+                                "description": "The window searched, after defaults and clamping: `recorded_at >= since` and `< until`.",
+                                "properties": {
+                                    "since": {
+                                        "type": "string"
+                                    },
+                                    "until": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "since",
+                                    "until"
+                                ]
+                            },
+                            "retention_days": {
+                                "type": "integer",
+                                "description": "Days runtime lines are kept."
+                            },
+                            "today": {
+                                "type": "object",
+                                "description": "The project's runtime log budget for the current UTC day.",
+                                "properties": {
+                                    "day": {
+                                        "type": "string",
+                                        "description": "The UTC day, `YYYY-MM-DD`; it starts at 07.00 WIB."
+                                    },
+                                    "limit_bytes": {
+                                        "type": "integer"
+                                    },
+                                    "used_bytes": {
+                                        "type": "integer"
+                                    },
+                                    "dropped_lines": {
+                                        "type": "integer",
+                                        "description": "Lines acknowledged but not stored because the budget was reached."
+                                    }
+                                },
+                                "required": [
+                                    "day",
+                                    "limit_bytes",
+                                    "used_bytes",
+                                    "dropped_lines"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "per_page",
+                            "next_cursor",
+                            "window",
+                            "retention_days",
+                            "today"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta"
+                ],
+                "title": "RuntimeLogSearchResource"
             },
             "RuntimeStatus": {
                 "type": "string",
@@ -36350,7 +37040,8 @@
                         "enum": [
                             "deployment_success",
                             "deployment_failure",
-                            "project_issue"
+                            "project_issue",
+                            "project_uptime"
                         ]
                     }
                 },
@@ -36577,6 +37268,9 @@
                     "workspace": {
                         "type": "boolean"
                     },
+                    "project_uptime": {
+                        "type": "boolean"
+                    },
                     "email": {
                         "type": "object",
                         "properties": {
@@ -36587,6 +37281,9 @@
                                 "type": "boolean"
                             },
                             "project_issue": {
+                                "type": "boolean"
+                            },
+                            "project_uptime": {
                                 "type": "boolean"
                             }
                         }
@@ -36812,6 +37509,59 @@
                     "name"
                 ],
                 "title": "UpdateWorkspaceRequest"
+            },
+            "UptimeFailureReason": {
+                "type": "string",
+                "description": "Why one uptime check failed, as the agent classifies it with the readiness rule (heartbeat `metadata.workloads.probes[].failure`).\n| |\n|---|\n| `http_5xx` <br/> The app answered with a status of 500 or more. |\n| `no_connection` <br/>  |\n| `timeout` <br/> No answer within the probe's read timeout (UptimePolicy::PROBE_TIMEOUT_SECONDS). |\n| `unresolved` <br/> The app's container was not found from the router. |",
+                "enum": [
+                    "http_5xx",
+                    "no_connection",
+                    "timeout",
+                    "unresolved"
+                ],
+                "title": "UptimeFailureReason"
+            },
+            "UptimeIncidentEndReason": {
+                "type": "string",
+                "description": "How an uptime incident ended.\n| |\n|---|\n| `recovered` <br/> The app answered UptimePolicy::successesBeforeRecovery() checks in a row. |\n| `not_monitored` <br/> Checking stopped (sleep, stop, deploy, crash, suspension, or no recent checks); no email. |",
+                "enum": [
+                    "recovered",
+                    "not_monitored"
+                ],
+                "title": "UptimeIncidentEndReason"
+            },
+            "UptimeNotMonitoredReason": {
+                "type": "string",
+                "description": "Why a project's app is not checked now, derived when it is read.\n| |\n|---|\n| `sleeping` <br/>  |\n| `stopped` <br/> Stopped by its owner, crashed, failed, or never deployed: nothing runs to check. |\n| `deploying` <br/> A deployment of the project is in progress. |\n| `suspended` <br/>  |\n| `node_unsupported` <br/> The node serving it does not advertise the `workload-probes` capability. |\n| `no_recent_checks` <br/> The node sent no check for UptimePolicy::staleAfterSeconds(). |",
+                "enum": [
+                    "sleeping",
+                    "stopped",
+                    "deploying",
+                    "suspended",
+                    "node_unsupported",
+                    "no_recent_checks"
+                ],
+                "title": "UptimeNotMonitoredReason"
+            },
+            "UptimeProbeOutcome": {
+                "type": "string",
+                "description": "One uptime check: any replica answered below 500 (`up`), or none did (`down`).\n",
+                "enum": [
+                    "up",
+                    "down"
+                ],
+                "title": "UptimeProbeOutcome"
+            },
+            "UptimeStatus": {
+                "type": "string",
+                "description": "Whether a project's app answers its uptime checks (`GET app/projects/{project}/uptime`).\n| |\n|---|\n| `unknown` <br/> Checks run, but too few for a verdict yet. |\n| `up` <br/>  |\n| `down` <br/> Failed UptimePolicy::failuresBeforeAlert() checks in a row; an incident is open. |\n| `not_monitored` <br/> Not checked now: see UptimeNotMonitoredReason. |",
+                "enum": [
+                    "unknown",
+                    "up",
+                    "down",
+                    "not_monitored"
+                ],
+                "title": "UptimeStatus"
             },
             "UsageSignalsResource": {
                 "type": "object",
