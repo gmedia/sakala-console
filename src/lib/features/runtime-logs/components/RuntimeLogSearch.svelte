@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
 	import CaretDown from 'phosphor-svelte/lib/CaretDown';
 	import CircleNotch from 'phosphor-svelte/lib/CircleNotch';
@@ -112,6 +113,21 @@
 	function pickWindow(value: string) {
 		if (value === SINCE_OPTION) return;
 		onUpdate(windowPatch(value as RuntimeLogWindow));
+	}
+
+	let countNote = $state<HTMLElement>();
+	let olderButton = $state<HTMLElement | null>();
+
+	/**
+	 * The button goes away with the last page or at the cap, and focus would fall to the page. It
+	 * lands on the line count instead, which says how many lines there are now; with more pages it
+	 * stays on the button.
+	 */
+	async function loadOlder() {
+		await query.fetchNextPage();
+		await tick();
+		if (document.activeElement !== document.body) return;
+		(query.hasNextPage ? olderButton : countNote)?.focus();
 	}
 
 	function windowLabel(value: RuntimeLogWindow) {
@@ -341,7 +357,13 @@
 				class="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/10 px-3 py-2 font-sans sm:px-4"
 			>
 				<h2 id="{uid}-title" class="font-sans text-sm text-terminal-text">{COPY.title}</h2>
-				<p role="status" class="text-xs text-terminal-muted" data-testid="runtime-log-count">
+				<p
+					bind:this={countNote}
+					role="status"
+					tabindex="-1"
+					class="rounded-control text-xs text-terminal-muted focus-visible:outline-white"
+					data-testid="runtime-log-count"
+				>
 					{COPY.lineCount(lines.length)}{query.hasNextPage ? ` · ${COPY.more}` : ''}
 				</p>
 			</div>
@@ -402,7 +424,8 @@
 						<Button
 							variant="terminal"
 							size="sm"
-							onclick={() => query.fetchNextPage()}
+							bind:ref={olderButton}
+							onclick={loadOlder}
 							disabled={query.isFetchingNextPage}
 						>
 							{#if query.isFetchingNextPage}

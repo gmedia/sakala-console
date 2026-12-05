@@ -113,6 +113,9 @@ describe('RuntimeLogSearch', () => {
 		await expect
 			.element(page.getByRole('button', { name: 'Muat lebih lama' }))
 			.not.toBeInTheDocument();
+		// Focus does not fall to the page with the button: it lands on the line count.
+		await expect.element(page.getByTestId('runtime-log-count')).toHaveFocus();
+		await expect.element(page.getByTestId('runtime-log-count')).toHaveTextContent('6 baris');
 	});
 
 	it('says when today’s log budget ran out, and how many lines were dropped', async () => {

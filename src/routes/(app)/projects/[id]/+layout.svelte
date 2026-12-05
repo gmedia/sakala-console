@@ -36,9 +36,11 @@
 	}
 
 	// scrollLeft rather than scrollIntoView: Chrome moves the Tab starting point to an element
-	// scrolled into view, which would skip the skip link and the header.
+	// scrolled into view, which would skip the skip link and the header. Also after the tabs
+	// change: Log appears once the limits arrive and can push the current tab out of view.
 	$effect(() => {
 		void activeTab;
+		void tabs;
 		const current = tabNav?.querySelector<HTMLElement>('[aria-current="page"]');
 		if (tabNav && current) {
 			const end = current.offsetLeft + current.offsetWidth;

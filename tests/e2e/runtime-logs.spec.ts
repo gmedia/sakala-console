@@ -104,12 +104,19 @@ test.describe('runtime log search', () => {
 
 		const lines = page.getByTestId('runtime-log-line');
 		await expect(lines).toHaveCount(4);
+		// Log appears once the limits arrive; the strip still keeps the current tab in view.
+		await expect(page.getByRole('link', { name: 'Log', exact: true })).toBeInViewport({
+			ratio: 1
+		});
 		await expectFloor(page, 320);
 		await shoot(page, testInfo, 'runtime-logs-320');
 
-		await page.getByRole('button', { name: 'Muat lebih lama' }).click();
+		// By keyboard: the button goes away with the last page, and focus lands on the line count.
+		await page.getByRole('button', { name: 'Muat lebih lama' }).focus();
+		await page.keyboard.press('Enter');
 		await expect(lines).toHaveCount(6);
 		await expect(page.getByRole('button', { name: 'Muat lebih lama' })).toHaveCount(0);
+		await expect(page.getByTestId('runtime-log-count')).toBeFocused();
 	});
 
 	test('the uptime email’s link opens the search from that moment', async ({ page }) => {

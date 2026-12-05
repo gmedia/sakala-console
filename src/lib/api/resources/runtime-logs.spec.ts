@@ -57,6 +57,15 @@ describe('parseRuntimeLogPage', () => {
 		expect(page.data.map((line) => line.sequence)).toEqual([4412]);
 	});
 
+	it('drops a line whose deployment ID is not a UUID, since it goes into the link', () => {
+		const page = parseRuntimeLogPage({
+			...pageOne.body,
+			data: [{ ...pageOne.body.data[0], deployment_id: '../admin' }, pageOne.body.data[1]]
+		});
+
+		expect(page.data.map((line) => line.sequence)).toEqual([4410]);
+	});
+
 	it('refuses an answer without meta', () => {
 		expect(() => parseRuntimeLogPage({ data: [] })).toThrow();
 	});

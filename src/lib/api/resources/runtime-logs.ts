@@ -28,7 +28,8 @@ export const RUNTIME_LOG_PAGE_SIZE = 100;
  */
 const runtimeLogLineSchema = z.object({
 	id: z.number().int(),
-	deployment_id: z.string(),
+	/** A UUID: it goes into the line's link, so a malformed one drops the line, not the page. */
+	deployment_id: z.uuid(),
 	/** The deployment's number in the project's history. */
 	deployment_sequence: z.number().int(),
 	/** The line's number in its deployment's log, the one `#L{sequence}` points at. */
