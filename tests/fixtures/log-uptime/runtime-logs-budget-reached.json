@@ -1,0 +1,82 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": 9,
+				"deployment_id": "01a2441e-606d-7ccc-8113-de76eaad4dea",
+				"deployment_sequence": 12,
+				"sequence": 4412,
+				"stream": "stdout",
+				"process": null,
+				"message": "[runtime] \u001b[32mGET /health 200\u001b[0m 2ms",
+				"recorded_at": "2026-12-05T07:58:00.000000Z"
+			},
+			{
+				"id": 7,
+				"deployment_id": "01a2441e-606d-7ccc-8113-de76eaad4dea",
+				"deployment_sequence": 12,
+				"sequence": 4410,
+				"stream": "stderr",
+				"process": null,
+				"message": "[runtime] Error: connect ECONNREFUSED 10.0.0.5:5432",
+				"recorded_at": "2026-12-05T07:50:00.000000Z"
+			},
+			{
+				"id": 6,
+				"deployment_id": "01a2441e-606d-7ccc-8113-de76eaad4dea",
+				"deployment_sequence": 12,
+				"sequence": 4408,
+				"stream": "stdout",
+				"process": "queue",
+				"message": "[runtime] Processing job SendInvoiceMail",
+				"recorded_at": "2026-12-05T07:40:00.000000Z"
+			},
+			{
+				"id": 5,
+				"deployment_id": "01a2441e-606d-7ccc-8113-de76eaad4dea",
+				"deployment_sequence": 12,
+				"sequence": 4407,
+				"stream": "stderr",
+				"process": null,
+				"message": "[runtime] Warning: connection pool is 90% used",
+				"recorded_at": "2026-12-05T07:30:00.000000Z"
+			},
+			{
+				"id": 4,
+				"deployment_id": "01a2441e-606d-7ccc-8113-de76eaad4dea",
+				"deployment_sequence": 12,
+				"sequence": 4405,
+				"stream": "stdout",
+				"process": null,
+				"message": "[runtime] GET /api/orders 200 31ms",
+				"recorded_at": "2026-12-05T07:20:00.000000Z"
+			},
+			{
+				"id": 3,
+				"deployment_id": "01a2441e-606d-7ccc-8113-de76eaad4dea",
+				"deployment_sequence": 12,
+				"sequence": 4402,
+				"stream": "stdout",
+				"process": null,
+				"message": "[runtime] Server listening on http://0.0.0.0:3000",
+				"recorded_at": "2026-12-05T07:10:00.000000Z"
+			}
+		],
+		"meta": {
+			"per_page": 100,
+			"next_cursor": null,
+			"window": {
+				"since": "2026-12-04T08:00:00.000000Z",
+				"until": "2026-12-05T08:00:00.000000Z"
+			},
+			"retention_days": 7,
+			"today": {
+				"day": "2026-12-05",
+				"limit_bytes": 4194304,
+				"used_bytes": 4194304,
+				"dropped_lines": 1520
+			}
+		}
+	}
+}

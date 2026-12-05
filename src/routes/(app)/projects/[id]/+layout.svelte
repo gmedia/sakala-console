@@ -9,16 +9,18 @@
 	import {
 		activeProjectTab,
 		PROJECT_TAB_LABELS,
-		PROJECT_TABS,
+		visibleProjectTabs,
 		type ProjectTab
 	} from '$lib/features/projects/overview/tabs';
+	import { useWorkloadAvailability } from '$lib/features/workloads/availability.svelte';
+	import { runtimeLogSearchEnabled } from '$lib/features/runtime-logs/presentation';
 
 	let { children }: { children: Snippet } = $props();
 
 	let projectId = $derived($page.params.id as string);
 	let activeTab = $derived(activeProjectTab($page.url.pathname, projectId));
 
-	// Five tabs do not fit 320 px, so the strip scrolls: the current tab is kept in view, and a fade
+	// Six tabs do not fit 320 px, so the strip scrolls: the current tab is kept in view, and a fade
 	// at the edge says there is more.
 	let tabNav: HTMLElement | null = $state(null);
 	let moreTabs = $state(false);
@@ -34,9 +36,11 @@
 	}
 
 	// scrollLeft rather than scrollIntoView: Chrome moves the Tab starting point to an element
-	// scrolled into view, which would skip the skip link and the header.
+	// scrolled into view, which would skip the skip link and the header. Also after the tabs
+	// change: Log appears once the limits arrive and can push the current tab out of view.
 	$effect(() => {
 		void activeTab;
+		void tabs;
 		const current = tabNav?.querySelector<HTMLElement>('[aria-current="page"]');
 		if (tabNav && current) {
 			const end = current.offsetLeft + current.offsetWidth;
@@ -56,6 +60,8 @@
 				return resolveRoute('/(app)/projects/[id]/deployments', { id });
 			case 'monitoring':
 				return resolveRoute('/(app)/projects/[id]/monitoring', { id });
+			case 'logs':
+				return resolveRoute('/(app)/projects/[id]/logs', { id });
 			case 'environments':
 				return resolveRoute('/(app)/projects/[id]/environments', { id });
 			case 'settings':
@@ -74,6 +80,9 @@
 	});
 
 	const projectQuery = createProjectQuery(() => projectId, { poll: true });
+	// The workspace's limits, shared with the pages below through the query cache.
+	const availability = useWorkloadAvailability(() => projectQuery.data);
+	const tabs = $derived(visibleProjectTabs(runtimeLogSearchEnabled(availability.limits)));
 </script>
 
 <svelte:window onresize={measureTabs} />
@@ -100,7 +109,7 @@
 			class="-mb-px flex gap-x-2 overflow-x-auto sm:gap-x-8"
 			aria-label="Bagian proyek"
 		>
-			{#each PROJECT_TABS as tab (tab)}
+			{#each tabs as tab (tab)}
 				<!-- eslint-disable svelte/no-navigation-without-resolve -- resolveRoute() output -->
 				<a
 					href={tabHref(tab)}
