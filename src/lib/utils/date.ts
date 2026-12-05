@@ -65,6 +65,25 @@ export function formatDateTime(date: string | Date, now = new Date()): string {
 		: `${shortDateFormat.format(value)} ${clock}`;
 }
 
+const hourMinuteFormat = new Intl.DateTimeFormat('id-ID', {
+	hour: '2-digit',
+	minute: '2-digit',
+	hourCycle: 'h23'
+});
+
+/**
+ * `14.48` for today, `3 Des 2026, 15.00` for any other day: a moment to the minute, written the
+ * Indonesian way like "Diperbarui pukul 15.00". For logs and anything where seconds matter, use
+ * `formatDateTime`.
+ */
+export function formatShortDateTime(date: string | Date, now = new Date()): string {
+	const value = new Date(date);
+	const clock = hourMinuteFormat.format(value);
+	return value.toDateString() === now.toDateString()
+		? clock
+		: `${shortDateFormat.format(value)}, ${clock}`;
+}
+
 /** `47 detik`, `2 menit 5 detik`, `1 jam 3 menit`. */
 export function formatDuration(totalSeconds: number): string {
 	const seconds = Math.max(0, Math.round(totalSeconds));

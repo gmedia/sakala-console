@@ -12,12 +12,14 @@
 	import Switch from '$lib/components/ui/Switch.svelte';
 	import { useUpdateNotificationPreferences } from '$lib/features/notifications/mutations';
 	import { createNotificationPreferencesQuery } from '$lib/features/notifications/queries';
+	import { createPilotLimitsQuery } from '$lib/features/projects/queries';
+	import { uptimeEnabled } from '$lib/features/uptime/presentation';
 
 	type Row = {
 		category: NotificationCategory;
 		title: string;
 		description: string;
-		/** Only these three can be emailed; the API sends what matters for the rest regardless. */
+		/** Only project rows can be emailed; the API sends what matters for the rest regardless. */
 		email: boolean;
 	};
 
@@ -41,6 +43,13 @@
 			email: true
 		}
 	];
+	/** Only where the installation checks uptime (`pilot-limits.uptime.enabled`). */
+	const UPTIME_ROW: Row = {
+		category: 'project_uptime',
+		title: 'Aplikasi tidak menjawab',
+		description: 'Aplikasi berhenti menjawab pemeriksaan, lalu menjawab lagi.',
+		email: true
+	};
 	const TEAM_ROW: Row = {
 		category: 'workspace',
 		title: 'Undangan dan keanggotaan tim',
@@ -53,17 +62,20 @@
 		description: 'Saat kata sandi atau email akunmu berubah.',
 		email: false
 	};
+	const limitsQuery = createPilotLimitsQuery();
+	const projectRows = $derived(
+		uptimeEnabled(limitsQuery.data) ? [...PROJECT_ROWS, UPTIME_ROW] : PROJECT_ROWS
+	);
 	/** One card, three groups: the switches line up under one pair of column names. */
-	const GROUPS: { id: string; title: string; rows: Row[] }[] = [
-		{ id: 'projects', title: 'Aktivitas proyek', rows: PROJECT_ROWS },
+	const groups = $derived<{ id: string; title: string; rows: Row[] }[]>([
+		{ id: 'projects', title: 'Aktivitas proyek', rows: projectRows },
 		{ id: 'team', title: 'Tim', rows: [TEAM_ROW] },
 		{ id: 'security', title: 'Keamanan akun', rows: [SECURITY_ROW] }
-	];
-	const BELL_CATEGORIES: NotificationCategory[] = [
-		...PROJECT_ROWS.map((row) => row.category),
-		TEAM_ROW.category,
-		SECURITY_ROW.category
-	];
+	]);
+	/** The rows on screen: "Semua notifikasi lonceng" never moves a switch nobody can see. */
+	const bellCategories = $derived<NotificationCategory[]>(
+		groups.flatMap((group) => group.rows.map((row) => row.category))
+	);
 	const SAVED_NOTE_MS = 3_000;
 	const ALL_ROW = 'all';
 
@@ -72,7 +84,7 @@
 	const updatePreferences = useUpdateNotificationPreferences();
 	const current = $derived(preferencesQuery.data);
 	const allBellEnabled = $derived(
-		current ? BELL_CATEGORIES.every((category) => current[category]) : false
+		current ? bellCategories.every((category) => current[category]) : false
 	);
 
 	type Feedback = { kind: 'saving' | 'saved' } | { kind: 'error'; message: string };
@@ -118,8 +130,8 @@
 		const next = !allBellEnabled;
 		void save(
 			ALL_ROW,
-			Object.fromEntries(BELL_CATEGORIES.map((category) => [category, next])),
-			BELL_CATEGORIES
+			Object.fromEntries(bellCategories.map((category) => [category, next])),
+			bellCategories
 		);
 	}
 </script>
@@ -230,7 +242,7 @@
 				Per kategori
 			</h2>
 			{@render columns()}
-			{#each GROUPS as group (group.id)}
+			{#each groups as group (group.id)}
 				<div role="group" aria-labelledby="{uid}-{group.id}" class="border-t border-border pt-3">
 					<h3 id="{uid}-{group.id}" class="text-sm font-semibold text-primary-dark">
 						{group.title}

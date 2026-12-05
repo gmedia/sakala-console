@@ -59,6 +59,9 @@
 		restartsSummary
 	} from '../../monitoring/format';
 	import MetricCard from './MetricCard.svelte';
+	import UptimeCard from '$lib/features/uptime/components/UptimeCard.svelte';
+	import { uptimeEnabled } from '$lib/features/uptime/presentation';
+	import { useWorkloadAvailability } from '$lib/features/workloads/availability.svelte';
 	import TimeSeriesChart, { type ChartMarker, type ChartSeries } from './TimeSeriesChart.svelte';
 
 	type Props = {
@@ -79,6 +82,9 @@
 
 	const projectQuery = createProjectQuery(() => projectId);
 	const runtimeStatus = $derived(projectQuery.data?.runtime_status);
+	// The workspace's limits, already read by the project layout, say whether uptime is checked.
+	const availability = useWorkloadAvailability(() => projectQuery.data);
+	const showUptime = $derived(uptimeEnabled(availability.limits));
 	const projectAge = $derived(projectAgeSeconds(projectQuery.data?.created_at, openedAt));
 	const fittingRange = $derived(defaultMetricsRange(projectAge));
 	const currentRange = $derived(range ?? fittingRange);
@@ -195,6 +201,10 @@
 
 <!-- The list template: the charts across the full width, under one toolbar. -->
 <ListPageLayout {toolbar}>
+	{#if showUptime}
+		<UptimeCard {projectId} />
+	{/if}
+
 	{#if sleeping}
 		<p
 			class="flex items-start gap-2 rounded-control border border-border bg-surface px-4 py-3 text-sm text-foreground"

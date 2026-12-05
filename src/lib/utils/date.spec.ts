@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { formatClockTime, formatDateTime, formatDuration, formatRelativeTime } from './date';
+import {
+	formatClockTime,
+	formatDateTime,
+	formatDuration,
+	formatRelativeTime,
+	formatShortDateTime
+} from './date';
 
 describe('formatClockTime', () => {
 	it('separates with colons, not the dots of the id-ID locale', () => {
@@ -20,6 +26,19 @@ describe('formatDateTime', () => {
 
 	it('adds the date for yesterday, even within 24 hours', () => {
 		expect(formatDateTime(new Date(2026, 8, 12, 23, 0, 0), now)).toBe('12 Sep 2026 23:00:00');
+	});
+});
+
+describe('formatShortDateTime', () => {
+	const now = new Date(2026, 11, 5, 15, 0, 0);
+
+	it('writes today as the minute alone, the Indonesian way', () => {
+		expect(formatShortDateTime(new Date(2026, 11, 5, 14, 48, 59), now)).toBe('14.48');
+		expect(formatShortDateTime(new Date(2026, 11, 5, 0, 5, 0), now)).toBe('00.05');
+	});
+
+	it('puts the date in front for another day', () => {
+		expect(formatShortDateTime(new Date(2026, 11, 3, 15, 0, 0), now)).toBe('3 Des 2026, 15.00');
 	});
 });
 

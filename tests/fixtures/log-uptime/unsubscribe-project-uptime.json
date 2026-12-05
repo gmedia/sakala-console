@@ -1,0 +1,9 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"category": "project_uptime",
+			"email": false
+		}
+	}
+}

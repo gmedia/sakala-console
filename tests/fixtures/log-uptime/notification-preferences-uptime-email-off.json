@@ -1,0 +1,19 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"deployment_success": true,
+			"deployment_failure": true,
+			"project_issue": true,
+			"account_security": true,
+			"workspace": true,
+			"project_uptime": true,
+			"email": {
+				"deployment_success": false,
+				"deployment_failure": true,
+				"project_issue": true,
+				"project_uptime": false
+			}
+		}
+	}
+}
