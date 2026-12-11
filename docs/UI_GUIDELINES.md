@@ -26,7 +26,7 @@ Setiap halaman memakai salah satu dari tiga template di `src/lib/components/layo
 - Lebih sempit dari itu, semuanya bertumpuk: form, panel, lalu `after`. Panel tidak dipindah ke atas: isinya langkah dan panduan, bukan hal pertama yang dicari, dan form adalah tugas utama halaman itu.
 - Satu halaman, satu bagian. Pengaturan yang punya banyak bagian dipecah jadi sub-halaman dengan rute sendiri dan navigasi bagian di atasnya (contoh: `/projects/{id}/settings/general`, `/build`, `/domain`, `/processes`, `/schedules`, `/danger`), supaya tiap halaman pendek dan tidak perlu di-scroll panjang. Alamat lama dengan anchor (`/settings#jadwal`) dialihkan ke sub-halamannya.
 - Navigasi bagian membungkus ke baris berikutnya di layar sempit, tidak di-scroll ke samping, jadi semua bagian tetap terlihat di 320 px. Tinggi tautannya 44 px di layar sentuh.
-- Dua sub-halaman yang mengedit satu form (Umum dan Build dan start) berbagi satu draft. Pindah halaman tidak menghapus isian; bagian yang masih punya perubahan diberi tanda "belum disimpan" di navigasi, dan tombol Simpan di halaman mana pun menyimpan semuanya sambil menyebutkan halaman lainnya.
+- Dua sub-halaman yang mengedit satu form (Umum dan Build dan start) berbagi satu draft. Pindah halaman tidak menghapus isian; bagian yang masih punya perubahan diberi tanda "belum disimpan" di navigasi, dan tombol Simpan di halaman mana pun menyimpan semuanya sambil menyebutkan halaman lainnya. Draft itu tetap ada selama pengguna berpindah tab dan sub-halaman proyek. Keluar dari proyek lewat tautan, Back, atau Forward dengan draft yang belum disimpan membuka dialog "Simpan perubahan dulu?" (`SettingsDraftGuard`) dengan Simpan, Buang perubahan, dan Tetap di sini; Simpan hilang kalau ada isian yang belum benar. Mengganti workspace di pemilih workspace bertanya dengan dialog yang sama sebelum workspace berganti. Menutup tab atau memuat ulang memakai prompt bawaan browser. Navigasi dari Console sendiri (Redeploy, hapus proyek, sesi berakhir) tidak ditanya.
 - `after` untuk yang harus selalu terakhir, yaitu zona berbahaya. Di layar lebar ia ada di bawah form, di layar sempit di bawah panel. Zona berbahaya satu baris: judul dan satu kalimat di kiri, tombol di kanan, alasan tombol mati di bawahnya.
 - Edit satu field yang jarang dipakai (ganti nama, ukuran, kuota) tidak mendapat kartu sendiri. Ia jadi aksi "Ubah" (`InlineEditButton`, ikon `EditIcon`) di samping nilainya, di baris judul atau baris fakta, dan membuka editor kecil tepat di bawah nilai itu (`InlineEditor`, `InlineRenameForm`). Fokus masuk ke field, Escape atau Batal menutup dan mengembalikan fokus ke "Ubah", dan setelah tersimpan editor tertutup sendiri. Validasi, pesan, dan permintaan ke API sama dengan form biasa; viewer tidak melihat tombolnya. Langkah panel yang menuju edit itu ("Perbesar ukuran", "Naikkan kuota") menaut ke anchor di samping nilai dan membuka editornya (`openAtAnchor`). Form yang dibuka berkali-kali atau punya banyak field tetap kartu atau halaman sendiri.
 - Panel tidak sticky. Panel yang lebih tinggi dari layar akan terpotong kalau sticky, dan bagian bawahnya tidak bisa dibaca.
@@ -140,6 +140,18 @@ Aturannya:
 - Ganti password dan secret key (database, bucket, Valkey) memakai `RotateCredentialIcon`, bukan panah melingkar, sejak gelombang kedua (26 November 2026).
 - Jalankan sekarang dan Aktifkan lagi memakai `RunIcon`, Jeda memakai `PauseIcon` (gelombang ketiga, 26 November 2026).
 - "Muat ulang" memakai `ReloadIcon` (satu panah) sejak gelombang kelima (26 November 2026): Overview admin, detail proyek admin, halaman error, dan `AuthGuard`. Panah melingkar ganda tinggal untuk deploy dan status yang sedang berjalan di `StatusIndicator`.
+
+## Isian yang belum disimpan
+
+Form yang isiannya hilang kalau ditinggalkan memakai `LeaveGuard` (`src/lib/components/leave-guard/`), bukan `confirm()` bawaan.
+
+- Tautan, Back, dan Forward keluar dari halaman (atau dari bagian yang menyimpan isiannya, lewat `keepsInput`) membuka satu dialog: "Simpan perubahan dulu?" dengan Simpan, Buang perubahan, dan Tetap di sini kalau form bisa disimpan dari sana (`onSave`), atau "Tinggalkan halaman ini?" dengan Buang perubahan dan Tetap di sini kalau tidak. Form pembuatan tidak dikirim dari dialog.
+- Menutup tab atau memuat ulang memakai prompt bawaan browser. Tautan ke luar Console yang dibuka di tab yang sama (misalnya Hubungkan ulang GitHub) memakai dialog yang sama, lalu browser yang membukanya.
+- Buang perubahan baru berlaku setelah pengguna benar-benar pergi: kalau form berikutnya ditanya dan pengguna memilih Tetap di sini, isian form pertama juga tetap ada.
+- Kontrol yang meninggalkan halaman tanpa navigasi sendiri, seperti pemilih workspace, memanggil `confirmLeave()` dulu.
+- Navigasi yang dijalankan Console sendiri (`goto`, misalnya setelah submit berhasil) tidak ditanya. Tautan Batal dengan isian tetap ditanya, seperti tautan lain.
+- Beberapa form yang sama-sama punya isian ditanya bergantian dalam satu navigasi.
+- Dipasang di Pengaturan proyek (draft Umum dan Build), wizard proyek baru, form jadwal, penugasan dan buat kelas (Learn), buat Valkey, masukan, profil akun, tempel .env dan tambah variabel di Variabel, dan profil batas admin. Tidak dipasang di form satu field yang sudah inline (`InlineEditor`), dialog (buat database, bucket, workspace, proses worker, undang anggota), form auth, dan saran `.env.example` (isinya datang lagi dari repository).
 
 ## Status
 

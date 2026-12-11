@@ -45,6 +45,7 @@
 	import ProjectReplicasField from './ProjectReplicasField.svelte';
 	import { PANEL_COPY } from '$lib/components/panel/panel';
 	import { SETTINGS_PANEL_COPY } from '../../settings-panel';
+	import { changesRootDirectory, savedMessage, SETTINGS_SAVE_COPY } from '../../settings-draft';
 	import { useProjectAccess } from '$lib/features/workspaces/access.svelte';
 	import {
 		ADVANCED_ANCHORS,
@@ -225,33 +226,21 @@
 		otherPageError = errorsOnOtherPage();
 		if (nameError || branchError || !configValid) return;
 
-		const configPayload = draft.configPayload();
-		const rootDirectoryChanged = 'root_directory' in configPayload;
-		const buildChanged = Object.keys(configPayload).some((field) => field !== 'auto_deploy');
+		const payload = draft.savePayload();
 
 		saving = true;
 		otherPageError = false;
 		updateMutation.mutate(
-			{
-				id: projectId,
-				data: {
-					...(trimmedName !== originalName.trim() ? { name: trimmedName } : {}),
-					...(trimmedBranch !== originalBranch.trim() ? { branch: trimmedBranch } : {}),
-					...configPayload
-				}
-			},
+			{ id: projectId, data: payload },
 			{
 				onSuccess: () => {
 					draft.resetDraft();
-					saveMessage = buildChanged
-						? 'Perubahan tersimpan. Berlaku mulai deployment berikutnya.'
-						: 'Perubahan tersimpan.';
+					saveMessage = savedMessage(payload);
 					// The stack on record described the old folder, and the API drops it until asked again.
-					if (rootDirectoryChanged) {
+					if (changesRootDirectory(payload)) {
 						inspectMutation.mutate(projectId, {
 							onError: () => {
-								saveMessage =
-									'Perubahan tersimpan, tapi deteksi ulang untuk folder baru belum berjalan. Berlaku mulai deployment berikutnya.';
+								saveMessage = SETTINGS_SAVE_COPY.inspectFailed;
 							}
 						});
 					}

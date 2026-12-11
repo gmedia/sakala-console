@@ -12,7 +12,7 @@ import { VARIABLE_BUILD_COPY } from '../../presentation';
 import EnvironmentVariablesTab from './EnvironmentVariablesTab.svelte';
 
 vi.mock('$lib/config/public', () => ({ publicConfig: { apiUrl: 'http://api.test' } }));
-vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), beforeNavigate: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 type Body = Record<string, unknown>;
