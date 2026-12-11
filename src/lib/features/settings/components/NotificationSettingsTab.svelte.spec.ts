@@ -56,6 +56,9 @@ describe('NotificationSettingsTab', () => {
 
 		await expect.element(bell('Masalah proyek')).toHaveAttribute('aria-checked', 'false');
 		await expect.element(email('Masalah proyek')).toHaveAttribute('aria-checked', 'true');
+		await expect
+			.element(page.getByTestId('notification-row-project_issue'))
+			.toHaveTextContent('custom domain bermasalah');
 		await expect.element(bell('Deployment berhasil')).toHaveAttribute('aria-checked', 'true');
 		await expect.element(email('Deployment berhasil')).toHaveAttribute('aria-checked', 'false');
 		await expect

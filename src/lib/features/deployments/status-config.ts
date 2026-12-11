@@ -69,6 +69,8 @@ export interface StatusDisplayInput {
 	recoveryHint?: string;
 	servingState?: ServingState;
 	queueState?: QueueState | null;
+	/** The estimated place in the node's build queue while `assigned` (sakala-api #237). */
+	queuePosition?: number | null;
 	cancelRequested?: boolean;
 }
 
@@ -273,10 +275,16 @@ function getSuccessTitle(servingState: ServingState = 'live'): string {
 	return 'Deployment berhasil';
 }
 
+/** "Posisi antrean: 3", the API's estimate, for every deployment a node holds in its queue. */
+export function queuePositionLabel(position: number | null | undefined): string | null {
+	return position ? `Posisi antrean: ${position}` : null;
+}
+
 function getRunningMessage(
 	currentStepLabel?: string,
 	queueState?: QueueState | null,
-	cancelRequested?: boolean
+	cancelRequested?: boolean,
+	queuePosition?: number | null
 ): { title: string; desc: string } {
 	if (cancelRequested) {
 		return {
@@ -298,6 +306,16 @@ function getRunningMessage(
 		};
 	}
 	if (queueState === 'assigned') {
+		const position = queuePositionLabel(queuePosition);
+		if (position) {
+			return {
+				title: 'Deployment mengantre',
+				desc:
+					queuePosition === 1
+						? `${position}. Deployment ini yang berikutnya diambil server.`
+						: `${position}. Server mengambil deployment ini setelah build di depannya selesai, jadi urutannya bisa bergeser.`
+			};
+		}
 		return {
 			title: 'Deployment mengantre',
 			desc: 'Server sudah siap. Prosesnya mulai begitu server mengambil deployment ini.'
@@ -321,6 +339,7 @@ export function getStatusDisplay({
 	recoveryHint,
 	servingState,
 	queueState,
+	queuePosition,
 	cancelRequested
 }: StatusDisplayInput) {
 	const fallback = getFallbackFailureCopy(failureCode, failureCategory);
@@ -331,7 +350,7 @@ export function getStatusDisplay({
 	const isUnhealthy =
 		status === 'success' && (servingState === 'crash_looping' || servingState === 'not_serving');
 	const messages = {
-		running: getRunningMessage(currentStepLabel, queueState, cancelRequested),
+		running: getRunningMessage(currentStepLabel, queueState, cancelRequested, queuePosition),
 		success: {
 			title: getSuccessTitle(servingState),
 			desc: getSuccessDescription(durationLabel, servingState)

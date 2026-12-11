@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { REDEPLOY_COPY } from '../../presentation';
 import { RESTART_COPY } from '../../restart';
+import { DEPLOY_COMMIT_COPY } from '$lib/features/deployments/deploy-commit';
 import RedeployButton from './RedeployButton.svelte';
 
 describe('RedeployButton', () => {
@@ -43,6 +44,24 @@ describe('RedeployButton', () => {
 		expect(onRedeploy).toHaveBeenCalledExactlyOnceWith({ forceBuild: true });
 		await expect.element(forceBuild).not.toBeInTheDocument();
 		await expect.element(trigger).toHaveFocus();
+	});
+
+	it('offers "Pilih commit" in the menu, also where no live image can be reused', async () => {
+		const onRedeploy = vi.fn();
+		const onChooseCommit = vi.fn();
+		await render(RedeployButton, { onRedeploy, onChooseCommit });
+
+		await page.getByRole('button', { name: REDEPLOY_COPY.menuLabel }).click();
+		const choose = page.getByRole('menuitem', { name: DEPLOY_COMMIT_COPY.menuLabel });
+		await expect.element(choose).toHaveAccessibleDescription(DEPLOY_COMMIT_COPY.menuDescription);
+		// Without a live image, a full build is no separate choice.
+		await expect
+			.element(page.getByRole('menuitem', { name: REDEPLOY_COPY.forceBuild.label }))
+			.not.toBeInTheDocument();
+		await choose.click();
+
+		expect(onChooseCommit).toHaveBeenCalledOnce();
+		expect(onRedeploy).not.toHaveBeenCalled();
 	});
 
 	it('has no menu where there is no live image to reuse', async () => {
@@ -109,5 +128,43 @@ describe('RedeployButton with Restart', () => {
 		await expect.element(item).toHaveAttribute('aria-disabled', 'true');
 		await userEvent.keyboard('{End}{Enter}');
 		expect(onSelect).not.toHaveBeenCalled();
+	});
+
+	it('keeps only Restart when deploys are closed, as in a class seat that ended', async () => {
+		const onSelect = vi.fn();
+		const onRedeploy = vi.fn();
+		await render(RedeployButton, {
+			onRedeploy,
+			offerForceBuild: true,
+			deployClosed: true,
+			restart: { pending: false, onSelect }
+		});
+
+		await expect.element(page.getByRole('button', { name: 'Redeploy' })).toBeDisabled();
+		const trigger = page.getByRole('button', { name: REDEPLOY_COPY.menuLabelWithRestart });
+		await expect.element(trigger).toBeEnabled();
+		(trigger.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByRole('menuitem')).toHaveAccessibleName(RESTART_COPY.action);
+		await userEvent.keyboard('{Enter}');
+
+		expect(onSelect).toHaveBeenCalledOnce();
+		expect(onRedeploy).not.toHaveBeenCalled();
+	});
+});
+
+describe('RedeployButton when deploys are closed', () => {
+	it('drops the menu that only held ways to deploy, "Pilih commit" included', async () => {
+		await render(RedeployButton, {
+			onRedeploy: vi.fn(),
+			offerForceBuild: true,
+			onChooseCommit: vi.fn(),
+			deployClosed: true
+		});
+
+		await expect.element(page.getByRole('button', { name: 'Redeploy' })).toBeDisabled();
+		await expect
+			.element(page.getByRole('button', { name: REDEPLOY_COPY.menuLabel }))
+			.not.toBeInTheDocument();
 	});
 });

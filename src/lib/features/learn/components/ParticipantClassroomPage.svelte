@@ -15,6 +15,7 @@
 	import { LEARN_COPY } from '../presentation';
 	import { assignmentHref } from '../routes';
 	import AssignmentStatusBadge from './AssignmentStatusBadge.svelte';
+	import ClassSeatNotice from './ClassSeatNotice.svelte';
 
 	/**
 	 * The class as a participant sees it (design §7): their assignments, each with its due date, the
@@ -27,6 +28,8 @@
 	const rows = $derived(query.data ?? []);
 	const forbidden = $derived(query.error instanceof ApiError && query.error.isForbidden);
 	const missing = $derived(query.error instanceof ApiError && query.error.status === 404);
+	// A participant taken out no longer reads the assignments (403), but still owns the seat.
+	const removed = $derived(seat.classroom?.seat_status === 'removed');
 
 	function openSeat() {
 		seat.selectSeat();
@@ -38,6 +41,19 @@
 	<div class="flex flex-col gap-3" role="status" aria-label="Memuat kelas">
 		<div class="skeleton h-10 w-1/3"></div>
 		<div class="skeleton h-24 w-full"></div>
+	</div>
+{:else if forbidden && removed}
+	<div class="flex flex-col gap-6" data-testid="participant-removed">
+		<h2 class="min-w-0 font-display text-2xl font-semibold wrap-anywhere text-foreground">
+			{seat.className ?? 'Kelasmu'}
+		</h2>
+		<ClassSeatNotice classroom={seat.classroom} />
+		<div>
+			<Button variant="secondary" onclick={openSeat} data-testid="open-own-seat">
+				<ProjectIcon size={16} aria-hidden="true" />
+				Proyek di ruang kelas
+			</Button>
+		</div>
 	</div>
 {:else if forbidden || missing}
 	<EmptyState
@@ -81,6 +97,7 @@
 	{/snippet}
 
 	<ListPageLayout {toolbar}>
+		<ClassSeatNotice classroom={seat.classroom} />
 		{#if rows.length === 0}
 			<EmptyState
 				icon={ClassroomIcon}

@@ -1,0 +1,11 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Masa arsip sependek ini sudah lewat untuk kelas yang selesai pada tanggal itu. Pilih masa arsip yang lebih panjang.",
+		"errors": {
+			"archive_days": [
+				"Masa arsip sependek ini sudah lewat untuk kelas yang selesai pada tanggal itu. Pilih masa arsip yang lebih panjang."
+			]
+		}
+	}
+}

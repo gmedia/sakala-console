@@ -1,3 +1,4 @@
+import { classSeatRefusalMessage } from '$lib/features/learn/lifecycle';
 import { z } from 'zod';
 import { ApiError, getErrorMessage, getFieldError } from '$lib/api/errors';
 import { RELEASE_COMMAND_LABEL } from '../build-help';
@@ -148,6 +149,10 @@ export function mapCreateProjectErrors(error: unknown): CreateProjectFieldErrors
 
 		return fieldErrors;
 	}
+
+	// A class seat whose class ended, or whose owner was taken out (ADR-026, slice A5).
+	const classSeat = classSeatRefusalMessage(error);
+	if (classSeat) return { general: classSeat };
 
 	// The API words this 409 in English, and it has a next step the message should name.
 	if (error instanceof ApiError && error.status === 409 && !error.code) {

@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Proyek ini baru saja dipindahkan ke workspace lain. Coba lagi.",
+		"code": "PROJECT_MOVED"
+	}
+}

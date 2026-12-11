@@ -180,7 +180,9 @@ test.describe('Redeploy and "Build ulang dari awal"', () => {
 		await expect.poll(() => bodies).toEqual([{ branch: 'main', force_build: true }]);
 	});
 
-	test('a project with no live image has no menu: every redeploy builds', async ({ page }) => {
+	test('a project with no live image offers no full build: every redeploy builds', async ({
+		page
+	}) => {
 		await mockProjectApi(page, {
 			// Only failed deploys so far: nothing is live, so nothing can be reused.
 			project: () => ({ ...baseProject, active_deployment_id: null, runtime_status: 'stopped' })
@@ -190,7 +192,10 @@ test.describe('Redeploy and "Build ulang dari awal"', () => {
 		await page.goto(PROJECT_URL);
 
 		await expect(page.getByRole('button', { name: /Redeploy|Deploy sekarang/ })).toBeVisible();
-		await expect(page.getByRole('button', { name: 'Pilihan cara build' })).toHaveCount(0);
+		// The menu still holds "Pilih commit" for a project that deployed before.
+		await page.getByRole('button', { name: 'Pilihan cara build' }).click();
+		await expect(page.getByRole('menuitem', { name: 'Pilih commit' })).toBeVisible();
+		await expect(page.getByRole('menuitem', { name: 'Build ulang dari awal' })).toHaveCount(0);
 	});
 });
 

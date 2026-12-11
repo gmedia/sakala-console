@@ -5,7 +5,9 @@
 	import CircleNotch from 'phosphor-svelte/lib/CircleNotch';
 	import Hammer from 'phosphor-svelte/lib/Hammer';
 	import Power from 'phosphor-svelte/lib/Power';
+	import { CommitIcon } from '$lib/components/icons';
 	import Button from '$lib/components/ui/Button.svelte';
+	import { DEPLOY_COMMIT_COPY } from '$lib/features/deployments/deploy-commit';
 	import { buttonClasses } from '$lib/components/ui/button-classes';
 	import { cn } from '$lib/utils/cn';
 	import { REDEPLOY_COPY } from '../../presentation';
@@ -19,6 +21,11 @@
 		label?: string;
 		busy?: boolean;
 		disabled?: boolean;
+		/**
+		 * The API refuses every deploy here (a class seat that closed): Redeploy and a full build are
+		 * off, and Restart stays in the menu. The reason sits next to the button, outside it.
+		 */
+		deployClosed?: boolean;
 		/** Only where there is a live image to reuse: without one, every redeploy builds. */
 		offerForceBuild?: boolean;
 		/**
@@ -26,6 +33,8 @@
 		 * waits for its node.
 		 */
 		restart?: { pending: boolean; onSelect: () => void } | null;
+		/** "Pilih commit": opens the dialog that deploys one commit of the branch instead of its head. */
+		onChooseCommit?: () => void;
 		iconSize?: number;
 		class?: string;
 	};
@@ -36,8 +45,10 @@
 		label = REDEPLOY_COPY.action,
 		busy = false,
 		disabled = false,
-		offerForceBuild = false,
+		deployClosed = false,
+		offerForceBuild: offerForceBuildProp = false,
 		restart = null,
+		onChooseCommit,
 		iconSize = 18,
 		class: className = ''
 	}: Props = $props();
@@ -48,11 +59,17 @@
 		reuseDescription: `${uid}-reuse-description`,
 		forceLabel: `${uid}-force-label`,
 		forceDescription: `${uid}-force-description`,
+		commitLabel: `${uid}-commit-label`,
+		commitDescription: `${uid}-commit-description`,
 		restartLabel: `${uid}-restart-label`,
 		restartDescription: `${uid}-restart-description`
 	};
 
-	const hasMenu = $derived(offerForceBuild || restart !== null);
+	// Every item but Restart makes a deployment, so none of them shows while deploys are closed.
+	const offerForceBuild = $derived(offerForceBuildProp && !deployClosed);
+	const chooseCommit = $derived(deployClosed ? undefined : onChooseCommit);
+	const hasMenu = $derived(offerForceBuild || restart !== null || chooseCommit !== undefined);
+	const hasDeployItems = $derived(offerForceBuild || chooseCommit !== undefined);
 	const menuLabel = $derived(
 		restart ? REDEPLOY_COPY.menuLabelWithRestart : REDEPLOY_COPY.menuLabel
 	);
@@ -66,7 +83,7 @@
 		{variant}
 		class={cn('min-w-0 flex-1', hasMenu && 'rounded-r-none')}
 		onclick={() => onRedeploy({})}
-		{disabled}
+		disabled={disabled || deployClosed}
 		aria-busy={busy}
 	>
 		{#if busy}
@@ -152,8 +169,32 @@
 							</span>
 						</DropdownMenu.Item>
 					{/if}
+					{#if chooseCommit}
+						<DropdownMenu.Item
+							class={itemClass}
+							aria-labelledby={ids.commitLabel}
+							aria-describedby={ids.commitDescription}
+							onSelect={chooseCommit}
+							data-testid="choose-commit-menu-item"
+						>
+							<CommitIcon
+								size={16}
+								weight="bold"
+								class="mt-0.5 shrink-0 text-foreground"
+								aria-hidden="true"
+							/>
+							<span class="flex min-w-0 flex-col gap-0.5">
+								<span id={ids.commitLabel} class="text-sm font-semibold text-foreground"
+									>{DEPLOY_COMMIT_COPY.menuLabel}</span
+								>
+								<span id={ids.commitDescription} class="text-xs text-muted"
+									>{DEPLOY_COMMIT_COPY.menuDescription}</span
+								>
+							</span>
+						</DropdownMenu.Item>
+					{/if}
 					{#if restart}
-						{#if offerForceBuild}
+						{#if hasDeployItems}
 							<DropdownMenu.Separator class="my-1 h-px bg-border" />
 						{/if}
 						<DropdownMenu.Item

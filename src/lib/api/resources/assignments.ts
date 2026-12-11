@@ -129,6 +129,11 @@ export const assignmentProgressSchema = z.object({
 	submitted_commit_sha: z.string().nullable(),
 	/** Null before submitting. */
 	late: z.boolean().nullable(),
+	/**
+	 * When the participant moved the linked project to their personal workspace (status `moved`);
+	 * what was submitted before stays. Missing from an API before sakala-api #238, read as null.
+	 */
+	project_moved_at: z.string().nullable().default(null),
 	/** The newest check of this submission, of any deployment. */
 	last_check: assignmentCheckSchema.nullable()
 }) satisfies z.ZodType<ProgressContract>;
@@ -138,9 +143,11 @@ export const assignmentSummarySchema = z.object({
 	assignment_id: z.string(),
 	/** Active participants of the class. */
 	participants_count: z.number().int().nonnegative(),
-	/** Participants per status; the six always add up to `participants_count`. */
+	/** Participants per status; they always add up to `participants_count`. */
 	counts: z.object({
 		not_started: z.number().int().nonnegative(),
+		/** Moved to the participant's personal workspace. An API before sakala-api #238 has none. */
+		moved: z.number().int().nonnegative().default(0),
 		in_progress: z.number().int().nonnegative(),
 		failed: z.number().int().nonnegative(),
 		unchecked: z.number().int().nonnegative(),

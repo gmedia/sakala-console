@@ -84,8 +84,10 @@ describe('a roster row', () => {
 			'invited',
 			'active',
 			'expired',
+			'removed',
 			'ended'
 		]);
+		expect(participantStatusView('removed')).toEqual({ label: 'Dikeluarkan', tone: 'warning' });
 	});
 
 	it('names the CSV row, else the account, and says when the account is gone', () => {
@@ -113,7 +115,7 @@ describe('a roster row', () => {
 		expect(participantNote(ani)).toMatch(/^Berlaku sampai 14 Desember 2026$/);
 		expect(participantNote(dewi)).toMatch(/lewat tautan$/);
 		expect(participantNote(citra)).toMatch(/lewat undangan$/);
-		expect(participantNote(hendra)).toBe('Akun peserta sudah dihapus');
+		expect(participantNote(hendra)).toBe('Data peserta sudah dihapus');
 	});
 
 	it('offers send again and revoke only on invitations not accepted yet', () => {

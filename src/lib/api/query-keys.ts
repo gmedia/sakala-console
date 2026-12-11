@@ -96,7 +96,12 @@ export const queryKeys = {
 		audit: (params: QueryParams) => ['admin', 'audit', params] as const,
 		customDomains: (params: QueryParams) => ['admin', 'custom-domains', params] as const,
 		campusClaims: (params: QueryParams) => ['admin', 'campus-claims', params] as const,
-		institutionDomains: (params: QueryParams) => ['admin', 'institution-domains', params] as const
+		institutionDomains: (params: QueryParams) => ['admin', 'institution-domains', params] as const,
+		classrooms: (params: QueryParams) => ['admin', 'classrooms', params] as const,
+		classroom: (id: string) => ['admin', 'classroom', id] as const,
+		snapshots: (params: QueryParams) => ['admin', 'assignment-snapshots', params] as const,
+		snapshotTotals: (params: QueryParams) =>
+			['admin', 'assignment-snapshot-totals', params] as const
 	},
 	/**
 	 * A project's worker processes and schedules (ADR-022). Everything about one project starts with
@@ -125,6 +130,10 @@ export const queryKeys = {
 		all: ['classrooms'] as const,
 		detail: (classroomId: string) => ['classrooms', classroomId] as const,
 		joinLink: (classroomId: string) => ['classrooms', classroomId, 'join-link'] as const,
+		/** The calling teacher's end-of-class survey. */
+		survey: (classroomId: string) => ['classrooms', classroomId, 'survey'] as const,
+		/** Deadline snapshots of the class's assignments. */
+		snapshots: (classroomId: string) => ['classrooms', classroomId, 'snapshots'] as const,
 		staff: (classroomId: string) => ['classrooms', classroomId, 'staff'] as const,
 		/** Every page and filter of the roster. */
 		participantsAll: (classroomId: string) => ['classrooms', classroomId, 'participants'] as const,

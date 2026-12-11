@@ -11,6 +11,7 @@
 	import UsersThree from 'phosphor-svelte/lib/UsersThree';
 	import UserIcon from 'phosphor-svelte/lib/User';
 	import { cn } from '$lib/utils/cn';
+	import { confirmLeave } from '$lib/components/leave-guard/leave-guard';
 	import { useActiveWorkspace } from '../access.svelte';
 	import { ClassroomIcon } from '$lib/components/icons';
 	import type { Workspace } from '$lib/api/resources/workspaces';
@@ -67,19 +68,24 @@
 	const itemClass =
 		'flex min-h-control-md cursor-pointer items-center gap-3 rounded-control px-3 text-sm text-foreground outline-none data-highlighted:bg-background-soft';
 
-	// The project list follows the active workspace, so switching lands there.
+	// The project list follows the active workspace, so switching lands there. Unsaved input on
+	// the page is asked about first, before the workspace changes under it.
 	function handleSelect(id: string) {
 		if (id === active?.id) return;
-		workspaces.select(id);
-		onNavigate?.();
-		void goto(resolve('/projects'));
+		confirmLeave(() => {
+			workspaces.select(id);
+			onNavigate?.();
+			void goto(resolve('/projects'));
+		});
 	}
 
 	/** Takes an already resolved path. */
 	function navigate(href: string) {
-		onNavigate?.();
-		// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved by the caller
-		void goto(href);
+		confirmLeave(() => {
+			onNavigate?.();
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved by the caller
+			void goto(href);
+		});
 	}
 </script>
 

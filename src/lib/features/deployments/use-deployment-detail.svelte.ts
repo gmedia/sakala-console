@@ -159,6 +159,7 @@ export function useDeploymentDetail(projectId: () => string, deploymentId: () =>
 					recoveryHint: deployment.failure?.recovery_hint ?? undefined,
 					servingState,
 					queueState: deployment.queue_state,
+					queuePosition: deployment.queue_position,
 					cancelRequested: Boolean(deployment.cancel_requested_at)
 				}
 			: { status: 'running' }

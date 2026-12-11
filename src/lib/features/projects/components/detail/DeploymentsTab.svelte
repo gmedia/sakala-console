@@ -6,14 +6,18 @@
 		createSkippedPushesQuery
 	} from '../../queries';
 	import RollbackDialog from '$lib/features/deployments/components/RollbackDialog.svelte';
+	import DeployCommitDialog from '$lib/features/deployments/components/DeployCommitDialog.svelte';
+	import { canDeployCommitOf } from '$lib/features/deployments/deploy-commit';
+	import { useDeployCommit } from '$lib/features/deployments/use-deploy-commit.svelte';
 	import {
 		getHistoryTriggerNote,
 		isServingDeployment
 	} from '$lib/features/deployments/history-presentation';
 	import { createDeploymentQuery } from '$lib/features/deployments/queries';
-	import { getRollbackPlan } from '$lib/features/deployments/rollback';
+	import { getRollbackPlan, ROLLBACK_COPY } from '$lib/features/deployments/rollback';
 	import { useDeploymentRollback } from '$lib/features/deployments/use-deployment-rollback.svelte';
 	import { useProjectAccess } from '$lib/features/workspaces/access.svelte';
+	import { useSeatDeployClosed } from '$lib/features/learn/seat-deploy.svelte';
 	import { useWorkloadAvailability } from '$lib/features/workloads/availability.svelte';
 	import { createProcessesQuery } from '$lib/features/workloads/queries';
 	import { cn } from '$lib/utils/cn';
@@ -95,11 +99,21 @@
 	const project = $derived(projectQuery.data);
 	const workspaceType = $derived(project?.workspace?.type);
 	const access = useProjectAccess(() => project);
+	// A rollback is a deploy, so a class seat that closed has none; its notice above says why.
+	const seatDeploy = useSeatDeployClosed(() => project);
 	// Only someone who may deploy rolls back; the API decides which deployments qualify.
-	const mayRollback = $derived(Boolean(project) && !access.readOnly);
+	const mayRollback = $derived(Boolean(project) && !access.readOnly && !seatDeploy.closed);
+	// The same people deploy a row's commit again; the row decides whether it has one to offer.
+	const deployableCommit = (deployment: (typeof deployments)[number]) =>
+		mayRollback && canDeployCommitOf(deployment, project?.branch);
 	const withActions = $derived(
-		mayRollback && deployments.some((deployment) => deployment.rollback_target)
+		mayRollback &&
+			deployments.some((deployment) => deployment.rollback_target || deployableCommit(deployment))
 	);
+	const deployCommit = useDeployCommit(() => ({
+		id: projectId,
+		branch: project?.branch ?? ''
+	}));
 
 	const rollback = useDeploymentRollback(() => projectId);
 	// Only to warn that a rollback brings back the target's workers, read once someone asks for one.
@@ -234,6 +248,15 @@
 						onRollback={mayRollback && deployment.rollback_target
 							? () => rollback.open({ id: deployment.id, sequence: deployment.sequence })
 							: undefined}
+						onDeployCommit={deployableCommit(deployment) && deployment.commit_sha
+							? () =>
+									deployCommit.open({
+										kind: 'deployment',
+										sequence: deployment.sequence,
+										sha: deployment.commit_sha ?? '',
+										message: deployment.commit_message || ROLLBACK_COPY.manualMessage
+									})
+							: undefined}
 					/>
 				{/each}
 			</ul>
@@ -242,6 +265,19 @@
 		<Pagination {currentPage} {totalPages} onPageChange={(next) => (currentPage = next)} />
 	{/if}
 </ListPageLayout>
+
+<DeployCommitDialog
+	target={deployCommit.target}
+	branch={project?.branch ?? ''}
+	autoDeploy={project?.auto_deploy ?? false}
+	value={deployCommit.value}
+	fieldError={deployCommit.fieldError}
+	error={deployCommit.errorMessage}
+	isLoading={deployCommit.isPending}
+	onValueChange={deployCommit.setValue}
+	onConfirm={deployCommit.confirm}
+	onClose={deployCommit.close}
+/>
 
 <RollbackDialog
 	plan={rollbackPlan}

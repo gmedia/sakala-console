@@ -34,3 +34,5 @@ export { default as ClassroomIcon } from 'phosphor-svelte/lib/ChalkboardTeacher'
 /** Move an item one place up or down a list it orders (the assignments of a class). */
 export { default as MoveUpIcon } from 'phosphor-svelte/lib/ArrowUp';
 export { default as MoveDownIcon } from 'phosphor-svelte/lib/ArrowDown';
+/** One commit chosen to deploy, instead of the branch head: "Pilih commit", "Deploy commit ini". */
+export { default as CommitIcon } from 'phosphor-svelte/lib/GitCommit';

@@ -296,8 +296,9 @@ for (const width of [1440, 320]) {
 			await expect(rows(page).nth(4).getByTestId('deployment-row-trigger')).toHaveText(
 				'Rani, deploy manual'
 			);
-			// Only rows the API offers as a target have the menu.
-			await expect(page.getByRole('button', { name: /^Pilihan untuk deployment/ })).toHaveCount(3);
+			// Rows the API offers as a rollback target, and the failed push whose commit can be deployed
+			// again; the serving row has Redeploy above instead.
+			await expect(page.getByRole('button', { name: /^Pilihan untuk deployment/ })).toHaveCount(4);
 
 			await expectFloor(page);
 			await keep(page, 'riwayat-team');

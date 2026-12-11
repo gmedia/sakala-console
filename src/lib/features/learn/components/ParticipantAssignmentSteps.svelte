@@ -21,6 +21,7 @@
 	} from '../assignments';
 	import { projectHref } from '../routes';
 	import AssignmentStatusBadge from './AssignmentStatusBadge.svelte';
+	import DeploymentQueuePosition from '$lib/features/deployments/components/DeploymentQueuePosition.svelte';
 
 	/**
 	 * The participant's numbered steps (design §6 and §7): make the repository from the template,
@@ -247,6 +248,12 @@
 					{#if progress.project}
 						<div class="flex flex-wrap items-center gap-2" data-testid="deploy-status">
 							<AssignmentStatusBadge {progress} />
+							{#if progress.latest_deployment?.status === 'queued'}
+								<DeploymentQueuePosition
+									projectId={progress.project.id}
+									deploymentId={progress.latest_deployment.id}
+								/>
+							{/if}
 							{#if progress.last_check}
 								<span class="text-sm text-foreground" data-testid="last-check">
 									{checkResultText(progress.last_check, assignment.check_path)}

@@ -1,0 +1,65 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a23875-acd6-7ac8-ae17-d6506165e8ec",
+				"category": "learn_pilot",
+				"status": "open",
+				"message": "Template Laravel perlu contoh .env yang lebih lengkap.",
+				"consent": false,
+				"user": {
+					"id": 1,
+					"name": "Rani Wulandari",
+					"username": "rani",
+					"email": "rani@kampus.test"
+				},
+				"project": null,
+				"deployment_id": null,
+				"survey": {
+					"classroom_id": "01a23875-aac9-7570-9761-14b1d4130caf",
+					"classroom_name": "Kelas singkat",
+					"reuse": "maybe",
+					"technical_questions": "fewer"
+				},
+				"created_at": "2026-12-06T03:00:00+00:00",
+				"updated_at": "2026-12-06T03:00:00+00:00"
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/admin/feedback?category=learn_pilot&page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/admin/feedback?category=learn_pilot&page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/admin/feedback?category=learn_pilot&page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/admin/feedback",
+			"per_page": 25,
+			"to": 1,
+			"total": 1
+		}
+	}
+}

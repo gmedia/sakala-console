@@ -1,0 +1,44 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a23875-aaf5-708b-9d4b-5d9cd1b733b0",
+				"name": "Eko Saputra",
+				"slug": "eko",
+				"type": "personal",
+				"role": "owner",
+				"limit_profile": null,
+				"default_region": null,
+				"projects_count": 0,
+				"active_deployments_count": 0,
+				"classroom": null,
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23875-aafa-7241-9096-63ee16c6a814",
+				"name": "Pemrograman Web A · Kursi 5",
+				"slug": "pemrograman-web-a-kursi-5",
+				"type": "class_seat",
+				"role": "owner",
+				"limit_profile": {
+					"id": "01a23875-aab9-7b43-b33d-d5861fa0918a",
+					"name": "Ruang peserta Informatika"
+				},
+				"default_region": null,
+				"projects_count": 1,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23875-aac3-7a87-8fe3-eec5cb82bb5f",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00",
+					"purge_at": null,
+					"seat_status": "removed",
+					"seat_deletes_at": "2026-12-16T04:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			}
+		]
+	}
+}

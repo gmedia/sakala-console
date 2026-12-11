@@ -1,0 +1,50 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"id": "01a23875-aac3-7a87-8fe3-eec5cb82bb5f",
+			"name": "Pemrograman Web A",
+			"status": "active",
+			"has_ended": false,
+			"ends_at": "2027-02-12T17:00:00+00:00",
+			"ended_by_admin_at": null,
+			"archive_days": 30,
+			"purge_at": null,
+			"asks_student_number": true,
+			"created_at": "2026-12-01T03:00:00+00:00",
+			"host": {
+				"id": "01a23875-aaba-7b0a-b17c-2176e0ea1c8f",
+				"name": "Prodi Informatika",
+				"slug": "team-90478"
+			},
+			"participants_count": 6,
+			"invitations_count": 0,
+			"assignments_count": 2,
+			"snapshots_count": 1,
+			"staff": [
+				{
+					"id": "01a23875-aac4-790e-ac5e-2b67c390edf5",
+					"role": "teacher",
+					"added_at": "2026-12-01T03:00:00+00:00",
+					"user": {
+						"id": 1,
+						"name": "Rani Wulandari",
+						"username": "rani",
+						"avatar_url": null
+					}
+				},
+				{
+					"id": "01a23875-ad06-7800-a805-1676bdf4a9d2",
+					"role": "teacher",
+					"added_at": "2026-12-06T03:00:00+00:00",
+					"user": {
+						"id": 3,
+						"name": "Tono Hartono",
+						"username": "tono",
+						"avatar_url": null
+					}
+				}
+			]
+		}
+	}
+}

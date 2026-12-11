@@ -12,6 +12,7 @@
 	import FormPageLayout from '$lib/components/layout/templates/FormPageLayout.svelte';
 	import PanelHelp from '$lib/components/panel/PanelHelp.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 	import { buttonClasses } from '$lib/components/ui/button-classes';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
 	import FormField from '$lib/components/ui/FormField.svelte';
@@ -74,6 +75,10 @@
 	let checkPath = $state(initial?.check_path ?? CHECK_PATH_DEFAULT);
 	let dueAt = $state(initial ? dateTimeInputValue(new Date(initial.due_at)) : defaultDue());
 	let allowsLate = $state(initial?.allows_late ?? true);
+	const fields = () => JSON.stringify([title, description, template, checkPath, dueAt, allowsLate]);
+	/** What the form opened with, to tell whether leaving would lose anything. */
+	const openedWith = fields();
+	const hasInput = $derived(fields() !== openedWith);
 	let errors = $state<AssignmentFormErrors>({});
 	let formError = $state<string | null>(null);
 	let submitting = false;
@@ -196,6 +201,8 @@
 		</div>
 	</section>
 {/snippet}
+
+<LeaveGuard dirty={hasInput} />
 
 <div class="flex flex-col gap-4">
 	<a
