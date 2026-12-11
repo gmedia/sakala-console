@@ -51,6 +51,8 @@ test.describe('participants', () => {
 		await expect(page.getByRole('link', { name: 'Buat proyek' })).toHaveCount(0);
 
 		await page.goto(`/projects/${PROJECT_ID}`);
+		// The API refuses deploys in an ended class, so Redeploy is off under the notice that says so.
+		await expect(page.getByRole('button', { name: 'Redeploy', exact: true })).toBeDisabled();
 		await page.getByTestId('move-project').click();
 		const move = dialog(page);
 		await expect(move).toContainText('database profil-db');
@@ -99,9 +101,7 @@ test.describe('participants', () => {
 		await expect(page.getByTestId('move-project-row').getByRole('button')).toBeFocused();
 	});
 
-	test('a removed participant: the class page says so, and a deploy is refused in words', async ({
-		page
-	}) => {
+	test('a removed participant: the class page says so, and Redeploy is off', async ({ page }) => {
 		await page.clock.setFixedTime(RUNNING_NOW);
 		const { seat } = await mockSeatStudentApi(page, {
 			workspaces: 'workspaces-student-removed',
@@ -117,10 +117,8 @@ test.describe('participants', () => {
 
 		await page.goto(`/projects/${PROJECT_ID}`);
 		await expect(page.getByTestId('class-seat-notice')).toHaveAttribute('data-kind', 'removed');
-		await page.getByRole('button', { name: 'Redeploy', exact: true }).first().click();
-		await expect(
-			page.getByText(/dikeluarkan dari kelas ini, jadi ruang kelasnya tidak menerima deploy/)
-		).toBeVisible();
+		// Deploys here are refused (`CLASSROOM_PARTICIPANT_REMOVED`), so none is offered.
+		await expect(page.getByRole('button', { name: 'Redeploy', exact: true })).toBeDisabled();
 	});
 
 	test('a queued deployment shows its place in the node queue on the assignment and its page', async ({

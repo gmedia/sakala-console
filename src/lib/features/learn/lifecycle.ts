@@ -100,6 +100,23 @@ export function deriveSeatNotice(
 	return null;
 }
 
+/**
+ * Why a deployment in this class seat would be refused, or null while the seat takes deploys. The
+ * API refuses Redeploy and rollback with `CLASSROOM_ARCHIVED` once the class ended and with
+ * `CLASSROOM_PARTICIPANT_REMOVED` once the participant was taken out (`ClassSeatGate`), the same
+ * two states the seat's notice calls closed. Waking and restarting stay open.
+ */
+export function seatDeployClosedReason(
+	classroom: Pick<SeatClassroom, 'status' | 'ends_at' | 'seat_status' | 'seat_deletes_at'> | null,
+	now: number = Date.now()
+): string | null {
+	const kind = deriveSeatNotice(classroom, now)?.kind;
+	if (kind === 'ended') return 'Kelas sudah selesai, jadi deploy di ruang ini ditutup.';
+	if (kind === 'removed')
+		return 'Kamu dikeluarkan dari kelas ini, jadi deploy di ruang ini ditutup.';
+	return null;
+}
+
 /** Only the participant who owns the seat moves its projects, and only out of a class seat. */
 export function canMoveToPersonal(
 	workspace: { type: string; role: string } | null | undefined

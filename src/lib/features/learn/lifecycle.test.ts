@@ -17,6 +17,7 @@ import {
 	moveRefusal,
 	purgeDateIfEndedNow,
 	removeErrorMessage,
+	seatDeployClosedReason,
 	scheduleErrorMessage,
 	scheduleState,
 	snapshotFor,
@@ -127,6 +128,23 @@ describe('a refused move', () => {
 });
 
 describe('deploying and creating in a class seat', () => {
+	it('closes deploys once the class ended or the participant was taken out, not before', () => {
+		const [, active] = seat('workspaces-student-lifecycle');
+		// A week before the end, the notice warns but deploys stay open.
+		expect(seatDeployClosedReason(active.classroom, Date.parse('2027-02-08T00:00:00Z'))).toBeNull();
+		expect(seatDeployClosedReason(null)).toBeNull();
+		const ended = seat('workspaces-student-ended').find(
+			(workspace) => workspace.classroom?.status === 'archived'
+		);
+		expect(seatDeployClosedReason(ended?.classroom ?? null)).toBe(
+			'Kelas sudah selesai, jadi deploy di ruang ini ditutup.'
+		);
+		const [removed] = seat('workspaces-student-removed');
+		expect(seatDeployClosedReason(removed.classroom, Date.parse('2026-12-02T05:00:00Z'))).toBe(
+			'Kamu dikeluarkan dari kelas ini, jadi deploy di ruang ini ditutup.'
+		);
+	});
+
 	it('names each class refusal, with the wait of the build limit', () => {
 		expect(classSeatRefusalMessage(errorFromLearnFixture('deploy-classroom-container-limit'))).toBe(
 			'Kelas ini sedang menjalankan aplikasi sebanyak batasnya (5 dari 3). Aplikasi peserta yang tidak dibuka tidur sendiri, jadi coba lagi beberapa menit lagi.'
@@ -139,6 +157,10 @@ describe('deploying and creating in a class seat', () => {
 		);
 		expect(classSeatRefusalMessage(errorFromLearnFixture('project-create-removed'))).toMatch(
 			/dikeluarkan/
+		);
+		// Redeploy is off in a closed seat, so this one only meets a Console whose list is stale.
+		expect(classSeatRefusalMessage(errorFromLearnFixture('deploy-participant-removed'))).toMatch(
+			/dikeluarkan dari kelas ini, jadi ruang kelasnya tidak menerima deploy/
 		);
 		expect(classSeatRefusalMessage(errorFromLearnFixture('project-moved'))).toMatch(
 			/baru saja dipindahkan/
