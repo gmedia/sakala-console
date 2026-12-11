@@ -5,6 +5,7 @@
 	import type { FeedbackCategory } from '$lib/api/resources/feedback';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Card from '$lib/components/ui/Card.svelte';
+	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 	import { createDeploymentQuery } from '$lib/features/deployments/queries';
 	import { createProjectQuery } from '$lib/features/projects/queries';
 	import CircleNotchIcon from 'phosphor-svelte/lib/CircleNotchIcon';
@@ -112,6 +113,9 @@
 		consent = false;
 	}
 </script>
+
+<!-- A written message is the only input worth asking about; once sent there is nothing to lose. -->
+<LeaveGuard dirty={!sent && message.trim() !== ''} />
 
 <!-- The page puts this in the focused template; the title says what it is for. -->
 <div class="flex w-full flex-col gap-4">
