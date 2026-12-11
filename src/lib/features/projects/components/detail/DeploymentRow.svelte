@@ -3,11 +3,13 @@
 	import { DropdownMenu } from 'bits-ui';
 	import ArrowCounterClockwise from 'phosphor-svelte/lib/ArrowCounterClockwise';
 	import DotsThree from 'phosphor-svelte/lib/DotsThree';
+	import { CommitIcon } from '$lib/components/icons';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import StatusIndicator from '$lib/components/ui/StatusIndicator.svelte';
 	import { buttonClasses } from '$lib/components/ui/button-classes';
 	import { deriveDurationLabel } from '$lib/features/deployments/deployment-presentation';
 	import { HISTORY_COPY } from '$lib/features/deployments/history-presentation';
+	import { DEPLOY_COMMIT_COPY } from '$lib/features/deployments/deploy-commit';
 	import { getReuseRowLabel } from '$lib/features/deployments/image-reuse-presentation';
 	import { ROLLBACK_COPY } from '$lib/features/deployments/rollback';
 	import { cn } from '$lib/utils/cn';
@@ -30,6 +32,8 @@
 		withActions?: boolean;
 		/** Set when this deployment can be rolled back to, by someone who may deploy. */
 		onRollback?: () => void;
+		/** Set when this deployment's commit can be deployed again with the current settings. */
+		onDeployCommit?: () => void;
 	};
 
 	let {
@@ -37,8 +41,19 @@
 		serving = false,
 		triggerNote = null,
 		withActions = false,
-		onRollback
+		onRollback,
+		onDeployCommit
 	}: Props = $props();
+
+	const uid = $props.id();
+	const ids = {
+		rollbackLabel: `${uid}-rollback-label`,
+		rollbackDescription: `${uid}-rollback-description`,
+		commitLabel: `${uid}-commit-label`,
+		commitDescription: `${uid}-commit-description`
+	};
+	const itemClass =
+		'flex cursor-pointer gap-3 rounded-control px-3 py-2.5 text-left outline-none data-highlighted:bg-background-soft';
 
 	const badge = $derived(getDeploymentBadge(deployment.status));
 	const note = $derived(getDeploymentCardNote(deployment));
@@ -157,7 +172,7 @@
 
 	{#if withActions}
 		<div class={cn('flex justify-end', HISTORY_ACTION_CELL)}>
-			{#if onRollback}
+			{#if onRollback || onDeployCommit}
 				<DropdownMenu.Root>
 					<DropdownMenu.Trigger
 						aria-label={ROLLBACK_COPY.rowMenuLabel(deployment.sequence)}
@@ -168,24 +183,60 @@
 						<DotsThree size={20} weight="bold" aria-hidden="true" />
 					</DropdownMenu.Trigger>
 					<DropdownMenu.Portal>
+						<!-- Each item says what it keeps, so the two ways back read as different. -->
 						<DropdownMenu.Content
 							sideOffset={4}
 							align="end"
 							collisionPadding={8}
-							class="z-50 w-64 max-w-[calc(100vw-1rem)] rounded-overlay border border-border bg-surface p-1 shadow-overlay"
+							class="z-50 w-72 max-w-[calc(100vw-1rem)] rounded-overlay border border-border bg-surface p-1 shadow-overlay"
 						>
-							<DropdownMenu.Item
-								class="flex cursor-pointer items-center gap-3 rounded-control px-3 py-2.5 text-left text-sm font-semibold text-foreground outline-none data-highlighted:bg-background-soft"
-								onSelect={onRollback}
-							>
-								<ArrowCounterClockwise
-									size={16}
-									weight="bold"
-									class="shrink-0"
-									aria-hidden="true"
-								/>
-								{ROLLBACK_COPY.action}
-							</DropdownMenu.Item>
+							{#if onRollback}
+								<DropdownMenu.Item
+									class={itemClass}
+									aria-labelledby={ids.rollbackLabel}
+									aria-describedby={ids.rollbackDescription}
+									onSelect={onRollback}
+								>
+									<ArrowCounterClockwise
+										size={16}
+										weight="bold"
+										class="mt-0.5 shrink-0 text-foreground"
+										aria-hidden="true"
+									/>
+									<span class="flex min-w-0 flex-col gap-0.5">
+										<span id={ids.rollbackLabel} class="text-sm font-semibold text-foreground"
+											>{ROLLBACK_COPY.action}</span
+										>
+										<span id={ids.rollbackDescription} class="text-xs text-muted"
+											>{DEPLOY_COMMIT_COPY.rollbackDescription}</span
+										>
+									</span>
+								</DropdownMenu.Item>
+							{/if}
+							{#if onDeployCommit}
+								<DropdownMenu.Item
+									class={itemClass}
+									aria-labelledby={ids.commitLabel}
+									aria-describedby={ids.commitDescription}
+									onSelect={onDeployCommit}
+									data-testid="deployment-row-deploy-commit"
+								>
+									<CommitIcon
+										size={16}
+										weight="bold"
+										class="mt-0.5 shrink-0 text-foreground"
+										aria-hidden="true"
+									/>
+									<span class="flex min-w-0 flex-col gap-0.5">
+										<span id={ids.commitLabel} class="text-sm font-semibold text-foreground"
+											>{DEPLOY_COMMIT_COPY.rowAction}</span
+										>
+										<span id={ids.commitDescription} class="text-xs text-muted"
+											>{DEPLOY_COMMIT_COPY.rowDescription}</span
+										>
+									</span>
+								</DropdownMenu.Item>
+							{/if}
 						</DropdownMenu.Content>
 					</DropdownMenu.Portal>
 				</DropdownMenu.Root>
