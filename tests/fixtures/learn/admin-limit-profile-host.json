@@ -1,0 +1,38 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"id": "01a23875-aaba-7256-b17c-2176e00aeddf",
+			"name": "Host kelas Informatika",
+			"automatic_grant": null,
+			"max_projects": 5,
+			"max_active_containers": 3,
+			"max_active_deployments": 2,
+			"max_memory_mb": 512,
+			"max_cpu_millis": 1000,
+			"max_builds_per_hour": null,
+			"idle_sleep_minutes": null,
+			"max_replicas": null,
+			"default_region": null,
+			"max_databases": null,
+			"max_database_storage_mb": null,
+			"max_buckets": null,
+			"max_bucket_storage_mb": null,
+			"max_valkeys": null,
+			"max_valkey_memory_mb": null,
+			"max_custom_domains": null,
+			"max_worker_containers": null,
+			"max_schedules": null,
+			"min_schedule_interval_minutes": null,
+			"max_concurrent_job_runs": null,
+			"max_classrooms": 5,
+			"max_classroom_participants": 20,
+			"classroom_seat_limit_profile_id": "01a23875-aab9-7b43-b33d-d5861fa0918a",
+			"max_classroom_active_containers": 3,
+			"max_classroom_builds_per_hour": 20,
+			"workspaces_count": 1,
+			"created_at": "2026-12-01T03:00:00+00:00",
+			"updated_at": "2026-12-01T03:00:00+00:00"
+		}
+	}
+}

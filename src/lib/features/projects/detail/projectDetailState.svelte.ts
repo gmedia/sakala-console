@@ -182,6 +182,12 @@ export function createProjectDetailState() {
 		configLimits = limits;
 	}
 
+	function configPayload(): UpdateProjectPayload {
+		return draftConfig && originalConfig && configDirty
+			? buildConfigPayload(draftConfig, originalConfig, configLimits)
+			: {};
+	}
+
 	function resetDraft() {
 		draftName = null;
 		draftBranch = null;
@@ -219,10 +225,29 @@ export function createProjectDetailState() {
 			];
 		},
 		/** The changed build fields, for Save and for Redeploy. Throws when one is invalid. */
-		configPayload(): UpdateProjectPayload {
-			return draftConfig && originalConfig && configDirty
-				? buildConfigPayload(draftConfig, originalConfig, configLimits)
-				: {};
+		configPayload,
+		/**
+		 * Whether the draft can be sent as it is: a name and a branch, and build fields without an
+		 * error. The settings form shows the errors; a prompt elsewhere only needs to know.
+		 */
+		get canSave(): boolean {
+			if (basicsChanged.includes('name') && !draftName?.trim()) return false;
+			if (basicsChanged.includes('branch') && !draftBranch?.trim()) return false;
+			return !(
+				draftConfig &&
+				originalConfig &&
+				hasConfigErrors(projectConfigErrors(draftConfig, originalConfig, configLimits))
+			);
+		},
+		/** What Save sends: the changed name and branch, trimmed, and the changed build fields. */
+		savePayload(): UpdateProjectPayload {
+			return {
+				...(basicsChanged.includes('name') && draftName !== null ? { name: draftName.trim() } : {}),
+				...(basicsChanged.includes('branch') && draftBranch !== null
+					? { branch: draftBranch.trim() }
+					: {}),
+				...configPayload()
+			};
 		},
 		setDraft,
 		setConfigDraft,

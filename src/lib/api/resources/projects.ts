@@ -51,7 +51,7 @@ export type ProjectsQueryParams = NonNullable<
 	workspace_id?: string;
 };
 
-const projectSchema: z.ZodType<Project> = z.object({
+export const projectSchema: z.ZodType<Project> = z.object({
 	id: z.string(),
 	name: z.string(),
 	repository_full_name: z.string().nullable(),

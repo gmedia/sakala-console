@@ -11,6 +11,7 @@
 		participantNote,
 		participantStatusView
 	} from '../roster';
+	import { REMOVE_COPY } from '../lifecycle';
 
 	/**
 	 * The roster. A real table from 48rem of room up; narrower, each row becomes a card with its
@@ -29,6 +30,9 @@
 		onResend?: (row: ClassroomParticipant) => void;
 		onRevoke?: (row: ClassroomParticipant, trigger: HTMLElement) => void;
 		onOpenSeat?: (row: ClassroomParticipant) => void;
+		/** Teachers until the class's data is gone: take an active participant out. */
+		canRemove?: boolean;
+		onRemove?: (row: ClassroomParticipant, trigger: HTMLElement) => void;
 	};
 
 	let {
@@ -39,7 +43,9 @@
 		fetching = false,
 		onResend,
 		onRevoke,
-		onOpenSeat
+		onOpenSeat,
+		canRemove = false,
+		onRemove
 	}: Props = $props();
 
 	const cell = 'block @3xl:table-cell @3xl:px-3 @3xl:py-3 @3xl:align-top';
@@ -99,7 +105,10 @@
 				{@const busy = busyId === row.id}
 				{@const manageable = canManage && isOpenInvitation(row)}
 				{@const openable =
-					row.status === 'active' && Boolean(row.seat_workspace_id) && Boolean(onOpenSeat)}
+					(row.status === 'active' || row.status === 'removed') &&
+					Boolean(row.seat_workspace_id) &&
+					Boolean(onOpenSeat)}
+				{@const removable = canRemove && row.status === 'active' && Boolean(onRemove)}
 				<!-- svelte-ignore a11y_no_redundant_roles -->
 				<tr
 					role="row"
@@ -162,7 +171,9 @@
 					<!-- A card on a narrow screen leaves out an empty actions cell, not a gap. -->
 					<td
 						role="cell"
-						class="{cell} @3xl:text-right {manageable || openable ? '' : '@max-3xl:hidden'}"
+						class="{cell} @3xl:text-right {manageable || openable || removable
+							? ''
+							: '@max-3xl:hidden'}"
 					>
 						<div class="flex flex-wrap gap-2 @3xl:flex-nowrap @3xl:justify-end">
 							{#if manageable}
@@ -188,17 +199,31 @@
 								>
 									Cabut
 								</Button>
-							{:else if openable}
-								<Button
-									variant="secondary"
-									size="sm"
-									aria-label={`Buka ruang ${name}`}
-									onclick={() => onOpenSeat?.(row)}
-									class="whitespace-nowrap"
-									data-testid="open-participant-seat"
-								>
-									Buka ruang
-								</Button>
+							{:else}
+								{#if openable}
+									<Button
+										variant="secondary"
+										size="sm"
+										aria-label={`Buka ruang ${name}`}
+										onclick={() => onOpenSeat?.(row)}
+										class="whitespace-nowrap"
+										data-testid="open-participant-seat"
+									>
+										Buka ruang
+									</Button>
+								{/if}
+								{#if removable}
+									<Button
+										variant="ghost"
+										size="sm"
+										disabled={busy}
+										aria-label={`${REMOVE_COPY.action} ${name} dari kelas`}
+										onclick={(event) => onRemove?.(row, event.currentTarget)}
+										data-testid="remove-participant"
+									>
+										{REMOVE_COPY.action}
+									</Button>
+								{/if}
 							{/if}
 						</div>
 					</td>

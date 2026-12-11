@@ -1,0 +1,8 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Survei dibuka setelah kelas selesai.",
+		"code": "CLASSROOM_SURVEY_NOT_OPEN",
+		"opens_at": "2027-02-12T17:00:00+00:00"
+	}
+}

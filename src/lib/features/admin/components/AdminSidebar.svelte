@@ -18,8 +18,10 @@
 	import SakalaLogo from '$lib/components/brand/SakalaLogo.svelte';
 	import { useCurrentUser } from '$lib/features/auth/queries';
 	import { customDomainsEnabled } from '$lib/features/domains/presentation';
-	import { CampusIcon } from '$lib/components/icons';
+	import { CampusIcon, ClassroomIcon } from '$lib/components/icons';
 	import { adminCampusEnabled } from '../campus';
+	import { adminClassroomsVisible } from '../classrooms';
+	import { createAdminClassroomsQuery } from '../queries';
 	import { createPilotLimitsQuery } from '$lib/features/projects/queries';
 	import { cn } from '$lib/utils/cn';
 
@@ -43,6 +45,20 @@
 		match: ['/admin/institution-verifications', '/admin/institution-domains'],
 		label: 'Verifikasi kampus',
 		icon: CampusIcon
+	};
+
+	// Classes (ADR-026): while Learn is on, or while classes remain after it was turned off, since the
+	// admin tools stay on to tidy them up. With the flag off, one small read tells which.
+	const learnOn = $derived(limitsQuery.data?.learn?.enabled === true);
+	const remainingQuery = createAdminClassroomsQuery(
+		() => ({ per_page: 1 }),
+		() => limitsQuery.isSuccess && !learnOn
+	);
+	const classroomsItem = {
+		href: resolve('/admin/classrooms'),
+		match: ['/admin/classrooms'],
+		label: 'Kelas',
+		icon: ClassroomIcon
 	};
 
 	// Paths stay literal so `resolve` checks each one against the route tree.
@@ -99,9 +115,16 @@
 					...baseNavigation.slice(afterProfiles)
 				]
 			: baseNavigation;
-		if (!customDomainsEnabled(limitsQuery.data)) return withCampus;
-		const index = withCampus.findIndex((item) => item.match.includes('/admin/projects')) + 1;
-		return [...withCampus.slice(0, index), customDomainsItem, ...withCampus.slice(index)];
+		// Right after Workspace, the host teams the classes belong to.
+		const withClassrooms = adminClassroomsVisible(limitsQuery.data, remainingQuery.data?.meta.total)
+			? (() => {
+					const at = withCampus.findIndex((item) => item.match.includes('/admin/workspaces')) + 1;
+					return [...withCampus.slice(0, at), classroomsItem, ...withCampus.slice(at)];
+				})()
+			: withCampus;
+		if (!customDomainsEnabled(limitsQuery.data)) return withClassrooms;
+		const index = withClassrooms.findIndex((item) => item.match.includes('/admin/projects')) + 1;
+		return [...withClassrooms.slice(0, index), customDomainsItem, ...withClassrooms.slice(index)];
 	});
 
 	function isActive(item: (typeof baseNavigation)[number]): boolean {

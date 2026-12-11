@@ -256,7 +256,31 @@ export const LEARN_ERROR_CODES = {
 	/** 409 with `due_at`: past the due date and late work is not accepted. */
 	assignmentPastDue: 'ASSIGNMENT_PAST_DUE',
 	/** 429 with `retry_after`: "Periksa ulang" past its limit per project or per class. */
-	assignmentCheckRateLimited: 'ASSIGNMENT_CHECK_RATE_LIMITED'
+	assignmentCheckRateLimited: 'ASSIGNMENT_CHECK_RATE_LIMITED',
+	/** 422 with `limit` and `in_use`: every seat of the class together runs as many apps as it may. */
+	containerLimit: 'CLASSROOM_CONTAINER_LIMIT',
+	/** 429 with `limit`, `in_use`, `retry_after`: the class's builds per hour are used up. */
+	buildLimit: 'CLASSROOM_BUILD_LIMIT',
+	/** 409: a teacher took the seat's owner out of the class; deploys and new projects are refused. */
+	participantRemoved: 'CLASSROOM_PARTICIPANT_REMOVED',
+	/** 409: the class's participant data is gone; it can only be read and deleted. */
+	purged: 'CLASSROOM_PURGED',
+	/** 409: past `purge_at`, so the dates can no longer change. */
+	purgeStarted: 'CLASSROOM_PURGE_STARTED',
+	/** 409: an admin ended the class; only an admin opens it again. */
+	endedByAdmin: 'CLASSROOM_ENDED_BY_ADMIN',
+	/** 409: an admin reopening a class that still runs. */
+	notEnded: 'CLASSROOM_NOT_ENDED',
+	/** 409 with `opens_at`: the survey opens once the class ends. */
+	surveyNotOpen: 'CLASSROOM_SURVEY_NOT_OPEN',
+	/** 409: a teacher who only became one after the class ended. */
+	surveyNotEligible: 'CLASSROOM_SURVEY_NOT_ELIGIBLE',
+	/** 422 with `resources`: the personal workspace does not fit the project. Nothing moved. */
+	moveQuotaExceeded: 'PROJECT_MOVE_QUOTA_EXCEEDED',
+	/** 409 with `reason`: the move cannot happen now. Nothing moved. */
+	moveBlocked: 'PROJECT_MOVE_BLOCKED',
+	/** 409: the project moved while the request was on its way; send it again. */
+	projectMoved: 'PROJECT_MOVED'
 } as const;
 
 export type ValidationErrors = Record<string, string[]>;

@@ -3,9 +3,11 @@
 	import { page } from '$app/stores';
 	import { createProjectQuery } from '$lib/features/projects/queries';
 	import ProjectHeaderBanner from '$lib/features/projects/components/detail/ProjectHeaderBanner.svelte';
+	import SeatProjectMove from '$lib/features/learn/components/SeatProjectMove.svelte';
 	import { resolveRoute } from '$app/paths';
 	import { settingsHref } from '$lib/features/projects/overview/links';
 	import { initProjectDetailContext } from '$lib/features/projects/detail/projectDetailState.svelte';
+	import SettingsDraftGuard from '$lib/features/projects/components/settings/SettingsDraftGuard.svelte';
 	import {
 		activeProjectTab,
 		PROJECT_TAB_LABELS,
@@ -87,6 +89,9 @@
 
 <svelte:window onresize={measureTabs} />
 
+<!-- Asks before leaving the project with an unsaved settings draft (M-18). -->
+<SettingsDraftGuard {projectId} draft={detailState} />
+
 <div class="flex w-full min-w-0 flex-col gap-4">
 	{#if projectQuery.isLoading}
 		<div class="mb-4 flex flex-col gap-4">
@@ -99,6 +104,7 @@
 		</div>
 	{:else if projectQuery.data}
 		<ProjectHeaderBanner project={projectQuery.data} />
+		<SeatProjectMove project={projectQuery.data} variant="notice" />
 	{/if}
 
 	<div class="relative w-full min-w-0 border-b border-border">

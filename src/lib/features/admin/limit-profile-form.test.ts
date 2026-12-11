@@ -34,7 +34,11 @@ describe('limit profile form', () => {
 			'max_bucket_storage_mb',
 			'max_valkeys',
 			'max_valkey_memory_mb',
-			'max_custom_domains'
+			'max_custom_domains',
+			'max_classrooms',
+			'max_classroom_participants',
+			'max_classroom_active_containers',
+			'max_classroom_builds_per_hour'
 		]);
 		for (const field of PROFILE_NUMBER_FIELDS) {
 			expect(Boolean(field.optional), field.key).toBe(field.group === 'optional');
@@ -86,8 +90,33 @@ describe('limit profile form', () => {
 			max_valkeys: null,
 			max_valkey_memory_mb: null,
 			max_custom_domains: null,
-			default_region: null
+			max_classrooms: null,
+			max_classroom_participants: null,
+			max_classroom_active_containers: null,
+			max_classroom_builds_per_hour: null,
+			default_region: null,
+			classroom_seat_limit_profile_id: null
 		});
+	});
+
+	it('sends the host fields of a class team, and the seat profile as null for the defaults', () => {
+		const values = {
+			...emptyProfileValues(),
+			max_classrooms: '2',
+			max_classroom_active_containers: '0'
+		};
+		expect(hasOptionalValue(emptyProfileValues(), ANY_REGION, 'seat-profile')).toBe(true);
+		expect(profilePayload('Host', values, ANY_REGION, undefined, 'seat-profile')).toMatchObject({
+			max_classrooms: 2,
+			max_classroom_participants: null,
+			max_classroom_active_containers: 0,
+			classroom_seat_limit_profile_id: 'seat-profile'
+		});
+		const builds = PROFILE_NUMBER_FIELDS.find(
+			(field) => field.key === 'max_classroom_builds_per_hour'
+		);
+		expect(builds).toMatchObject({ min: 0, max: 1000 });
+		expect(builds?.hint).toMatch(/0 berarti batas build kelas mati/);
 	});
 
 	it('sends max_custom_domains, says the server allows one unless told otherwise, and caps it like the API', () => {

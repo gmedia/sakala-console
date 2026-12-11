@@ -52,6 +52,8 @@
 		headingLevel?: 2 | 3;
 		/** Fills the panel from the repository's `.env.example` rather than a text area. */
 		envExample?: EnvExampleSource;
+		/** Hears every edit of the pasted text, for a page that asks before it is lost. */
+		onTextChange?: (text: string) => void;
 	};
 
 	let {
@@ -65,7 +67,8 @@
 		onApply,
 		onCancel,
 		headingLevel = 3,
-		envExample
+		envExample,
+		onTextChange
 	}: Props = $props();
 
 	const id = $props.id();
@@ -228,7 +231,13 @@
 		<textarea
 			id="{id}-text"
 			bind:this={textarea}
-			bind:value={text}
+			bind:value={
+				() => text,
+				(value) => {
+					text = value;
+					onTextChange?.(value);
+				}
+			}
 			rows="6"
 			spellcheck="false"
 			autocomplete="off"

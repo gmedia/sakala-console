@@ -50,7 +50,7 @@ describe('pilot limits resource', () => {
 		expect(limits.timeouts.build_timeout_seconds).toBe(600);
 	});
 
-	it('reads runtime log search and uptime from the API, and leaves them out for an older one', () => {
+	it('reads runtime log search from the API, and leaves it out for an older one', () => {
 		const on = parsePilotLimitsResponse(limitsOn.body);
 		expect(on.runtime_log_search).toEqual({
 			enabled: true,
@@ -58,19 +58,12 @@ describe('pilot limits resource', () => {
 			daily_bytes: 4194304,
 			max_window_days: 7
 		});
-		expect(on.uptime).toEqual({
-			enabled: true,
-			failures_before_alert: 3,
-			successes_before_recovery: 2
-		});
 
 		const off = parsePilotLimitsResponse(limitsOff.body);
 		expect(off.runtime_log_search?.enabled).toBe(false);
-		expect(off.uptime?.enabled).toBe(false);
 
 		const older = parsePilotLimitsResponse(response);
 		expect(older.runtime_log_search).toBeUndefined();
-		expect(older.uptime).toBeUndefined();
 	});
 
 	it('refuses a response without quotas, instead of showing an invented limit', () => {

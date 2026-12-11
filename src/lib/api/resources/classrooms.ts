@@ -24,11 +24,26 @@ export const classroomSchema = z.object({
 	id: z.string(),
 	host_workspace_id: z.string(),
 	name: z.string(),
-	/** `active` for now; `archived` and `purged` come with the end-of-class slice. */
+	/**
+	 * `active`; `archived` once it ended (projects asleep, data kept until `purge_at`); `purged` once
+	 * the participants' data is gone. Read as a string.
+	 */
 	status: z.string(),
 	/** The class ends here. After it, joining and making a link are refused as archived. */
 	ends_at: z.string(),
+	/**
+	 * A Sakala admin ended the class: a teacher's new `ends_at` is refused with
+	 * CLASSROOM_ENDED_BY_ADMIN, and only an admin opens it again. The four dates from here on come
+	 * with the end of a class (sakala-api #238, #240); an older API leaves them out.
+	 */
+	ended_by_admin_at: z.string().nullable().default(null),
 	archive_days: z.number().int(),
+	/** When the class became `archived`; null while it runs. */
+	archived_at: z.string().nullable().default(null),
+	/** When the participants' seats and data go (`ends_at` + `archive_days`); null while it runs. */
+	purge_at: z.string().nullable().default(null),
+	/** When the participants' data went; null until `purged`. */
+	purged_at: z.string().nullable().default(null),
 	asks_student_number: z.boolean(),
 	/** Active participants. */
 	participants_count: z.number().int().nonnegative(),
@@ -123,6 +138,9 @@ export const parseClassroomInvite = (response: unknown) =>
 export const parseClassroomEnrollment = (response: unknown) =>
 	enrollmentResponseSchema.parse(response).data;
 
+/** A teacher's change: any field of the create body. A new `ends_at` opens an ended class again. */
+export type ClassroomUpdate = Partial<ClassroomPayload>;
+
 export type ClassroomPayload = {
 	name: string;
 	/** ISO 8601, after now and within 366 days. */
@@ -166,6 +184,26 @@ export async function createClassroom(
 /** Teachers and mentors only; another host member gets a plain 403. */
 export async function getClassroom(id: string): Promise<Classroom> {
 	return parseClassroom(await apiRequest<unknown>(classroomPath(id)));
+}
+
+/**
+ * A teacher's change. A new `ends_at` in the future on an `archived` class opens it again; a new
+ * `archive_days` moves `purge_at`, which must stay in the future (422 `errors.archive_days`). 409
+ * CLASSROOM_ENDED_BY_ADMIN (a new `ends_at` on a class an admin ended), CLASSROOM_PURGE_STARTED
+ * (dates once `purge_at` passed), or CLASSROOM_PURGED.
+ */
+export async function updateClassroom(id: string, payload: ClassroomUpdate): Promise<Classroom> {
+	return parseClassroom(
+		await apiRequest<unknown>(classroomPath(id), { method: 'PATCH', json: payload })
+	);
+}
+
+/**
+ * Ends the class now: `ends_at` moves to now, the participants' projects sleep, they are told, and
+ * `purge_at` is `archive_days` from now. 409 CLASSROOM_ARCHIVED once it ended, CLASSROOM_PURGED.
+ */
+export async function endClassroom(id: string): Promise<Classroom> {
+	return parseClassroom(await apiRequest<unknown>(`${classroomPath(id)}/end`, { method: 'POST' }));
 }
 
 /** Refused with 409 CLASSROOM_NOT_EMPTY while the class has active participants. */
