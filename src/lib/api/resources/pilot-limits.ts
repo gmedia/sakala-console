@@ -78,6 +78,7 @@ type PilotLimitsContract = Pick<
 	custom_domains?: GeneratedPilotLimits['custom_domains'];
 	campus_verification?: GeneratedPilotLimits['campus_verification'];
 	learn?: GeneratedPilotLimits['learn'];
+	runtime_log_search?: GeneratedPilotLimits['runtime_log_search'];
 };
 
 const pilotLimitsResponseSchema = z.object({
@@ -226,6 +227,21 @@ const pilotLimitsResponseSchema = z.object({
 				enabled: z.boolean(),
 				max_classrooms: z.number().int().nonnegative(),
 				current_classrooms_count: z.number().int().nonnegative()
+			})
+			.optional(),
+		/**
+		 * Runtime log search (sakala-api #246). `enabled` follows the server's
+		 * `SAKALA_RUNTIME_LOG_SEARCH_ENABLED`, off by default, and `projects/{id}/runtime-logs` answers
+		 * 404 while it is off. `daily_bytes` is what one project may store per UTC day, and
+		 * `max_window_days` the widest window one search covers. Absent from an API before it; either
+		 * way the Console shows no Log tab.
+		 */
+		runtime_log_search: z
+			.object({
+				enabled: z.boolean(),
+				retention_days: z.number().int().positive(),
+				daily_bytes: z.number().int().nonnegative(),
+				max_window_days: z.number().int().positive()
 			})
 			.optional()
 	})

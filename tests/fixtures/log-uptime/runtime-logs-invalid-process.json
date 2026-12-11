@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Format process tidak sesuai ketentuan.",
+		"errors": {
+			"process": ["Format process tidak sesuai ketentuan."]
+		}
+	}
+}
