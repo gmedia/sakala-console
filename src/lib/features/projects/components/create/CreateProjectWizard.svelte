@@ -42,6 +42,7 @@
 	import FirstDeployStep from './FirstDeployStep.svelte';
 	import RepositoryStep from './RepositoryStep.svelte';
 	import FocusedPageLayout from '$lib/components/layout/templates/FocusedPageLayout.svelte';
+	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 
 	const REPOSITORIES_PER_PAGE = 5;
 	/** Query parameters this wizard reads: the project it created, whether to deploy, an example. */
@@ -52,6 +53,13 @@
 	const installationResult = parseGithubInstallationResult(page.url.searchParams);
 
 	const wizard = initCreateProjectContext();
+	// Step 2 holds the configuration and the variables, pasted .env included, until the project is
+	// created; after that only variables the API has not taken yet would be lost.
+	const wizardHasInput = $derived(
+		wizard.createdProjectId === null
+			? wizard.hasUnsavedProgress
+			: wizard.envSaveStatus === 'partial'
+	);
 
 	// A reload after the project was created must not bring the form back: submitting it again
 	// would create a second project. The id in the URL is enough to pick up from step 3.
@@ -299,6 +307,13 @@
 	The focused template: one centred column at reading width. The page title in the header already
 	says "Proyek baru", so there is no breadcrumb repeating it.
 -->
+<!--
+	Asks before leaving with a configuration that is not a project yet, or with variables of a
+	created project that are still not saved. Cancelling here has its own dialog, and the steps and
+	the created project are reached with goto, which the guard lets through.
+-->
+<LeaveGuard dirty={wizardHasInput} />
+
 <FocusedPageLayout>
 	<div class="w-full" bind:this={container}>
 		<CreateProjectStepper currentStep={stepperStep} />

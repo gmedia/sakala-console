@@ -3,12 +3,13 @@
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { tick } from 'svelte';
 	import { resolve } from '$app/paths';
-	import { beforeNavigate, goto } from '$app/navigation';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { toast } from 'svelte-sonner';
 	import CaretDown from 'phosphor-svelte/lib/CaretDown';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 	import LearnMore from '$lib/components/ui/LearnMore.svelte';
 	import FormPageLayout from '$lib/components/layout/templates/FormPageLayout.svelte';
 	import PanelNextSteps from '$lib/components/panel/PanelNextSteps.svelte';
@@ -54,9 +55,6 @@
 	import { AUTOMATIC_GRANT } from '$lib/api/resources/admin/accounts';
 	import { PROFILE_FOLLOWS_DEFAULT } from '../../format';
 	import { REASON_HINT, REASON_MAX, reasonProblem } from '../../reason';
-
-	const UNSAVED_CHANGES_PROMPT =
-		'Perubahan di profil ini belum disimpan. Tinggalkan halaman ini dan buang perubahannya?';
 
 	/** Null creates a profile; an id edits that one. */
 	let { profileId }: { profileId: string | null } = $props();
@@ -153,20 +151,9 @@
 		]);
 	/** Set once the form is filled; empty until then, so loading never counts as a change. */
 	let baseline = $state('');
-	/** Set after a save, so going back to the list does not ask about what was just saved. */
-	let leavingAfterSave = false;
+	// Leaving with unsaved numbers loses them: LeaveGuard asks, with the Console's own dialog. Saving
+	// needs a reason, so the dialog offers only discarding or staying. The goto after a save passes.
 	const dirty = $derived(baseline !== '' && snapshot() !== baseline);
-
-	// Leaving with unsaved numbers loses them. Closing the tab or reloading gets the browser's own
-	// prompt (cancelling a `leave` navigation asks for it); a link inside the Console asks here.
-	beforeNavigate((navigation) => {
-		if (!dirty || leavingAfterSave) return;
-		if (navigation.type === 'leave') {
-			navigation.cancel();
-			return;
-		}
-		if (!confirm(UNSAVED_CHANGES_PROMPT)) navigation.cancel();
-	});
 
 	const fieldError = (key: string) => getFieldError(saveError, key);
 	const nameProblem = $derived(name.trim() ? null : 'Nama belum diisi.');
@@ -266,7 +253,6 @@
 				fields,
 				reason: reason.trim()
 			});
-			leavingAfterSave = true;
 			if (returnTarget) {
 				toast.success(`Profil ${fields.name} dibuat. Tulis alasan lalu simpan untuk memasangnya.`);
 				await goto(`${backHref}?${ASSIGN_PROFILE_PARAM}=${encodeURIComponent(saved.id)}`);
@@ -401,6 +387,8 @@
 		</p>
 	</div>
 {/snippet}
+
+<LeaveGuard {dirty} description="Perubahan di profil ini belum disimpan dan akan hilang." />
 
 <AdminPageHeader
 	{title}
