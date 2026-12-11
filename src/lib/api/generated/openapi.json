@@ -20421,6 +20421,209 @@
                 }
             }
         },
+        "/v1/app/projects/{project}/runtime-logs": {
+            "get": {
+                "operationId": "v1.app.projects.runtime-logs.index",
+                "description": "Runtime lines of every deployment of the project, newest first, within a window of at most 7 days inside the\nretention. Lines over the project's daily budget were not stored; `meta.today` shows the budget. 404 while\n`SAKALA_RUNTIME_LOG_SEARCH_ENABLED` is off.",
+                "summary": "Search what a project's running containers printed",
+                "tags": [
+                    "ProjectRuntimeLog"
+                ],
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "q",
+                        "in": "query",
+                        "description": "Case-insensitive substring of the line; `%`, `_`, and `\\` are taken literally. Absent or empty means\nevery line, newest first.",
+                        "schema": {
+                            "type": [
+                                "string",
+                                "null"
+                            ],
+                            "maxLength": 200
+                        }
+                    },
+                    {
+                        "name": "since",
+                        "in": "query",
+                        "description": "ISO 8601 date-time. Defaults to 24 hours before `until`, and is moved up to the oldest line kept;\nthe effective value comes back in `meta.window.since`.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "until",
+                        "in": "query",
+                        "description": "ISO 8601 date-time, after `since`. Defaults to now. The window may be at most 7 days.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date-time"
+                        }
+                    },
+                    {
+                        "name": "process",
+                        "in": "query",
+                        "description": "`web` for the deployment's own lines, or a worker name.",
+                        "schema": {
+                            "type": "string",
+                            "pattern": "^[a-z][a-z0-9-]*$",
+                            "maxLength": 30
+                        }
+                    },
+                    {
+                        "name": "stream",
+                        "in": "query",
+                        "schema": {
+                            "$ref": "#/components/schemas/LogStream"
+                        }
+                    },
+                    {
+                        "name": "deployment_id",
+                        "in": "query",
+                        "description": "Only lines of this deployment; one of another project gives an empty list.",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "include_probes",
+                        "in": "query",
+                        "description": "Defaults to false: lines containing `sakala-uptime` (the uptime probe's requests) are left out.",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "per_page",
+                        "in": "query",
+                        "description": "Defaults to 100.",
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1,
+                            "maximum": 200
+                        }
+                    },
+                    {
+                        "name": "cursor",
+                        "in": "query",
+                        "description": "`meta.next_cursor` of the previous page, with the same filters.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`RuntimeLogSearchResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/RuntimeLogSearchResource"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The search was too broad to finish in time\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian, with how to narrow the search."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The search ran longer than SAKALA_LOG_SEARCH_TIMEOUT_MS and was stopped. A narrower window or a more specific `q` finishes sooner.",
+                                                    "enum": [
+                                                        "LOG_SEARCH_TOO_BROAD"
+                                                    ]
+                                                },
+                                                "suggested_window_hours": {
+                                                    "type": "integer",
+                                                    "description": "A window, in hours, to try instead."
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "suggested_window_hours"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/v1/app/projects/{project}/schedules": {
             "get": {
                 "operationId": "v1.app.projects.schedules.index",
@@ -35852,6 +36055,30 @@
                             "max_classrooms",
                             "current_classrooms_count"
                         ]
+                    },
+                    "runtime_log_search": {
+                        "type": "object",
+                        "description": "Runtime log search on this installation. `enabled` follows `SAKALA_RUNTIME_LOG_SEARCH_ENABLED`; while it\nis false `projects/{project}/runtime-logs` answers 404 and the Console hides the Log tab.\n`retention_days` is how long runtime lines are kept, `daily_bytes` how many runtime bytes one project may\nstore per UTC day (lines over it are dropped), and `max_window_days` the widest window one search covers.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean"
+                            },
+                            "retention_days": {
+                                "type": "integer"
+                            },
+                            "daily_bytes": {
+                                "type": "integer"
+                            },
+                            "max_window_days": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "enabled",
+                            "retention_days",
+                            "daily_bytes",
+                            "max_window_days"
+                        ]
                     }
                 },
                 "required": [
@@ -35871,7 +36098,8 @@
                     "valkeys",
                     "custom_domains",
                     "campus_verification",
-                    "learn"
+                    "learn",
+                    "runtime_log_search"
                 ],
                 "title": "PilotLimitsResource"
             },
@@ -38049,6 +38277,136 @@
                     "stale_routes"
                 ],
                 "title": "RuntimeCleanupTarget"
+            },
+            "RuntimeLogLineResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "deployment_id": {
+                        "type": "string"
+                    },
+                    "deployment_sequence": {
+                        "type": "integer",
+                        "description": "The deployment's number within the project, as in its history."
+                    },
+                    "sequence": {
+                        "type": "integer",
+                        "description": "The line's position in its deployment's log, for `#L{sequence}` links."
+                    },
+                    "stream": {
+                        "$ref": "#/components/schemas/LogStream"
+                    },
+                    "process": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The worker the line came from; `null` for the web process."
+                    },
+                    "message": {
+                        "type": "string"
+                    },
+                    "recorded_at": {
+                        "type": "string"
+                    }
+                },
+                "required": [
+                    "id",
+                    "deployment_id",
+                    "deployment_sequence",
+                    "sequence",
+                    "stream",
+                    "process",
+                    "message",
+                    "recorded_at"
+                ],
+                "title": "RuntimeLogLineResource"
+            },
+            "RuntimeLogSearchResource": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/RuntimeLogLineResource"
+                        }
+                    },
+                    "meta": {
+                        "type": "object",
+                        "properties": {
+                            "per_page": {
+                                "type": "integer"
+                            },
+                            "next_cursor": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Pass as `cursor`, with the same filters, for the next (older) page; `null` on the last page."
+                            },
+                            "window": {
+                                "type": "object",
+                                "description": "The window searched, after defaults and clamping: `recorded_at >= since` and `< until`.",
+                                "properties": {
+                                    "since": {
+                                        "type": "string"
+                                    },
+                                    "until": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "since",
+                                    "until"
+                                ]
+                            },
+                            "retention_days": {
+                                "type": "integer",
+                                "description": "Days runtime lines are kept."
+                            },
+                            "today": {
+                                "type": "object",
+                                "description": "The project's runtime log budget for the current UTC day.",
+                                "properties": {
+                                    "day": {
+                                        "type": "string",
+                                        "description": "The UTC day, `YYYY-MM-DD`; it starts at 07.00 WIB."
+                                    },
+                                    "limit_bytes": {
+                                        "type": "integer"
+                                    },
+                                    "used_bytes": {
+                                        "type": "integer"
+                                    },
+                                    "dropped_lines": {
+                                        "type": "integer",
+                                        "description": "Lines acknowledged but not stored because the budget was reached."
+                                    }
+                                },
+                                "required": [
+                                    "day",
+                                    "limit_bytes",
+                                    "used_bytes",
+                                    "dropped_lines"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "per_page",
+                            "next_cursor",
+                            "window",
+                            "retention_days",
+                            "today"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta"
+                ],
+                "title": "RuntimeLogSearchResource"
             },
             "RuntimeStatus": {
                 "type": "string",

@@ -167,4 +167,14 @@ describe('triggerRedeploy and the image', () => {
 			json: { branch: 'main', force_build: true }
 		});
 	});
+
+	it('sends commit_sha for "Deploy commit tertentu"', async () => {
+		await triggerRedeploy('p-1', { branch: 'main', idempotencyKey: 'key-3', commitSha: '3e91b22' });
+
+		expect(mockedApiRequest).toHaveBeenCalledWith('/api/v1/app/projects/p-1/deployments', {
+			method: 'POST',
+			headers: { 'Idempotency-Key': 'key-3' },
+			json: { branch: 'main', commit_sha: '3e91b22' }
+		});
+	});
 });
