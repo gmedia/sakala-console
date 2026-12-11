@@ -56,6 +56,7 @@ Panel hanya membaca query yang sudah dipegang halaman atau header. TanStack Quer
 - `controls`: filter dan pencarian, hanya setelah ada yang perlu disaring.
 - `fill`: halaman log (detail deployment) mengisi tinggi jendela dari 1024 px ke atas, supaya log berakhir di tepi bawah jendela dan di-scroll di dalamnya. Jarak antarbaris lebih rapat, supaya tingginya untuk log.
 - Variabel yang diisi Sakala dari database, bucket, atau Valkey (`InjectedVariables`) memakai satu kalimat di bawah judul sumbernya. Nilainya tampil tersembunyi seperti secret, hanya baris yang ditimpa variabel proyek yang mendapat badge, dan penjelasannya di "Pelajari".
+- Pemberitahuan perlu redeploy (`RedeployRequiredNotice`, di Variabel dan Pengaturan) satu kalimat yang menyebut apa yang berubah sejak deployment aktif, dari `pending_changes` API ("2 variabel diubah dan database dipasang sejak deployment #6."). Nama variabel, pengaturan, worker, dan resource per jenis ada di balik "Lihat perubahan"; Redeploy satu-satunya aksi. Tanpa `pending_changes` (API lama atau deployment lama), kalimat biasanya tetap.
 - Daftar kosong pertama kali (first run) boleh keluar dari template dan memakai `EmptyState` atau kartu ajakan, karena di situ teks panjang memang membantu.
 
 ### Tugas fokus
