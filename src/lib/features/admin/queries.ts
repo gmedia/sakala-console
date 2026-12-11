@@ -26,6 +26,12 @@ import {
 	listAgentCommands
 } from '$lib/api/resources/admin/agents';
 import { listAdminFeedback, listAuditEvents } from '$lib/api/resources/admin/audit';
+import {
+	getAdminClassroom,
+	getAdminSnapshotTotals,
+	listAdminClassrooms,
+	listAdminSnapshots
+} from '$lib/api/resources/admin/classrooms';
 import { listAdminCustomDomains } from '$lib/api/resources/admin/custom-domains';
 import {
 	listAdminCampusClaims,
@@ -268,5 +274,39 @@ export function createInstitutionDomainsQuery(params: () => QueryParams, enabled
 			listInstitutionDomains(params())
 		),
 		enabled: enabled()
+	}));
+}
+
+/** Classes across hosts (ADR-026). The API keeps these on while Learn is off. */
+export function createAdminClassroomsQuery(
+	params: () => QueryParams,
+	enabled: () => boolean = () => true
+) {
+	return createQuery(() => ({
+		...listQuery(queryKeys.admin.classrooms(params()), () => listAdminClassrooms(params())),
+		enabled: enabled()
+	}));
+}
+
+export function createAdminClassroomQuery(id: () => string) {
+	return createQuery(() => ({
+		queryKey: queryKeys.admin.classroom(id()),
+		queryFn: () => getAdminClassroom(id()),
+		enabled: Boolean(id()),
+		retry: retryAdmin
+	}));
+}
+
+export function createAdminSnapshotsQuery(params: () => QueryParams) {
+	return createQuery(() =>
+		listQuery(queryKeys.admin.snapshots(params()), () => listAdminSnapshots(params()))
+	);
+}
+
+export function createAdminSnapshotTotalsQuery(params: () => QueryParams) {
+	return createQuery(() => ({
+		queryKey: queryKeys.admin.snapshotTotals(params()),
+		queryFn: () => getAdminSnapshotTotals(params()),
+		retry: retryAdmin
 	}));
 }

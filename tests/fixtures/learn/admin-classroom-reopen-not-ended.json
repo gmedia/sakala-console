@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Kelas ini masih berjalan.",
+		"code": "CLASSROOM_NOT_ENDED"
+	}
+}

@@ -123,6 +123,8 @@
 									text={progress.project.public_url.replace(/^https?:\/\//, '')}
 								/><span class="sr-only">&nbsp;(tab baru)</span></a
 							>
+						{:else if progress.status === 'moved'}
+							<span class="text-muted">Dipindahkan peserta</span>
 						{:else}
 							<span class="text-muted">Belum ada proyek</span>
 						{/if}

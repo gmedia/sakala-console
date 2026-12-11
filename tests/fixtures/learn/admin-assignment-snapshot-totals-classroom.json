@@ -1,0 +1,23 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"snapshots_count": 0,
+			"suppressed_snapshots_count": 1,
+			"classrooms_count": 0,
+			"participants_count": 0,
+			"counts": {
+				"not_started": 0,
+				"moved": 0,
+				"in_progress": 0,
+				"failed": 0,
+				"unchecked": 0,
+				"unhealthy": 0,
+				"healthy": 0
+			},
+			"failure_categories": [],
+			"submitted_count": 0,
+			"late_count": 0
+		}
+	}
+}

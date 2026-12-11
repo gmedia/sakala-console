@@ -173,6 +173,11 @@ export const deploymentSchema = z.object({
 	is_active: z.boolean(),
 	cancel_requested_at: z.string().nullable(),
 	queue_state: decorative(z.enum(['assigned', 'waiting_for_node', 'waiting_for_inspection'])),
+	/**
+	 * An estimate of the place in its node's build queue while `queue_state` is `assigned`: 1 means
+	 * nothing is ahead. Null otherwise, and missing from an API before sakala-api #237.
+	 */
+	queue_position: z.number().int().positive().nullable().default(null),
 	started_at: z.string().nullable(),
 	finished_at: z.string().nullable(),
 	cancelled_at: z.string().nullable(),

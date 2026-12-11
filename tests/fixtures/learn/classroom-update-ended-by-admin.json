@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Kelas ini diakhiri admin Sakala, jadi tanggal selesainya tidak bisa diubah. Hubungi admin bila kelas perlu dibuka lagi.",
+		"code": "CLASSROOM_ENDED_BY_ADMIN"
+	}
+}

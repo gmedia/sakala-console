@@ -19,6 +19,12 @@ import { provisionAgent, revokeAgent, rotateAgentToken } from '$lib/api/resource
 import { updateAdminFeedbackStatus, type FeedbackStatus } from '$lib/api/resources/admin/audit';
 import type { WithReason } from '$lib/api/resources/admin/common';
 import {
+	appointAdminClassroomTeacher,
+	endAdminClassroom,
+	reopenAdminClassroom,
+	revokeAdminClassroomStaff
+} from '$lib/api/resources/admin/classrooms';
+import {
 	disableAdminCustomDomain,
 	enableAdminCustomDomain
 } from '$lib/api/resources/admin/custom-domains';
@@ -159,4 +165,27 @@ export function createSaveInstitutionDomainMutation() {
 				: updateInstitutionDomain(id, change);
 		}
 	);
+}
+
+export type AdminClassroomAction =
+	| { action: 'end' }
+	| { action: 'reopen'; ends_at: string }
+	| { action: 'appoint'; user_id: number }
+	| { action: 'revoke'; staff_id: string };
+
+/** End, reopen, appoint a teacher, or take staff off a class (ADR-026); every one with a reason. */
+export function createAdminClassroomMutation() {
+	return createAdminMutation((input: WithReason & { id: string } & AdminClassroomAction) => {
+		const { id, reason } = input;
+		switch (input.action) {
+			case 'end':
+				return endAdminClassroom(id, { reason });
+			case 'reopen':
+				return reopenAdminClassroom(id, { reason, ends_at: input.ends_at });
+			case 'appoint':
+				return appointAdminClassroomTeacher(id, { reason, user_id: input.user_id });
+			case 'revoke':
+				return revokeAdminClassroomStaff(id, input.staff_id, { reason });
+		}
+	});
 }

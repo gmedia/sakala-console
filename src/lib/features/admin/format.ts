@@ -142,7 +142,9 @@ export const FEEDBACK_CATEGORIES: Record<string, string> = {
 	bug: 'Bug',
 	feature_request: 'Permintaan fitur',
 	experience: 'Pengalaman',
-	performance: 'Performa'
+	performance: 'Performa',
+	/** The end-of-class survey of Sakala Learn teachers (ADR-026 §13). */
+	learn_pilot: 'Survei kelas'
 };
 
 export const FEEDBACK_CATEGORY_OPTIONS = Object.entries(FEEDBACK_CATEGORIES).map(
