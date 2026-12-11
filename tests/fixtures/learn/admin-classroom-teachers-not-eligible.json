@@ -1,0 +1,7 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Pengajar harus pemilik atau anggota tim kelas ini. Undang orangnya ke tim dulu, atau jadikan mentor.",
+		"code": "CLASSROOM_STAFF_NOT_ELIGIBLE"
+	}
+}

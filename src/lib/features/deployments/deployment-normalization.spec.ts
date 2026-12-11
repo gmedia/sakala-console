@@ -21,6 +21,7 @@ function createDeployment(overrides: Partial<Deployment> = {}): Deployment {
 		finalization_deferred_reason: null,
 		agent_node_id: null,
 		is_active: false,
+		queue_position: null,
 		cancel_requested_at: null,
 		queue_state: null,
 		started_at: '2026-09-20T10:00:00Z',

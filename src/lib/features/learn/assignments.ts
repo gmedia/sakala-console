@@ -41,14 +41,16 @@ export const ASSIGNMENT_STATUSES = [
 	'failed',
 	'in_progress',
 	'unchecked',
-	'not_started'
+	'not_started',
+	'moved'
 ] as const;
 export type AssignmentStatus = (typeof ASSIGNMENT_STATUSES)[number];
 
 type StatusView = { label: string; count: string; tone: BadgeTone };
 
 /**
- * The six derived statuses (docs/LEARN.md, "Status turunan"). "Men-deploy" follows the Console's
+ * The derived statuses (docs/LEARN.md, "Status turunan"). `moved`: the participant moved the linked
+ * project to their personal workspace (sakala-api #238); what they submitted before stays. "Men-deploy" follows the Console's
  * glossary for a deployment queued or building, where the design draft said "Berjalan".
  */
 export const ASSIGNMENT_STATUS_VIEWS: Record<AssignmentStatus, StatusView> = {
@@ -57,7 +59,8 @@ export const ASSIGNMENT_STATUS_VIEWS: Record<AssignmentStatus, StatusView> = {
 	failed: { label: 'Gagal build', count: 'gagal build', tone: 'error' },
 	in_progress: { label: 'Men-deploy', count: 'men-deploy', tone: 'running' },
 	unchecked: { label: 'Belum dicek', count: 'belum dicek', tone: 'queued' },
-	not_started: { label: 'Belum mulai', count: 'belum mulai', tone: 'muted' }
+	not_started: { label: 'Belum mulai', count: 'belum mulai', tone: 'muted' },
+	moved: { label: 'Dipindahkan peserta', count: 'dipindahkan', tone: 'neutral' }
 };
 
 export function isAssignmentStatus(value: string | null | undefined): value is AssignmentStatus {
@@ -550,14 +553,19 @@ export type StatusCountItem = {
 	tone: BadgeTone;
 };
 
-/** The six counts in the toolbar's order, all of them: a zero says something too. */
+/**
+ * The counts in the toolbar's order, all of them: a zero says something too. `moved` is the
+ * exception: it only happens once a participant takes a project away, so it shows only then.
+ */
 export function statusCountItems(counts: AssignmentSummary['counts']): StatusCountItem[] {
-	return ASSIGNMENT_STATUSES.map((status) => ({
-		status,
-		label: ASSIGNMENT_STATUS_VIEWS[status].count,
-		count: counts[status],
-		tone: ASSIGNMENT_STATUS_VIEWS[status].tone
-	}));
+	return ASSIGNMENT_STATUSES.filter((status) => status !== 'moved' || counts.moved > 0).map(
+		(status) => ({
+			status,
+			label: ASSIGNMENT_STATUS_VIEWS[status].count,
+			count: counts[status],
+			tone: ASSIGNMENT_STATUS_VIEWS[status].tone
+		})
+	);
 }
 
 export type FailureFigure = { key: string; label: string; count: number; status: AssignmentStatus };

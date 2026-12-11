@@ -17,6 +17,8 @@
 	import { useActiveWorkspace } from '$lib/features/workspaces/access.svelte';
 	import { canManageProjects, limitsWorkspaceId } from '$lib/features/workspaces/presentation';
 	import { createWorkspaceLimitsQuery } from '$lib/features/workspaces/queries';
+	import ClassSeatNotice from '$lib/features/learn/components/ClassSeatNotice.svelte';
+	import { canMoveToPersonal, deriveSeatNotice } from '$lib/features/learn/lifecycle';
 
 	const perPage = 6;
 
@@ -26,7 +28,12 @@
 	const active = $derived(workspaces.active);
 	const workspaceParam = $derived(workspaces.isError || !active ? {} : { workspace_id: active.id });
 	const teamName = $derived(active?.type === 'team' ? active.name : undefined);
-	const canCreate = $derived(!active || canManageProjects(active.role));
+	// The owner of a class seat sees when the seat goes; a closed seat takes no new project.
+	const seatNotice = $derived(
+		canMoveToPersonal(active) ? deriveSeatNotice(active?.classroom ?? null) : null
+	);
+	const seatClosed = $derived(seatNotice?.kind === 'ended' || seatNotice?.kind === 'removed');
+	const canCreate = $derived((!active || canManageProjects(active.role)) && !seatClosed);
 
 	let search = $state('');
 	let filter = $state<DateFilterValue>('all');
@@ -81,6 +88,11 @@
 {/snippet}
 
 <svelte:head><title>{pageTitle('Proyek')}</title></svelte:head>
+{#if seatNotice}
+	<div class="mb-6">
+		<ClassSeatNotice classroom={active?.classroom ?? null} />
+	</div>
+{/if}
 {#if isTrulyEmpty && !canCreate}
 	<!-- First run: long text is allowed here (docs/UI_GUIDELINES.md). -->
 	<div class="flex flex-col gap-6">
@@ -88,9 +100,13 @@
 			icon={ProjectIcon}
 			tone="muted"
 			title={`Belum ada proyek di ${active?.name ?? 'workspace ini'}`}
-			description="Proyek yang dibuat pemilik atau anggota workspace ini akan muncul di sini."
+			description={seatClosed
+				? 'Ruang kelas ini sudah tidak menerima proyek baru.'
+				: 'Proyek yang dibuat pemilik atau anggota workspace ini akan muncul di sini.'}
 		/>
-		{@render viewerNote()}
+		{#if !seatClosed}
+			{@render viewerNote()}
+		{/if}
 	</div>
 {:else if isTrulyEmpty}
 	<div class="flex flex-col gap-6">
@@ -102,7 +118,7 @@
 		<div class="min-w-0 flex-1 basis-64">
 			{#if canCreate}
 				<PilotQuotaNotice limits={pilotLimitsQuery.data} workspaceName={teamName} compact />
-			{:else}
+			{:else if !seatClosed}
 				{@render viewerNote()}
 			{/if}
 		</div>

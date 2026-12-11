@@ -3,7 +3,11 @@ import { apiRequest } from '../client';
 import type { components } from '../generated/schema';
 
 export type StoreFeedbackRequest = components['schemas']['StoreFeedbackRequest'];
-export type FeedbackCategory = components['schemas']['FeedbackCategory'];
+/**
+ * What a person may send. `learn_pilot` is a category too, but only the end-of-class survey writes
+ * it (`POST app/feedback` refuses it), so the form never offers it.
+ */
+export type FeedbackCategory = StoreFeedbackRequest['category'];
 
 const feedbackResponseSchema = z.object({
 	data: z.object({ id: z.union([z.string(), z.number()]), created_at: z.string().nullable() })

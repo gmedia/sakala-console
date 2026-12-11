@@ -1,0 +1,62 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a23875-aafb-71f3-8468-6e6754219256",
+				"status": "removed",
+				"source": "link",
+				"invited_name": null,
+				"invited_email": null,
+				"student_number": "2207411005",
+				"account": {
+					"id": 8,
+					"name": "Eko Saputra",
+					"username": "eko",
+					"github_username": null
+				},
+				"seat_workspace_id": "01a23875-aafa-7241-9096-63ee16c6a814",
+				"invited_at": null,
+				"invite_expires_at": null,
+				"joined_at": "2026-12-01T03:00:00+00:00",
+				"removed_at": "2026-12-02T04:00:00+00:00",
+				"seat_deletes_at": "2026-12-16T04:00:00+00:00"
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a23875-aac3-7a87-8fe3-eec5cb82bb5f/participants?status=removed&page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a23875-aac3-7a87-8fe3-eec5cb82bb5f/participants?status=removed&page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a23875-aac3-7a87-8fe3-eec5cb82bb5f/participants?status=removed&page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a23875-aac3-7a87-8fe3-eec5cb82bb5f/participants",
+			"per_page": 25,
+			"to": 1,
+			"total": 1
+		}
+	}
+}

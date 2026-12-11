@@ -1,11 +1,13 @@
 <script lang="ts">
 	import Button from '$lib/components/ui/Button.svelte';
+	import { useSeatDeployClosed } from '$lib/features/learn/seat-deploy.svelte';
 	import { useProjectRedeploy } from '../../detail/use-project-redeploy.svelte';
 	import { REDEPLOY_REQUIRED_COPY } from '../../presentation';
 	import type { Project } from '../../type';
 
 	type Props = {
-		project: Pick<Project, 'id' | 'branch'> & Partial<Pick<Project, 'auto_deploy_pause'>>;
+		project: Pick<Project, 'id' | 'branch'> &
+			Partial<Pick<Project, 'auto_deploy_pause' | 'workspace'>>;
 		message: string;
 	};
 
@@ -14,6 +16,8 @@
 	const redeploy = useProjectRedeploy(() => project);
 	// The paused banner above owns the main action then; Redeploy here would leave the rollback.
 	const paused = $derived(project.auto_deploy_pause != null);
+	// A class seat that closed refuses deploys; the seat's notice at the top of the page says why.
+	const seatDeploy = useSeatDeployClosed(() => project);
 </script>
 
 <div
@@ -31,7 +35,7 @@
 	<Button
 		variant={paused ? 'secondary' : 'primary'}
 		onclick={() => redeploy.trigger()}
-		disabled={redeploy.isProcessing}
+		disabled={redeploy.isProcessing || seatDeploy.closed}
 	>
 		{redeploy.isProcessing ? REDEPLOY_REQUIRED_COPY.busy : REDEPLOY_REQUIRED_COPY.action}
 	</Button>

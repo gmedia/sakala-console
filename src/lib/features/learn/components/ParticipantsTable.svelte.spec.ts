@@ -95,4 +95,40 @@ describe('ParticipantsTable', () => {
 			expect.objectContaining({ seat_workspace_id: rows[1].seat_workspace_id })
 		);
 	});
+
+	it('lets a teacher take an active participant out, and marks a removed one with its date', async () => {
+		const withRemoved = parseParticipantPage(
+			getLearnFixture('participants-with-removed').body
+		).data;
+		const onRemove = vi.fn();
+		const onOpenSeat = vi.fn();
+		render(ParticipantsTable, {
+			rows: withRemoved,
+			showStudentNumber: true,
+			canManage: false,
+			canRemove: true,
+			onRemove,
+			onOpenSeat
+		});
+		const eko = rowOf('Eko Saputra');
+		await expect.element(eko).toHaveTextContent('Dikeluarkan');
+		await expect.element(eko).toHaveTextContent(/Ruangnya dihapus 16 Desember 2026/);
+		// A removed seat is still open to its staff until it is deleted; nobody is taken out twice.
+		await expect.element(eko.getByRole('button', { name: 'Buka ruang Eko Saputra' })).toBeVisible();
+		await expect.element(eko.getByRole('button', { name: /Keluarkan/ })).not.toBeInTheDocument();
+		await page.getByRole('button', { name: 'Keluarkan Dewi Anggraini dari kelas' }).click();
+		expect(onRemove).toHaveBeenCalledWith(
+			expect.objectContaining({ status: 'active' }),
+			expect.any(HTMLElement)
+		);
+	});
+
+	it('offers no Keluarkan to a mentor', async () => {
+		const withRemoved = parseParticipantPage(
+			getLearnFixture('participants-with-removed').body
+		).data;
+		render(ParticipantsTable, { rows: withRemoved, showStudentNumber: true, canManage: false });
+		await expect.element(rowOf('Dewi Anggraini')).toBeVisible();
+		expect(page.getByRole('button', { name: /^Keluarkan/ }).elements()).toHaveLength(0);
+	});
 });

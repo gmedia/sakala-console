@@ -7,6 +7,7 @@ import {
 	listClassrooms
 } from '$lib/api/resources/classrooms';
 import { listClassroomParticipants, listClassroomStaff } from '$lib/api/resources/classroom-roster';
+import { getClassroomSurvey, listClassroomSnapshots } from '$lib/api/resources/classroom-pilot';
 import { PARTICIPANTS_PER_PAGE } from './roster';
 
 /** A host team's classes; asked only while the server's flag is on, since off it answers 404. */
@@ -107,6 +108,35 @@ export function createClassroomParticipantsQuery(
 				listClassroomParticipants(id, { page, perPage: PARTICIPANTS_PER_PAGE, status }),
 			enabled: Boolean(id) && enabled(),
 			placeholderData: keepPreviousData,
+			retry: false
+		};
+	});
+}
+
+/**
+ * The calling teacher's survey. Only asked for teachers: a mentor gets a plain 403, and the class
+ * page knows the role already.
+ */
+export function createClassroomSurveyQuery(classroomId: () => string, enabled: () => boolean) {
+	return createQuery(() => {
+		const id = classroomId();
+		return {
+			queryKey: queryKeys.classrooms.survey(id),
+			queryFn: () => getClassroomSurvey(id),
+			enabled: Boolean(id) && enabled(),
+			retry: false
+		};
+	});
+}
+
+/** The class's deadline snapshots, read once a deadline passed. */
+export function createClassroomSnapshotsQuery(classroomId: () => string, enabled: () => boolean) {
+	return createQuery(() => {
+		const id = classroomId();
+		return {
+			queryKey: queryKeys.classrooms.snapshots(id),
+			queryFn: () => listClassroomSnapshots(id),
+			enabled: Boolean(id) && enabled(),
 			retry: false
 		};
 	});
