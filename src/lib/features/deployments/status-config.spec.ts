@@ -13,7 +13,8 @@ import {
 	getTimeLabel,
 	deriveBannerState,
 	parseBannerStatus,
-	deriveLiveInfoTimestamp
+	deriveLiveInfoTimestamp,
+	queuePositionLabel
 } from './status-config';
 import type { DeploymentProgress } from './type';
 
@@ -591,6 +592,7 @@ describe('states a deployment can end up in', () => {
 				{ status: 'running', currentStepLabel: 'Build proyek' },
 				{ status: 'running', queueState: 'waiting_for_node' },
 				{ status: 'running', queueState: 'assigned' },
+				{ status: 'running', queueState: 'assigned', queuePosition: 4 },
 				{ status: 'running', cancelRequested: true }
 			] as const
 		).map((input) => getStatusDisplay(input).desc);
@@ -654,5 +656,27 @@ describe('getStatusDisplay - release command failures', () => {
 		expect(display.desc).toContain('Kalau ada versi sebelumnya, versi itu tetap melayani.');
 		expect(display.recoveryHint).toContain('bagian release command di log deployment');
 		expect(display.recoveryHint).toContain('Batas waktunya hanya bisa diubah admin Sakala.');
+	});
+});
+
+describe('getStatusDisplay - queue position (sakala-api #237)', () => {
+	it('says the place in the node queue while a node holds the deployment', () => {
+		expect(
+			getStatusDisplay({ status: 'running', queueState: 'assigned', queuePosition: 3 }).desc
+		).toMatch(/^Posisi antrean: 3\. /);
+		expect(
+			getStatusDisplay({ status: 'running', queueState: 'assigned', queuePosition: 1 }).desc
+		).toBe('Posisi antrean: 1. Deployment ini yang berikutnya diambil server.');
+	});
+
+	it('keeps the old sentence without a position, and never shows one waiting for a node', () => {
+		expect(getStatusDisplay({ status: 'running', queueState: 'assigned' }).desc).not.toMatch(
+			/Posisi antrean/
+		);
+		expect(
+			getStatusDisplay({ status: 'running', queueState: 'waiting_for_node', queuePosition: 2 }).desc
+		).not.toMatch(/Posisi antrean/);
+		expect(queuePositionLabel(null)).toBeNull();
+		expect(queuePositionLabel(2)).toBe('Posisi antrean: 2');
 	});
 });

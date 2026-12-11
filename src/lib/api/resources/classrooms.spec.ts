@@ -36,6 +36,17 @@ import {
 import { parsePilotLimitsResponse } from './pilot-limits';
 import { parseListProjectsResponse } from './projects';
 import { parseMemberList, parseWorkspaceList } from './workspaces';
+import { parseClassroomSurvey, parseSnapshotList } from './classroom-pilot';
+import { deploymentSchema, parseDeploymentResponse } from './deployment';
+import { projectSchema } from './projects';
+import {
+	parseAdminClassroom,
+	parseAdminClassrooms,
+	parseAdminSnapshots,
+	parseSnapshotTotals
+} from './admin/classrooms';
+import { parseAdminFeedbackList } from './admin/audit';
+import { parseAdminWorkspaceDetail, parseLimitProfile, parseLimitProfiles } from './admin/accounts';
 
 /** Each captured success, with the parser that reads it. A new fixture must be added here. */
 const PARSERS: Record<string, (body: unknown) => unknown> = {
@@ -137,8 +148,68 @@ const PARSERS: Record<string, (body: unknown) => unknown> = {
 	// sakala-api #236: the class on a class seat, and one participant of an assignment.
 	'workspaces-teacher-assignments': parseWorkspaceList,
 	'assignment-participant': (body: unknown) => getAssignmentParticipantRow(body),
-	'assignment-participant-not-started': (body: unknown) => getAssignmentParticipantRow(body)
+	'assignment-participant-not-started': (body: unknown) => getAssignmentParticipantRow(body),
+	// Slices A4 to A6: class limits, the end of a class, the move, snapshots, the survey, and the
+	// admin tools (integration branch of sakala-api #237, #238, #240 at 5450ba3).
+	'workspaces-student-lifecycle': parseWorkspaceList,
+	'workspaces-student-ended': parseWorkspaceList,
+	'workspaces-student-removed': parseWorkspaceList,
+	'classroom-show-lifecycle': parseClassroom,
+	'classroom-show-archived': parseClassroom,
+	'classroom-show-ended-by-admin': parseClassroom,
+	'classroom-show-purged': parseClassroom,
+	'classroom-end': parseClassroom,
+	'classroom-reopen': parseClassroom,
+	'classroom-update-archive-days': parseClassroom,
+	'classrooms-lifecycle': parseClassroomList,
+	'seat-project': parseProject,
+	'project-move': parseProject,
+	'deployment-queued-position': parseDeploymentResponse,
+	'deployments-queued-position': (body: unknown) =>
+		z.object({ data: z.array(deploymentSchema) }).parse(body),
+	'participant-remove': parseParticipant,
+	'participants-with-removed': parseParticipantPage,
+	'participants-removed': parseParticipantPage,
+	'participants-purged': parseParticipantPage,
+	'assignments-lifecycle': parseAssignmentList,
+	'assignment-summary-moved': parseAssignmentSummary,
+	'assignment-participants-moved': parseAssignmentParticipantPage,
+	'assignment-participants-only-moved': parseAssignmentParticipantPage,
+	'assignment-snapshots': parseSnapshotList,
+	'assignment-snapshots-empty': parseSnapshotList,
+	'assignment-snapshots-mentor': parseSnapshotList,
+	'assignment-snapshots-suppressed': parseSnapshotList,
+	'survey-not-open': parseClassroomSurvey,
+	'survey-open': parseClassroomSurvey,
+	'survey-put': parseClassroomSurvey,
+	'survey-answered': parseClassroomSurvey,
+	'survey-not-eligible': parseClassroomSurvey,
+	'survey-purged': parseClassroomSurvey,
+	'admin-classrooms': parseAdminClassrooms,
+	'admin-classrooms-archived': parseAdminClassrooms,
+	'admin-classrooms-host': parseAdminClassrooms,
+	'admin-classrooms-search-empty': parseAdminClassrooms,
+	'admin-classroom': parseAdminClassroom,
+	'admin-classroom-end': parseAdminClassroom,
+	'admin-classroom-reopen': parseAdminClassroom,
+	'admin-classroom-teachers': parseAdminClassroom,
+	'admin-classroom-revoke': parseAdminClassroom,
+	'admin-classroom-revoke-last': parseAdminClassroom,
+	'admin-assignment-snapshots': parseAdminSnapshots,
+	'admin-assignment-snapshots-classroom': parseAdminSnapshots,
+	'admin-assignment-snapshot-totals': parseSnapshotTotals,
+	'admin-assignment-snapshot-totals-classroom': parseSnapshotTotals,
+	'admin-feedback-learn-pilot': parseAdminFeedbackList,
+	'admin-workspace-host': parseAdminWorkspaceDetail,
+	'admin-limit-profile-host': parseLimitProfile,
+	'admin-limit-profile-host-update': parseLimitProfile,
+	'admin-limit-profiles': parseLimitProfiles
 };
+
+/** `GET app/projects/{id}` and the move: one project. */
+function parseProject(body: unknown) {
+	return z.object({ data: projectSchema }).parse(body).data;
+}
 
 /** `GET .../participants/{enrollment}`: one row, the same shape as in the list. */
 function getAssignmentParticipantRow(body: unknown) {
@@ -504,5 +575,162 @@ describe('finding the class from a class seat (sakala-api #236)', () => {
 		expect(errorFromLearnFixture('assignment-create-archived').code).toBe(
 			LEARN_ERROR_CODES.archived
 		);
+	});
+});
+
+describe('the end of a class, the move, and the pilot metrics (slices A4 to A6)', () => {
+	it('tells a seat that stays from one that ends or was taken out', () => {
+		const [, , active] = parseWorkspaceList(getLearnFixture('workspaces-student-lifecycle').body);
+		const ended = parseWorkspaceList(getLearnFixture('workspaces-student-ended').body).find(
+			(workspace) => workspace.classroom?.status === 'archived'
+		);
+		const removed = parseWorkspaceList(getLearnFixture('workspaces-student-removed').body).find(
+			(workspace) => workspace.type === 'class_seat'
+		);
+		expect(active?.classroom).toMatchObject({ seat_status: 'active', seat_deletes_at: null });
+		expect(ended?.classroom?.purge_at).toBeTruthy();
+		expect(ended?.classroom?.seat_deletes_at).toBe(ended?.classroom?.purge_at);
+		expect(removed?.classroom).toMatchObject({ status: 'active', seat_status: 'removed' });
+		expect(removed?.classroom?.seat_deletes_at).toBeTruthy();
+	});
+
+	it('reads an older seat without the end-of-class fields as one that stays', () => {
+		const [seat] = parseWorkspaceList({
+			data: [
+				{
+					...(getLearnFixture('workspaces-student').body as { data: object[] }).data[1],
+					classroom: { id: 'c', name: 'Kelas', status: 'active', ends_at: '2027-01-01T00:00:00Z' }
+				}
+			]
+		});
+		expect(seat.classroom).toMatchObject({
+			purge_at: null,
+			seat_status: 'active',
+			seat_deletes_at: null
+		});
+	});
+
+	it('reads the dates of an archived, admin-ended, and purged class', () => {
+		expect(parseClassroom(getLearnFixture('classroom-show-archived').body)).toMatchObject({
+			status: 'archived',
+			ended_by_admin_at: null,
+			purged_at: null
+		});
+		expect(
+			parseClassroom(getLearnFixture('classroom-show-ended-by-admin').body).ended_by_admin_at
+		).toBeTruthy();
+		expect(parseClassroom(getLearnFixture('classroom-show-purged').body)).toMatchObject({
+			status: 'purged',
+			participants_count: 0
+		});
+	});
+
+	it('reads every refusal of the move with its fields', () => {
+		const quota = errorFromLearnFixture('project-move-quota');
+		expect(quota.code).toBe(LEARN_ERROR_CODES.moveQuotaExceeded);
+		expect(
+			parseClassroomRefusal('PROJECT_MOVE_QUOTA_EXCEEDED', quota.details)?.resources.map(
+				(item) => item.resource
+			)
+		).toEqual(['projects', 'active_containers', 'database_storage_mb']);
+		const reasons = ['deployment', 'shared', 'name'].map(
+			(name) =>
+				parseClassroomRefusal(
+					'PROJECT_MOVE_BLOCKED',
+					errorFromLearnFixture(`project-move-blocked-${name}`).details
+				)?.reason
+		);
+		expect(reasons).toEqual(['deployment_in_progress', 'resource_shared', 'name_taken']);
+		expect(errorFromLearnFixture('project-moved').code).toBe(LEARN_ERROR_CODES.projectMoved);
+	});
+
+	it('reads the class limits, with the wait of the build limit', () => {
+		const containers = errorFromLearnFixture('deploy-classroom-container-limit');
+		expect(parseClassroomRefusal('CLASSROOM_CONTAINER_LIMIT', containers.details)).toEqual({
+			limit: 3,
+			in_use: 5
+		});
+		const builds = errorFromLearnFixture('deploy-classroom-build-limit');
+		expect(builds.status).toBe(429);
+		expect(builds.retryAfterSeconds).toBe(2400);
+		expect(parseClassroomRefusal('CLASSROOM_BUILD_LIMIT', builds.details)).toEqual({
+			limit: 2,
+			in_use: 2
+		});
+	});
+
+	it('puts the queue position on a deployment the node holds', () => {
+		const { data } = parseDeploymentResponse(getLearnFixture('deployment-queued-position').body);
+		expect(data).toMatchObject({ queue_state: 'assigned', queue_position: 3 });
+	});
+
+	it('counts moved participants and keeps what they submitted', () => {
+		expect(
+			parseAssignmentSummary(getLearnFixture('assignment-summary-moved').body).counts.moved
+		).toBe(1);
+		const [row] = parseAssignmentParticipantPage(
+			getLearnFixture('assignment-participants-only-moved').body
+		).data;
+		expect(row.progress).toMatchObject({ status: 'moved', project: null, submitted: true });
+		expect(row.progress.project_moved_at).toBeTruthy();
+	});
+
+	it('reads an assignment summary from before the move as none moved', () => {
+		expect(parseAssignmentSummary(getLearnFixture('assignment-summary').body).counts.moved).toBe(0);
+	});
+
+	it('hides the counts of a snapshot of a small class', () => {
+		const [snapshot] = parseSnapshotList(getLearnFixture('assignment-snapshots-suppressed').body);
+		expect(snapshot).toMatchObject({ suppressed: true, counts: null, submitted_count: null });
+		const [full] = parseSnapshotList(getLearnFixture('assignment-snapshots').body);
+		expect(full.suppressed).toBe(false);
+		expect(full.counts?.healthy).toBe(2);
+	});
+
+	it('opens the survey after the end, for a teacher who taught the class', () => {
+		expect(parseClassroomSurvey(getLearnFixture('survey-not-open').body)).toMatchObject({
+			is_open: false,
+			eligible: true
+		});
+		expect(parseClassroomSurvey(getLearnFixture('survey-not-eligible').body)).toMatchObject({
+			is_open: true,
+			eligible: false
+		});
+		expect(parseClassroomSurvey(getLearnFixture('survey-answered').body)).toMatchObject({
+			answered: true,
+			reuse: 'maybe',
+			technical_questions: 'fewer'
+		});
+		expect(
+			parseClassroomRefusal(
+				'CLASSROOM_SURVEY_NOT_OPEN',
+				errorFromLearnFixture('survey-put-not-open').details
+			)?.opens_at
+		).toBeTruthy();
+	});
+
+	it('names a removed participant and when the seat goes', () => {
+		const row = parseParticipant(getLearnFixture('participant-remove').body);
+		expect(row.status).toBe('removed');
+		expect(row.removed_at).toBeTruthy();
+		expect(row.seat_deletes_at).toBeTruthy();
+	});
+
+	it('lists classes for admins with their staff, and a class without a teacher', () => {
+		expect(parseAdminClassroom(getLearnFixture('admin-classroom-revoke-last').body).staff).toEqual(
+			[]
+		);
+		expect(
+			parseSnapshotTotals(getLearnFixture('admin-assignment-snapshot-totals').body)
+				.suppressed_snapshots_count
+		).toBe(1);
+		const [answer] = parseAdminFeedbackList(
+			getLearnFixture('admin-feedback-learn-pilot').body
+		).data;
+		expect(answer.survey).toMatchObject({ reuse: 'maybe', technical_questions: 'fewer' });
+		expect(parseLimitProfile(getLearnFixture('admin-limit-profile-host').body)).toMatchObject({
+			max_classrooms: 5,
+			max_classroom_active_containers: 3
+		});
 	});
 });

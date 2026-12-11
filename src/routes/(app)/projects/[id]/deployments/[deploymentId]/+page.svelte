@@ -47,6 +47,7 @@
 	import ListPageLayout from '$lib/components/layout/templates/ListPageLayout.svelte';
 	import DeploymentLiveAnnouncement from '$lib/components/feedback/DeploymentLiveAnnouncement.svelte';
 	import { useProjectAccess } from '$lib/features/workspaces/access.svelte';
+	import { useSeatDeployClosed } from '$lib/features/learn/seat-deploy.svelte';
 	import OnboardingSourcePrompt from '$lib/features/onboarding/components/OnboardingSourcePrompt.svelte';
 	import { buildFailureSummary } from '$lib/features/deployments/failure-summary';
 	import { copyWithToast } from '$lib/utils/clipboard';
@@ -63,6 +64,8 @@
 	const recentDeployments = createRecentDeploymentsQuery(() => page.params.id ?? '');
 	// A viewer follows the deployment and its log; redeploy and cancel are for owners and members.
 	const access = useProjectAccess(() => detail.project);
+	// A class seat that closed refuses deploys, and its notice is not on this page, so the reason is.
+	const seatDeploy = useSeatDeployClosed(() => detail.project);
 	const projectState = $derived(
 		detail.project
 			? deriveProjectHeaderState(detail.project, recentDeployments.data?.data ?? [])
@@ -92,6 +95,7 @@
 	);
 	const redeployBlockedReason = $derived.by(() => {
 		if (projectState?.kind === 'suspended') return projectState.notice?.message;
+		if (seatDeploy.reason) return seatDeploy.reason;
 		if (projectState?.redeployBusy) {
 			return 'Deployment lain sedang berjalan, jadi Redeploy belum bisa dijalankan.';
 		}
@@ -289,7 +293,9 @@
 			onCancel={access.readOnly ? undefined : () => (cancelOpen = true)}
 			offerForceBuild={Boolean(detail.project?.active_deployment_id)}
 			redeployPending={redeploy.isPending}
-			redeployDisabled={!redeploy.isReady || Boolean(projectState?.redeployBusy)}
+			redeployDisabled={!redeploy.isReady ||
+				Boolean(projectState?.redeployBusy) ||
+				seatDeploy.closed}
 			redeployError={redeploy.errorMessage}
 			{redeployBlockedReason}
 		/>

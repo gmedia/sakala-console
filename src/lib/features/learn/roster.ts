@@ -75,12 +75,13 @@ export function expiredInvitationsLabel(count: number): string {
 // ---------------------------------------------------------------------------------------------
 // Rows of the roster
 
-export type ParticipantStatus = 'invited' | 'expired' | 'active' | 'ended';
+export type ParticipantStatus = 'invited' | 'expired' | 'active' | 'removed' | 'ended';
 
 export const PARTICIPANT_STATUS: Record<ParticipantStatus, { label: string; tone: BadgeTone }> = {
 	invited: { label: 'Diundang', tone: 'info' },
 	active: { label: 'Aktif', tone: 'success' },
 	expired: { label: 'Kedaluwarsa', tone: 'warning' },
+	removed: { label: 'Dikeluarkan', tone: 'warning' },
 	ended: { label: 'Keluar', tone: 'muted' }
 };
 
@@ -89,11 +90,18 @@ export const PARTICIPANT_FILTERS: readonly { value: ParticipantStatus; label: st
 	{ value: 'invited', label: 'Diundang' },
 	{ value: 'active', label: 'Aktif' },
 	{ value: 'expired', label: 'Kedaluwarsa' },
+	{ value: 'removed', label: 'Dikeluarkan' },
 	{ value: 'ended', label: 'Keluar' }
 ];
 
 export function isParticipantStatus(value: string | null | undefined): value is ParticipantStatus {
-	return value === 'invited' || value === 'expired' || value === 'active' || value === 'ended';
+	return (
+		value === 'invited' ||
+		value === 'expired' ||
+		value === 'active' ||
+		value === 'removed' ||
+		value === 'ended'
+	);
 }
 
 /** A status a later API adds still shows, by its own name. */
@@ -138,8 +146,12 @@ export function participantNote(participant: ClassroomParticipant): string | nul
 				? `Bergabung ${formatDate(participant.joined_at)} ${how}`
 				: `Bergabung ${how}`;
 		}
+		case 'removed':
+			return participant.seat_deletes_at
+				? `Ruangnya dihapus ${formatDate(participant.seat_deletes_at)}`
+				: 'Dikeluarkan dari kelas';
 		case 'ended':
-			return 'Akun peserta sudah dihapus';
+			return 'Data peserta sudah dihapus';
 		default:
 			return null;
 	}
@@ -162,6 +174,17 @@ export function participantAccount(participant: ClassroomParticipant): AccountVi
 		username: account.username,
 		github: account.github_username
 	};
+}
+
+/**
+ * Only an active participant can be taken out (docs/LEARN.md, "Mengeluarkan peserta"), and not
+ * once the class's participant data is gone.
+ */
+export function canRemoveParticipant(
+	participant: Pick<ClassroomParticipant, 'status'>,
+	classroom: { status: string }
+): boolean {
+	return participant.status === 'active' && classroom.status !== 'purged';
 }
 
 /** Invitations not accepted yet, live or expired, can be sent again or revoked. */

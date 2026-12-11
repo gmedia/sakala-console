@@ -19,6 +19,11 @@
 		label?: string;
 		busy?: boolean;
 		disabled?: boolean;
+		/**
+		 * The API refuses every deploy here (a class seat that closed): Redeploy and a full build are
+		 * off, and Restart stays in the menu. The reason sits next to the button, outside it.
+		 */
+		deployClosed?: boolean;
 		/** Only where there is a live image to reuse: without one, every redeploy builds. */
 		offerForceBuild?: boolean;
 		/**
@@ -36,7 +41,8 @@
 		label = REDEPLOY_COPY.action,
 		busy = false,
 		disabled = false,
-		offerForceBuild = false,
+		deployClosed = false,
+		offerForceBuild: offerForceBuildProp = false,
 		restart = null,
 		iconSize = 18,
 		class: className = ''
@@ -52,6 +58,7 @@
 		restartDescription: `${uid}-restart-description`
 	};
 
+	const offerForceBuild = $derived(offerForceBuildProp && !deployClosed);
 	const hasMenu = $derived(offerForceBuild || restart !== null);
 	const menuLabel = $derived(
 		restart ? REDEPLOY_COPY.menuLabelWithRestart : REDEPLOY_COPY.menuLabel
@@ -66,7 +73,7 @@
 		{variant}
 		class={cn('min-w-0 flex-1', hasMenu && 'rounded-r-none')}
 		onclick={() => onRedeploy({})}
-		{disabled}
+		disabled={disabled || deployClosed}
 		aria-busy={busy}
 	>
 		{#if busy}

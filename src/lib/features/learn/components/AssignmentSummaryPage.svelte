@@ -42,6 +42,8 @@
 		editAssignmentHref
 	} from '../routes';
 	import AssignmentParticipantsTable from './AssignmentParticipantsTable.svelte';
+	import { snapshotFor, snapshotSentence } from '../lifecycle';
+	import { createClassroomSnapshotsQuery } from '../queries';
 
 	/**
 	 * The summary of one assignment for staff (design §7, slice C4): counts per status as badges that
@@ -74,6 +76,16 @@
 	const canEdit = $derived(isTeacher(classroom) && classroomPhase(classroom) === 'active');
 	const baseHref = $derived(assignmentHref(classroom.id, assignmentId));
 	const figures = $derived(summary ? failureFigures(summary) : []);
+
+	// The counts the sweep kept at the deadline, read once the deadline passed.
+	const pastDue = $derived(assignment ? Date.parse(assignment.due_at) <= Date.now() : false);
+	const snapshotsQuery = createClassroomSnapshotsQuery(
+		() => classroom.id,
+		() => pastDue
+	);
+	const snapshot = $derived(
+		assignment && snapshotsQuery.data ? snapshotFor(snapshotsQuery.data, assignment) : null
+	);
 
 	const checks = createRequestChecksMutation();
 	let busyId = $state<string | null>(null);
@@ -213,6 +225,15 @@
 					</li>
 				{/if}
 			</ul>
+			{#if snapshot}
+				<p
+					class="text-sm text-foreground"
+					data-testid="assignment-snapshot"
+					data-suppressed={snapshot.suppressed}
+				>
+					{snapshotSentence(snapshot)}
+				</p>
+			{/if}
 			{#if assignment.description}
 				<LearnMore topic="deskripsi penugasan" label="Deskripsi">
 					<p class="wrap-anywhere whitespace-pre-line" data-testid="assignment-description">

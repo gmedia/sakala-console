@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Data peserta kelas ini sudah dihapus, jadi kelasnya tidak bisa diubah lagi.",
+		"code": "CLASSROOM_PURGED"
+	}
+}

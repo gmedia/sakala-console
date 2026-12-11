@@ -4,9 +4,16 @@
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { formatDate } from '$lib/utils/date';
-	import { PHASE_BADGES, ROLE_LABELS, classroomPhase, deriveClassroomSteps } from '../presentation';
+	import { classroomStageBadges, surveyOffered } from '../lifecycle';
+	import { ROLE_LABELS, deriveClassroomSteps, isTeacher } from '../presentation';
+	import { createClassroomQuery, createClassroomSurveyQuery } from '../queries';
 	import { seatUsage } from '../roster';
-	import { JOIN_LINK_ANCHOR, classroomImportHref, classroomParticipantsHref } from '../routes';
+	import {
+		JOIN_LINK_ANCHOR,
+		classroomImportHref,
+		classroomParticipantsHref,
+		classroomSettingsHref
+	} from '../routes';
 	import ClassroomGate from './ClassroomGate.svelte';
 	import ParticipantClassroomPage from './ParticipantClassroomPage.svelte';
 	import SeatUsageMeter from './SeatUsageMeter.svelte';
@@ -19,6 +26,16 @@
 	type Props = { classroomId: string };
 
 	let { classroomId }: Props = $props();
+
+	// Shares the gate's query; only for the survey step, which is for teachers of an ended class.
+	const classroomQuery = createClassroomQuery(() => classroomId);
+	const surveyQuery = createClassroomSurveyQuery(
+		() => classroomId,
+		() => isTeacher(classroomQuery.data)
+	);
+	const surveyStep = $derived(
+		surveyQuery.data && surveyOffered(surveyQuery.data) && !surveyQuery.data.answered
+	);
 </script>
 
 <ClassroomGate {classroomId}>
@@ -26,12 +43,22 @@
 		<ParticipantClassroomPage {classroomId} />
 	{/snippet}
 	{#snippet children(classroom)}
-		{@const phase = PHASE_BADGES[classroomPhase(classroom)]}
 		{@const participantsHref = classroomParticipantsHref(classroom.id)}
-		{@const steps = deriveClassroomSteps(classroom, {
-			joinLink: `${participantsHref}#${JOIN_LINK_ANCHOR}`,
-			importRoster: classroomImportHref(classroom.id)
-		})}
+		{@const steps = [
+			...deriveClassroomSteps(classroom, {
+				joinLink: `${participantsHref}#${JOIN_LINK_ANCHOR}`,
+				importRoster: classroomImportHref(classroom.id)
+			}),
+			...(surveyStep
+				? [
+						{
+							id: 'survey',
+							label: 'Isi survei pengajar',
+							href: `${classroomSettingsHref(classroom.id)}#survei`
+						}
+					]
+				: [])
+		]}
 		{#snippet panel()}
 			<PanelNextSteps {steps} />
 		{/snippet}
@@ -49,7 +76,9 @@
 					aria-label="Fakta kelas"
 					data-testid="classroom-facts"
 				>
-					<li><Badge tone={phase.tone}>{phase.label}</Badge></li>
+					{#each classroomStageBadges(classroom) as badge (badge.key)}
+						<li><Badge tone={badge.tone}>{badge.label}</Badge></li>
+					{/each}
 					<li><Badge tone="neutral">Selesai {formatDate(classroom.ends_at)}</Badge></li>
 					<li><Badge tone="neutral">Arsip {classroom.archive_days} hari</Badge></li>
 					{#if classroom.asks_student_number}
