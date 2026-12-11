@@ -1,0 +1,19 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"status": "unknown",
+			"not_monitored_reason": null,
+			"status_since": null,
+			"last_checked_at": null,
+			"consecutive_failures": 0,
+			"last_failure": null,
+			"downtime_seconds_7d": 0,
+			"incidents": [],
+			"policy": {
+				"failures_before_alert": 3,
+				"successes_before_recovery": 2
+			}
+		}
+	}
+}

@@ -11,6 +11,8 @@ import {
 	updateNotificationPreferences
 } from './notifications';
 import { applyPreferencesChange, valuesForChange } from '$lib/features/notifications/preferences';
+import uptimePreferences from '../../../../tests/fixtures/log-uptime/notification-preferences.json';
+import uptimeEmailOff from '../../../../tests/fixtures/log-uptime/notification-preferences-uptime-email-off.json';
 
 vi.mock('../client', () => ({ apiRequest: vi.fn() }));
 const mockedApiRequest = vi.mocked(apiRequest);
@@ -32,7 +34,13 @@ const preferences = {
 	project_issue: false,
 	account_security: true,
 	workspace: false,
-	email: { deployment_success: false, deployment_failure: true, project_issue: true }
+	project_uptime: true,
+	email: {
+		deployment_success: false,
+		deployment_failure: true,
+		project_issue: true,
+		project_uptime: false
+	}
 };
 
 beforeEach(() => mockedApiRequest.mockReset());
@@ -119,6 +127,30 @@ describe('notifications resource', () => {
 		});
 	});
 
+	it('reads the uptime category (captured from sakala-api #247), and its default from an older API', async () => {
+		mockedApiRequest.mockResolvedValueOnce(uptimePreferences.body);
+		await expect(getNotificationPreferences()).resolves.toMatchObject({
+			project_uptime: true,
+			email: { project_uptime: true }
+		});
+
+		mockedApiRequest.mockResolvedValueOnce(uptimeEmailOff.body);
+		await expect(getNotificationPreferences()).resolves.toMatchObject({
+			project_uptime: true,
+			email: { project_uptime: false, project_issue: true }
+		});
+
+		// Before #247 the API sends `email` without `project_uptime`: on, as the API defaults it.
+		const older: Record<string, unknown> = structuredClone(preferences);
+		delete older.project_uptime;
+		delete (older.email as Record<string, unknown>).project_uptime;
+		mockedApiRequest.mockResolvedValueOnce({ data: older });
+		await expect(getNotificationPreferences()).resolves.toMatchObject({
+			project_uptime: true,
+			email: { project_uptime: true }
+		});
+	});
+
 	it('sends part of one channel, as the API allows', async () => {
 		mockedApiRequest.mockResolvedValue({ data: preferences });
 		await updateNotificationPreferences({ email: { deployment_success: true } });
@@ -139,7 +171,8 @@ describe('notifications resource', () => {
 		expect(changed.email).toEqual({
 			deployment_success: true,
 			deployment_failure: true,
-			project_issue: true
+			project_issue: true,
+			project_uptime: false
 		});
 		expect(
 			valuesForChange(parsed, { project_issue: true, email: { deployment_success: true } })

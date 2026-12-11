@@ -1,0 +1,44 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"status": "up",
+			"not_monitored_reason": null,
+			"status_since": "2026-12-04T02:12:00.000000Z",
+			"last_checked_at": "2026-12-05T07:58:00.000000Z",
+			"consecutive_failures": 0,
+			"last_failure": {
+				"reason": "http_5xx",
+				"status_code": 502,
+				"checked_at": "2026-12-04T02:11:00.000000Z"
+			},
+			"downtime_seconds_7d": 960,
+			"incidents": [
+				{
+					"id": "01a2441e-6140-7e51-90c5-4f3385f46000",
+					"deployment_id": "01a2441e-613d-7add-bb57-2cd9307d0f7a",
+					"started_at": "2026-12-04T02:00:00.000000Z",
+					"ended_at": "2026-12-04T02:12:00.000000Z",
+					"reason": "http_5xx",
+					"status_code": 502,
+					"ended_reason": "recovered",
+					"notified": true
+				},
+				{
+					"id": "01a2441e-6142-7178-86a1-de2263c94db0",
+					"deployment_id": "01a2441e-613d-7add-bb57-2cd9307d0f7a",
+					"started_at": "2026-12-02T08:00:00.000000Z",
+					"ended_at": "2026-12-02T08:04:00.000000Z",
+					"reason": "timeout",
+					"status_code": null,
+					"ended_reason": "not_monitored",
+					"notified": false
+				}
+			],
+			"policy": {
+				"failures_before_alert": 3,
+				"successes_before_recovery": 2
+			}
+		}
+	}
+}

@@ -39,4 +39,10 @@ describe('notificationHref', () => {
 			'/workspace-invitations'
 		);
 	});
+
+	it('opens Metrik for an uptime notice, where the uptime card is', () => {
+		expect(
+			notificationHref({ category: 'project_uptime', project_id: 'p-1', deployment_id: 'd-1' })
+		).toBe('/projects/p-1/monitoring');
+	});
 });

@@ -8,9 +8,10 @@ import {
 } from './unsubscribe';
 
 describe('unsubscribe links', () => {
-	it('names the three email categories in Indonesian, and nothing else', () => {
+	it('names each email category in Indonesian, and nothing else', () => {
 		expect(emailCategoryLabel('deployment_failure')).toBe('Deployment gagal');
 		expect(emailCategoryLabel('project_issue')).toMatch(/^Masalah proyek \(.*custom domain/);
+		expect(emailCategoryLabel('project_uptime')).toBe('Aplikasi tidak menjawab');
 		expect(emailCategoryLabel('workspace')).toBeNull();
 		expect(emailCategoryLabel(null)).toBeNull();
 	});

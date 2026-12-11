@@ -6,7 +6,8 @@ export const EMAIL_CATEGORY_LABELS: Record<EmailNotificationCategory, string> = 
 	deployment_success: 'Deployment berhasil',
 	deployment_failure: 'Deployment gagal',
 	project_issue:
-		'Masalah proyek (aplikasi berhenti sendiri, auto-deploy dilewati, custom domain bermasalah)'
+		'Masalah proyek (aplikasi berhenti sendiri, auto-deploy dilewati, custom domain bermasalah)',
+	project_uptime: 'Aplikasi tidak menjawab'
 };
 
 export function emailCategoryLabel(category: string | null): string | null {

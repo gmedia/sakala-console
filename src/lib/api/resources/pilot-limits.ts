@@ -79,6 +79,7 @@ type PilotLimitsContract = Pick<
 	campus_verification?: GeneratedPilotLimits['campus_verification'];
 	learn?: GeneratedPilotLimits['learn'];
 	runtime_log_search?: GeneratedPilotLimits['runtime_log_search'];
+	uptime?: GeneratedPilotLimits['uptime'];
 };
 
 const pilotLimitsResponseSchema = z.object({
@@ -242,6 +243,19 @@ const pilotLimitsResponseSchema = z.object({
 				retention_days: z.number().int().positive(),
 				daily_bytes: z.number().int().nonnegative(),
 				max_window_days: z.number().int().positive()
+			})
+			.optional(),
+		/**
+		 * Uptime alerts (sakala-api #247). `enabled` follows the server's `SAKALA_UPTIME_ALERTS_ENABLED`,
+		 * off by default, and `projects/{id}/uptime` answers 404 while it is off. An app is down after
+		 * `failures_before_alert` failed checks in a row and up again after `successes_before_recovery`.
+		 * Absent from an API before it; either way the Console shows no uptime card or setting.
+		 */
+		uptime: z
+			.object({
+				enabled: z.boolean(),
+				failures_before_alert: z.number().int().positive(),
+				successes_before_recovery: z.number().int().positive()
 			})
 			.optional()
 	})

@@ -1,0 +1,19 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"status": "not_monitored",
+			"not_monitored_reason": "sleeping",
+			"status_since": "2026-12-05T07:00:00.000000Z",
+			"last_checked_at": "2026-12-05T08:00:00.000000Z",
+			"consecutive_failures": 0,
+			"last_failure": null,
+			"downtime_seconds_7d": 0,
+			"incidents": [],
+			"policy": {
+				"failures_before_alert": 3,
+				"successes_before_recovery": 2
+			}
+		}
+	}
+}

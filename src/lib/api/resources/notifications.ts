@@ -69,11 +69,15 @@ export async function markAllNotificationsRead(): Promise<void> {
 	await apiRequest<void>('api/v1/app/notifications/read-all', { method: 'POST' });
 }
 
-/** The categories sakala-api can email (`email` in NotificationPreferenceResource, gmedia/sakala-api#177). */
+/**
+ * The categories sakala-api can email (`email` in NotificationPreferenceResource, gmedia/sakala-api#177),
+ * and `project_uptime` since uptime alerts (gmedia/sakala-api#247).
+ */
 export const EMAIL_NOTIFICATION_CATEGORIES = [
 	'deployment_success',
 	'deployment_failure',
-	'project_issue'
+	'project_issue',
+	'project_uptime'
 ] as const;
 
 export type EmailNotificationCategory = (typeof EMAIL_NOTIFICATION_CATEGORIES)[number];
@@ -85,7 +89,8 @@ export type EmailNotificationCategory = (typeof EMAIL_NOTIFICATION_CATEGORIES)[n
 const EMAIL_DEFAULTS: Record<EmailNotificationCategory, boolean> = {
 	deployment_success: false,
 	deployment_failure: true,
-	project_issue: true
+	project_issue: true,
+	project_uptime: true
 };
 
 /** Written from NotificationPreferenceResource in sakala-api, which stays the final check. */
@@ -99,14 +104,20 @@ const notificationPreferencesSchema = z.object({
 	 * default in the API, which is also what an API that does not return it yet has stored.
 	 */
 	workspace: z.boolean().default(true),
+	/**
+	 * A running app stopped answering its uptime checks, and answered again. On by default in the
+	 * API, which is also what an API before uptime alerts would have stored.
+	 */
+	project_uptime: z.boolean().default(true),
 	email: z
 		.object({
 			deployment_success: z.boolean(),
 			deployment_failure: z.boolean(),
-			project_issue: z.boolean()
+			project_issue: z.boolean(),
+			project_uptime: z.boolean().default(EMAIL_DEFAULTS.project_uptime)
 		})
 		.default(EMAIL_DEFAULTS)
-});
+}) satisfies z.ZodType<components['schemas']['NotificationPreferenceResource'], unknown>;
 
 export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
 /** The bell categories: every flat boolean. */
