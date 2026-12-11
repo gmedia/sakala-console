@@ -1,0 +1,17 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"classroom_id": "01a23875-aac9-7570-9761-14b1d4130caf",
+			"opens_at": "2026-12-06T03:00:00+00:00",
+			"is_open": true,
+			"eligible": true,
+			"answered": true,
+			"reuse": "maybe",
+			"technical_questions": "fewer",
+			"suggestion": "Template Laravel perlu contoh .env yang lebih lengkap.",
+			"answered_at": "2026-12-06T03:00:00+00:00",
+			"updated_at": "2026-12-06T03:00:00+00:00"
+		}
+	}
+}

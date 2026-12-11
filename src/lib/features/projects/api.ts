@@ -56,6 +56,19 @@ export async function wakeProject(id: string): Promise<Project> {
 	return res.data;
 }
 
+/**
+ * Moves a project out of the caller's class seat into their own personal workspace, with its
+ * attached database, bucket, and Valkey store. The owner of the seat only. 422
+ * PROJECT_MOVE_QUOTA_EXCEEDED (`resources`), 409 PROJECT_MOVE_BLOCKED (`reason`), 403 otherwise.
+ */
+export async function moveProjectToPersonal(id: string): Promise<Project> {
+	const res = await apiRequest<{ data: Project }>(
+		`/api/v1/app/projects/${encodeURIComponent(id)}/move-to-personal`,
+		{ method: 'POST' }
+	);
+	return res.data;
+}
+
 /** What the API answers for a lifecycle action: the project's state and the command it queued. */
 export type ProjectControl = components['schemas']['ProjectControlResource'];
 

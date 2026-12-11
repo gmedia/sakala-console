@@ -1,3 +1,4 @@
+import { classSeatRefusalMessage } from '$lib/features/learn/lifecycle';
 import type { PilotLimits } from '$lib/api/resources/pilot-limits';
 import {
 	ACTIVE_CONTAINER_LIMIT_EXCEEDED,
@@ -292,6 +293,8 @@ export const PROJECT_WAKE_COPY = {
  * header already tells the truth, so there is nothing to apologise for.
  */
 export function getProjectWakeErrorMessage(error: unknown): string | null {
+	const classSeat = classSeatRefusalMessage(error);
+	if (classSeat) return classSeat;
 	if (error instanceof ApiError) {
 		if (error.code === PROJECT_NOT_SLEEPING) return null;
 		if (error.code === PROJECT_SUSPENDED) return PROJECT_WAKE_COPY.suspended;
@@ -323,6 +326,8 @@ export const WORKER_PROCESSES_UNSUPPORTED_MESSAGE =
 export function getDeployErrorMessage(error: unknown, fallback: string): string {
 	const valkeyRefusal = valkeyDeployRefusalMessage(error);
 	if (valkeyRefusal) return valkeyRefusal;
+	const classSeat = classSeatRefusalMessage(error);
+	if (classSeat) return classSeat;
 	if (error instanceof ApiError) {
 		if (error.code === PROJECT_RELEASE_COMMAND_UNSUPPORTED) {
 			return RELEASE_COMMAND_UNSUPPORTED_MESSAGE;

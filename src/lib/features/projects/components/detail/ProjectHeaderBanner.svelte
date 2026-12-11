@@ -35,6 +35,7 @@
 		servesStaticFiles
 	} from '$lib/features/projects/presentation';
 	import { useProjectAccess } from '$lib/features/workspaces/access.svelte';
+	import { useSeatDeployClosed } from '$lib/features/learn/seat-deploy.svelte';
 	import {
 		limitsWorkspaceId,
 		ROLE_LABELS,
@@ -54,6 +55,9 @@
 	let { project }: Props = $props();
 
 	const access = useProjectAccess(() => project);
+	// A class seat that ended or whose participant was taken out refuses deploys; its notice, right
+	// under this header, says why. Restart stays in the menu.
+	const seatDeploy = useSeatDeployClosed(() => project);
 	const idleWindow = useProjectIdleWindow(
 		() => project,
 		() => access.role !== null
@@ -282,6 +286,7 @@
 						variant={header.showWake ? 'secondary' : 'primary'}
 						onRedeploy={redeploy.trigger}
 						disabled={isBusy}
+						deployClosed={seatDeploy.closed}
 						busy={isBusy}
 						label={redeployLabel}
 						offerForceBuild={canForceBuild}

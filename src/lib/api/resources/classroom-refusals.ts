@@ -29,7 +29,37 @@ const schemas = {
 	ASSIGNMENT_LIMIT_REACHED: z.object({ limit: z.number().int() }),
 	/** The assignment the project is already linked to. */
 	ASSIGNMENT_PROJECT_TAKEN: z.object({ assignment_id: z.string() }),
-	ASSIGNMENT_PAST_DUE: z.object({ due_at: z.string() })
+	ASSIGNMENT_PAST_DUE: z.object({ due_at: z.string() }),
+	/**
+	 * Containers every seat of the class runs now (this project's own included, so it may pass
+	 * `limit` after an admin lowered it), against the class's limit (sakala-api #237).
+	 */
+	CLASSROOM_CONTAINER_LIMIT: z.object({ limit: z.number().int(), in_use: z.number().int() }),
+	/** Builds of the class in the last 60 minutes. `retry_after` goes to `retryAfterSeconds`. */
+	CLASSROOM_BUILD_LIMIT: z.object({ limit: z.number().int(), in_use: z.number().int() }),
+	/** Every limit of the personal workspace the project with what it carries does not fit. */
+	PROJECT_MOVE_QUOTA_EXCEEDED: z.object({
+		resources: z.array(
+			z.object({
+				/** `projects`, `active_containers`, `database_storage_mb`, ...; read as a string. */
+				resource: z.string(),
+				limit: z.number().int(),
+				in_use: z.number().int(),
+				needed: z.number().int()
+			})
+		)
+	}),
+	/**
+	 * `deployment_in_progress`, `resource_shared`, or `name_taken`; the resource it is about
+	 * (`database`, `bucket`, `valkey`) for the last two.
+	 */
+	PROJECT_MOVE_BLOCKED: z.object({
+		reason: z.string(),
+		resource_type: z.string().nullable().default(null),
+		resource_name: z.string().nullable().default(null)
+	}),
+	/** The class's `ends_at`: the survey opens then. */
+	CLASSROOM_SURVEY_NOT_OPEN: z.object({ opens_at: z.string() })
 } as const;
 
 export type ClassroomRefusalCode = keyof typeof schemas;

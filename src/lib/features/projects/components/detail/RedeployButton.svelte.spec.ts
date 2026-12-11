@@ -129,4 +129,42 @@ describe('RedeployButton with Restart', () => {
 		await userEvent.keyboard('{End}{Enter}');
 		expect(onSelect).not.toHaveBeenCalled();
 	});
+
+	it('keeps only Restart when deploys are closed, as in a class seat that ended', async () => {
+		const onSelect = vi.fn();
+		const onRedeploy = vi.fn();
+		await render(RedeployButton, {
+			onRedeploy,
+			offerForceBuild: true,
+			deployClosed: true,
+			restart: { pending: false, onSelect }
+		});
+
+		await expect.element(page.getByRole('button', { name: 'Redeploy' })).toBeDisabled();
+		const trigger = page.getByRole('button', { name: REDEPLOY_COPY.menuLabelWithRestart });
+		await expect.element(trigger).toBeEnabled();
+		(trigger.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByRole('menuitem')).toHaveAccessibleName(RESTART_COPY.action);
+		await userEvent.keyboard('{Enter}');
+
+		expect(onSelect).toHaveBeenCalledOnce();
+		expect(onRedeploy).not.toHaveBeenCalled();
+	});
+});
+
+describe('RedeployButton when deploys are closed', () => {
+	it('drops the menu that only held ways to deploy, "Pilih commit" included', async () => {
+		await render(RedeployButton, {
+			onRedeploy: vi.fn(),
+			offerForceBuild: true,
+			onChooseCommit: vi.fn(),
+			deployClosed: true
+		});
+
+		await expect.element(page.getByRole('button', { name: 'Redeploy' })).toBeDisabled();
+		await expect
+			.element(page.getByRole('button', { name: REDEPLOY_COPY.menuLabel }))
+			.not.toBeInTheDocument();
+	});
 });

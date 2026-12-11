@@ -1,0 +1,68 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"enrollment_id": "01a23875-aada-7856-a443-57ec5d706302",
+				"seat_workspace_id": "01a23875-aad9-7706-bdfb-36b556d513ed",
+				"account": {
+					"id": 4,
+					"name": "Dewi Anggraini",
+					"username": "dewi"
+				},
+				"student_number": "2207411001",
+				"progress": {
+					"status": "moved",
+					"failure_category": null,
+					"submission_id": "01a23875-ab39-7cd4-a925-1c7ba5c2a2d5",
+					"project": null,
+					"check_url": null,
+					"latest_deployment": null,
+					"running_commit_sha": null,
+					"submitted": true,
+					"submitted_at": "2026-12-01T03:00:00+00:00",
+					"submitted_deployment_id": "01a23875-ab4c-742d-954b-387f8fa57fae",
+					"submitted_commit_sha": "c329b25dda86b9b0e6718d553c8b9b156c9b3a1a",
+					"late": false,
+					"project_moved_at": "2026-12-01T03:00:00+00:00",
+					"last_check": null
+				}
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/app/assignments/01a23875-ab1b-7f3f-8c4f-891ab32421cc/participants?status=moved&page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/app/assignments/01a23875-ab1b-7f3f-8c4f-891ab32421cc/participants?status=moved&page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/app/assignments/01a23875-ab1b-7f3f-8c4f-891ab32421cc/participants?status=moved&page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/app/assignments/01a23875-ab1b-7f3f-8c4f-891ab32421cc/participants",
+			"per_page": 25,
+			"to": 1,
+			"total": 1
+		}
+	}
+}

@@ -4,6 +4,7 @@
 	import ListPageLayout from '$lib/components/layout/templates/ListPageLayout.svelte';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 	import { tick } from 'svelte';
 	import Eye from 'phosphor-svelte/lib/Eye';
 	import EyeSlash from 'phosphor-svelte/lib/EyeSlash';
@@ -361,6 +362,8 @@
 
 	let importOpen = $state(false);
 	let importText = $state('');
+	/** What the paste area holds now, which the panel reports as it is edited. */
+	let pastedText = $state('');
 	let importing = $state(false);
 	let importError = $state('');
 	let importButton = $state<HTMLElement | null>();
@@ -384,6 +387,7 @@
 
 	function openImport(text = '') {
 		importText = text;
+		pastedText = text;
 		importError = '';
 		isAdding = false;
 		importFromExample = false;
@@ -470,6 +474,15 @@
 </script>
 
 <!-- The list template: the variables across the full width, the project's facts in its header. -->
+<!--
+	A pasted .env not imported yet, or a variable being typed, is lost by leaving the tab. The
+	.env.example suggestions are not asked about: they come back from the repository.
+-->
+<LeaveGuard
+	dirty={(importOpen && !importFromExample && pastedText.trim() !== '') ||
+		(isAdding && (newKey.trim() !== '' || newValue.trim() !== ''))}
+/>
+
 <ListPageLayout>
 	<div class="flex w-full min-w-0 flex-col">
 		{#if access.readOnly}
@@ -798,6 +811,7 @@
 					existingKeys={query.data?.map((env) => env.key) ?? []}
 					envExample={importFromExample && envExampleSource ? envExampleSource : undefined}
 					initialText={importText}
+					onTextChange={(text) => (pastedText = text)}
 					portNote={() => 'Ubah Port di tab Pengaturan kalau aplikasimu butuh port tertentu.'}
 					confirmLabel={(count) => `Simpan ${count} variabel`}
 					headingLevel={2}

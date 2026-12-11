@@ -293,7 +293,12 @@ test.describe('admin journeys', () => {
 			max_valkeys: null,
 			max_valkey_memory_mb: null,
 			max_custom_domains: null,
+			max_classrooms: null,
+			max_classroom_participants: null,
+			max_classroom_active_containers: null,
+			max_classroom_builds_per_hour: null,
 			default_region: null,
+			classroom_seat_limit_profile_id: null,
 			reason: 'Pilot magang semester ini'
 		});
 	});
@@ -381,20 +386,16 @@ test.describe('admin journeys', () => {
 
 		await page.goto('/admin/limit-profiles/new');
 		await form.getByLabel('Nama (wajib)').fill('Setengah jadi');
-		const prompts: string[] = [];
-		page.once('dialog', (dialog) => {
-			prompts.push(dialog.message());
-			void dialog.dismiss();
-		});
+		// The Console's own dialog, not the browser's (LeaveGuard).
 		await form.getByRole('link', { name: 'Batal' }).click();
+		const dialog = page.getByRole('dialog', { name: 'Tinggalkan halaman ini?' });
+		await expect(dialog).toContainText('Perubahan di profil ini belum disimpan dan akan hilang.');
+		await dialog.getByRole('button', { name: 'Tetap di sini' }).click();
 		await expect(page).toHaveURL('/admin/limit-profiles/new');
 		await expect(form.getByLabel('Nama (wajib)')).toHaveValue('Setengah jadi');
-		expect(prompts).toEqual([
-			'Perubahan di profil ini belum disimpan. Tinggalkan halaman ini dan buang perubahannya?'
-		]);
 
-		page.once('dialog', (dialog) => void dialog.accept());
 		await page.getByRole('link', { name: 'Profil batas' }).first().click();
+		await dialog.getByRole('button', { name: 'Buang perubahan' }).click();
 		await expect(page).toHaveURL('/admin/limit-profiles');
 	});
 
@@ -502,7 +503,12 @@ test.describe('admin journeys', () => {
 			max_valkeys: null,
 			max_valkey_memory_mb: null,
 			max_custom_domains: null,
+			max_classrooms: null,
+			max_classroom_participants: null,
+			max_classroom_active_containers: null,
+			max_classroom_builds_per_hour: null,
 			default_region: null,
+			classroom_seat_limit_profile_id: null,
 			reason: 'Pilot magang semester ini'
 		});
 		const put = calls.find((call) => call.method === 'PUT');

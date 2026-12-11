@@ -17,6 +17,7 @@
 	import { getRollbackPlan, ROLLBACK_COPY } from '$lib/features/deployments/rollback';
 	import { useDeploymentRollback } from '$lib/features/deployments/use-deployment-rollback.svelte';
 	import { useProjectAccess } from '$lib/features/workspaces/access.svelte';
+	import { useSeatDeployClosed } from '$lib/features/learn/seat-deploy.svelte';
 	import { useWorkloadAvailability } from '$lib/features/workloads/availability.svelte';
 	import { createProcessesQuery } from '$lib/features/workloads/queries';
 	import { cn } from '$lib/utils/cn';
@@ -98,8 +99,10 @@
 	const project = $derived(projectQuery.data);
 	const workspaceType = $derived(project?.workspace?.type);
 	const access = useProjectAccess(() => project);
+	// A rollback is a deploy, so a class seat that closed has none; its notice above says why.
+	const seatDeploy = useSeatDeployClosed(() => project);
 	// Only someone who may deploy rolls back; the API decides which deployments qualify.
-	const mayRollback = $derived(Boolean(project) && !access.readOnly);
+	const mayRollback = $derived(Boolean(project) && !access.readOnly && !seatDeploy.closed);
 	// The same people deploy a row's commit again; the row decides whether it has one to offer.
 	const deployableCommit = (deployment: (typeof deployments)[number]) =>
 		mayRollback && canDeployCommitOf(deployment, project?.branch);

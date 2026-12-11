@@ -11,6 +11,7 @@
 	import type { ValkeyMode } from '$lib/api/resources/valkeys';
 	import EmptyState from '$lib/components/feedback/EmptyState.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 	import { buttonClasses } from '$lib/components/ui/button-classes';
 	import FormField from '$lib/components/ui/FormField.svelte';
 	import LearnMore from '$lib/components/ui/LearnMore.svelte';
@@ -102,13 +103,23 @@
 
 	// The server's default size, or the largest that still fits, once the limits are known.
 	let sizeApplied = false;
+	/** The size the form picked by itself, so only a size someone chose counts as input. */
+	let appliedSize = $state<number | null>(null);
 	$effect(() => {
 		if (sizeApplied || !limits) return;
 		const fitting = options.filter((option) => !option.disabled).map((option) => option.mb);
 		const preferred = defaultValkeySize(limits);
 		size = fitting.includes(preferred) ? preferred : (fitting.at(-1) ?? preferred);
+		appliedSize = size;
 		sizeApplied = true;
 	});
+
+	const fields = () => JSON.stringify([name, mode, region]);
+	/** What the form opened with, to tell whether leaving would lose anything. */
+	const openedWith = fields();
+	const hasInput = $derived(
+		fields() !== openedWith || (appliedSize !== null && size !== appliedSize)
+	);
 
 	// How the size is reserved from the workspace sits behind "Pelajari" at the end of the form.
 	const sizeHint = $derived(
@@ -182,6 +193,8 @@
 		}
 	}
 </script>
+
+<LeaveGuard dirty={hasInput} />
 
 <!-- One form, one button: the focused template, centred. -->
 <FocusedPageLayout>

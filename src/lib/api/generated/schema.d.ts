@@ -599,6 +599,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/app/classrooms/{classroom}/assignment-snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Every snapshot of the class, earliest deadline first, including those of assignments deleted since. An
+         *     assignment has none until its `due_at` has passed and the next sweep (every minute) has counted
+         */
+        get: operations["v1.app.classrooms.assignment-snapshots.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/assignment-snapshots": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Snapshots of every class, newest deadline first, with filters; deleted classes' snapshots included */
+        get: operations["v1.admin.assignmentSnapshot.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/assignment-snapshots/totals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The snapshots matched by the same filters, added up. `page` and `per_page` are ignored */
+        get: operations["assignmentSnapshot.totals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/audit-events": {
         parameters: {
             query?: never;
@@ -791,8 +845,162 @@ export interface paths {
         delete: operations["v1.app.classrooms.destroy"];
         options?: never;
         head?: never;
-        /** Change a class's name, end date, archive days, or whether it asks for a student number. Teachers only */
+        /**
+         * Change a class's name, end date, archive days, or whether it asks for a student number. Teachers only. A class
+         *     an admin ended keeps its end date (`409 CLASSROOM_ENDED_BY_ADMIN`)
+         */
         patch: operations["v1.app.classrooms.update"];
+        trace?: never;
+    };
+    "/v1/app/classrooms/{classroom}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a class now, before its `ends_at`. Teachers only
+         * @description Does what the sweep does at `ends_at`: status `archived`, `ends_at` now, `purge_at` `archive_days` from now,
+         *     the class link cleared, every running project in the seats put to sleep, deploys and new projects there
+         *     refused with `409 CLASSROOM_ARCHIVED`, and each participant told by notification and email. Projects can
+         *     still be woken for review and moved to the participant's personal workspace until `purge_at`. Bring it back
+         *     with a later `ends_at` (`PATCH`).
+         */
+        post: operations["v1.app.classrooms.end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/classrooms": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Classes of every host, newest first, with filters */
+        get: operations["v1.admin.classroom.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/classrooms/{classroom}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One class, with its staff */
+        get: operations["v1.admin.classroom.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/classrooms/{classroom}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * End a class now and set `ended_by_admin_at`. A class still `active` ends the way a teacher ends it (`POST
+         *     app/classrooms/{classroom}/end`): `ends_at` becomes the current time (or stays when it has already passed),
+         *     `status` becomes `archived` with `purge_at` counted from the end, the seats' running projects sleep, and active
+         *     participants are told. Joining, links, deploys, and assignment writes answer `409 CLASSROOM_ARCHIVED`, the
+         *     teacher survey opens, and its teachers cannot move `ends_at` to open it again (`409 CLASSROOM_ENDED_BY_ADMIN`).
+         *     A class already `archived` or `purged` keeps its dates and only gets the mark. A class an admin already ended
+         *     is returned unchanged, without an audit event
+         */
+        post: operations["v1.admin.classroom.end"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/classrooms/{classroom}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Open an ended class again with a new `ends_at`, and clear `ended_by_admin_at`, so its teachers manage the end
+         *     date again. The only way to undo `end`. The same rules as a teacher moving `ends_at`: an `archived` class
+         *     becomes `active` again (`archived_at` and `purge_at` cleared), its projects stay asleep until woken or
+         *     deployed, and the class link and invitations are not restored. `409 CLASSROOM_NOT_ENDED` for a class still
+         *     running, `409 CLASSROOM_PURGE_STARTED` once its `purge_at` has passed, `409 CLASSROOM_PURGED` once its
+         *     participant data is gone
+         */
+        post: operations["classroom.reopen"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/classrooms/{classroom}/teachers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Make a member of the host a teacher of the class, for when its last teacher cannot be reached. `user_id` must be
+         *     an `owner` or `member` of the host team (`422 CLASSROOM_STAFF_NOT_ELIGIBLE` otherwise). A mentor becomes a
+         *     teacher; anyone else becomes staff and a viewer of every class seat. Someone already a teacher is left as is
+         */
+        post: operations["classroom.appointTeacher"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/classrooms/{classroom}/staff/{staff}/revoke": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take a teacher or mentor off the class, the last teacher included, which no other path allows. Their viewer
+         *     access to every class seat goes with it. A class left without a teacher shows no `teacher` in `staff` until an
+         *     admin appoints one; when it has not ended, the same request also clears its class link and revokes every
+         *     invitation not yet accepted, so nobody joins a class no teacher reviews. `{staff}` must belong to the class
+         *     (404 otherwise)
+         */
+        post: operations["classroom.revokeStaff"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/app/classrooms/{classroom}/invitations/{invitation}/resend": {
@@ -916,6 +1124,31 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/app/classrooms/{classroom}/participants/{enrollment}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove a participant from the class. Teachers only; `{enrollment}` must be an active participant of this class
+         *     (anything else is `404`)
+         * @description For that seat alone it is as if the class ended: the row becomes `removed`, the seat's running projects sleep,
+         *     deploys and new projects there are refused with `409 CLASSROOM_PARTICIPANT_REMOVED`, and the participant is
+         *     told by notification and email. They can still wake a project and move it to their personal workspace until
+         *     `seat_deletes_at` (14 days, or the class's `purge_at` if sooner), when the seat and its projects are deleted.
+         *     The place in the class is free at once. Staff keep reading the seat until then.
+         */
+        delete: operations["v1.app.classrooms.participants.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/app/classrooms/{classroom}/roster/preview": {
         parameters: {
             query?: never;
@@ -997,6 +1230,27 @@ export interface paths {
         head?: never;
         /** Make a mentor a teacher or a teacher a mentor. Teachers only */
         patch: operations["v1.app.classrooms.staff.update"];
+        trace?: never;
+    };
+    "/v1/app/classrooms/{classroom}/survey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the survey is open, and the caller's own answer */
+        get: operations["v1.app.classrooms.survey.show"];
+        /**
+         * Answer the survey, or change the answer. One answer per teacher per class; sending it again replaces it.
+         *     Open once the class has ended, for teachers who taught it before it ended
+         */
+        put: operations["v1.app.classrooms.survey.update"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/v1/auth/user": {
@@ -2592,6 +2846,32 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/app/projects/{project}/move-to-personal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Move a project from your class seat to your personal workspace
+         * @description Only the participant who owns the seat, and only into their own personal workspace; anyone else gets `403`.
+         *     Works whether or not Sakala Learn is switched on, and while the class runs, after it ended, and after the
+         *     participant was removed, until the seat is deleted. The project keeps its ID, slug, URL, deployments,
+         *     variables, schedules, and custom domains; the database, bucket, and Valkey store attached to it move along.
+         *     Nothing changes on the node and the running container keeps serving; the next deployment runs under the
+         *     personal workspace's limits. The project's links to assignments are released (`moved` for the class staff).
+         *     Everything moves or nothing does.
+         */
+        post: operations["v1.app.projects.move-to-personal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/app/projects/{project}/processes": {
         parameters: {
             query?: never;
@@ -3419,8 +3699,9 @@ export interface components {
                     created_at: string | null;
                 }[];
                 /**
-                 * @description Places in classes (ADR-026): the class, the status, the student number given when joining, and
-                 *     when. An enrollment that ended with a deleted account is no longer linked to it.
+                 * @description Places in classes (ADR-026): the class, the status, the student number given when joining (this
+                 *     account's own; never another participant's), when, and this account's submissions with their
+                 *     checks. An enrollment that ended with a deleted account is no longer linked to it.
                  */
                 classroom_enrollments: {
                     classroom_id: string;
@@ -3428,6 +3709,37 @@ export interface components {
                     status: string;
                     student_number: string | null;
                     joined_at: string | null;
+                    submissions: {
+                        assignment_id: string;
+                        assignment_title: string | null;
+                        due_at: string | null;
+                        project_id: string | null;
+                        submitted_at: string | null;
+                        submitted_deployment_id: string | null;
+                        submitted_commit_sha: string | null;
+                        late: boolean | null;
+                        checks: {
+                            deployment_id: string | null;
+                            trigger: string;
+                            result: string;
+                            http_status: number | null;
+                            duration_ms: number;
+                            checked_at: string;
+                        }[];
+                    }[];
+                }[];
+                /**
+                 * @description Classes this account teaches or mentors (ADR-026), without their participants: the class, its
+                 *     host team, the role, and since when.
+                 */
+                classroom_staff: {
+                    classroom_id: string;
+                    classroom_name: string | null;
+                    host_workspace_id: string | null;
+                    classroom_status: string | null;
+                    ends_at: string | null;
+                    role: string;
+                    added_at: string | null;
                 }[];
                 workspaces: {
                     id: string;
@@ -3498,11 +3810,23 @@ export interface components {
             feedback: {
                 id: string;
                 /** @enum {string} */
-                category: "general" | "bug" | "feature_request" | "experience" | "performance";
+                category: "general" | "bug" | "feature_request" | "experience" | "performance" | "learn_pilot";
                 message: string;
                 project_id: string | null;
                 deployment_id: string | null;
                 consent: boolean;
+                /** @description The class of a `learn_pilot` survey answer; null for other categories, and once the class is deleted. */
+                classroom_id: string | null;
+                /**
+                 * @description `yes`, `maybe`, or `no` for a `learn_pilot` survey answer; null otherwise.
+                 * @enum {string|null}
+                 */
+                survey_reuse: "yes" | "maybe" | "no" | null;
+                /**
+                 * @description `fewer`, `same`, or `more` for a `learn_pilot` survey answer; null otherwise.
+                 * @enum {string|null}
+                 */
+                survey_technical_questions: "fewer" | "same" | "more" | null;
                 created_at: string | null;
             }[];
         };
@@ -3601,7 +3925,7 @@ export interface components {
             edge_address_override: string | null;
             /** @description From the last heartbeat. */
             reported_edge_address: string | null;
-            /** @description Free memory and container slots from the last heartbeat, as the scheduler ranks nodes. */
+            /** @description CPU, memory, disk, and container slots from the last heartbeat. Memory and slots are what the scheduler ranks nodes by. */
             capacity: components["schemas"]["AgentNodeCapacityResource"];
             /** @description For example `docker`, `caddy`, `railpack`. */
             capabilities: string[];
@@ -3615,6 +3939,71 @@ export interface components {
             last_seen_at: string | null;
             created_at: string | null;
             updated_at: string | null;
+        };
+        /** AdminAssignmentSnapshotTotalsResource */
+        AdminAssignmentSnapshotTotalsResource: {
+            /** @description Snapshots matched by the filters and added up here (not suppressed). */
+            snapshots_count: number;
+            /** @description Snapshots matched by the filters but left out because they are suppressed (fewer than 5 participants). */
+            suppressed_snapshots_count: number;
+            /** @description Distinct classes among the added-up snapshots that still exist; a deleted class's snapshots are in the other totals. */
+            classrooms_count: number;
+            /** @description Participants summed over the snapshots. */
+            participants_count: number;
+            /** @description Participants per derived status, summed; the values add up to `participants_count`. */
+            counts: {
+                not_started: number;
+                moved: number;
+                in_progress: number;
+                failed: number;
+                unchecked: number;
+                unhealthy: number;
+                healthy: number;
+            };
+            /** @description Failure categories summed, most frequent first; categories nobody hit are left out. */
+            failure_categories: {
+                category: components["schemas"]["DeploymentFailureCategory"];
+                count: number;
+            }[];
+            submitted_count: number;
+            late_count: number;
+        };
+        /** AdminClassroomResource */
+        AdminClassroomResource: {
+            id: string;
+            name: string;
+            /**
+             * @description The stored status. A class past `ends_at` stays `active` until the end-of-class sweep moves it on.
+             * @enum {string}
+             */
+            status: "active" | "archived" | "purged";
+            /** @description True once the class is over: not `active`, or past `ends_at`. */
+            has_ended: boolean;
+            ends_at: string;
+            /** @description When an admin ended the class; its teachers cannot move `ends_at` until an admin reopens it. Null otherwise. */
+            ended_by_admin_at: string | null;
+            /** @description Days participant data is kept after the class ends (7 to 90). */
+            archive_days: number;
+            /** @description When participant data is deleted; null until the end-of-class sweep sets it. */
+            purge_at: string | null;
+            asks_student_number: boolean;
+            created_at: string | null;
+            /** @description The team the class belongs to. A host with classes cannot be deleted. */
+            host: {
+                id: string;
+                name: string;
+                slug: string;
+            };
+            /** @description Active participants. */
+            participants_count: number;
+            /** @description Live invitations from a CSV roster. */
+            invitations_count: number;
+            /** @description Assignments of the class. */
+            assignments_count: number;
+            /** @description Deadline snapshots of the class, including those of assignments deleted since. */
+            snapshots_count: number;
+            /** @description Teachers first, then mentors, longest-serving first. An empty list, or no `teacher`, means nobody manages the class. */
+            staff: components["schemas"]["ClassroomStaffResource"][];
         };
         /** AdminCustomDomainResource */
         AdminCustomDomainResource: {
@@ -3682,16 +4071,17 @@ export interface components {
         AdminFeedbackResource: {
             id: string;
             /**
-             * @description `general`, `bug`, `feature_request`, `experience`, or `performance`.
+             * @description `general`, `bug`, `feature_request`, `experience`, `performance`, or `learn_pilot` for a teacher's
+             *     end-of-class survey (ADR-026), whose answers are in `survey`.
              * @enum {string}
              */
-            category: "general" | "bug" | "feature_request" | "experience" | "performance";
+            category: "general" | "bug" | "feature_request" | "experience" | "performance" | "learn_pilot";
             /**
              * @description `open`, `acknowledged`, or `resolved`.
              * @enum {string}
              */
             status: "open" | "acknowledged" | "resolved";
-            /** @description Written by the user: show it as text, not HTML. */
+            /** @description Written by the user: show it as text, not HTML. For `learn_pilot`, the suggestion, possibly empty. */
             message: string;
             /** @description Whether the user agreed to be contacted about it. */
             consent: boolean;
@@ -3708,6 +4098,16 @@ export interface components {
                 deleted: boolean;
             } | null;
             deployment_id: string | null;
+            /**
+             * @description The teacher survey answers for `learn_pilot`; null for every other category. `classroom_id` and
+             *     `classroom_name` are null once the class is deleted.
+             */
+            survey: {
+                classroom_id: string | null;
+                classroom_name: string | null;
+                reuse: components["schemas"]["LearnSurveyReuse"] | null;
+                technical_questions: components["schemas"]["LearnSurveyQuestionTrend"] | null;
+            } | null;
             created_at: string | null;
             updated_at: string | null;
         };
@@ -4312,6 +4712,21 @@ export interface components {
             maximum_active_workloads: number | null;
             /** @description `maximum_active_workloads` minus `active_workloads`, never below 0. */
             free_workload_slots: number | null;
+            /** @description Logical CPUs the agent can use. */
+            cpu_total: number | null;
+            /**
+             * @description The host's one-minute load average (`/proc/loadavg`): runnable processes, so a value above `cpu_total`
+             *     means work is waiting for a CPU.
+             */
+            cpu_load_1m: number | null;
+            /** @description Size of the filesystem that holds the agent workspace, where builds and checkouts run. */
+            disk_total_bytes: number | null;
+            /** @description Free space on that filesystem. */
+            disk_available_bytes: number | null;
+            /** @description Below this much free space the agent refuses checkouts and builds (`SAKALA_MIN_WORKSPACE_FREE_MB`). */
+            disk_minimum_free_bytes: number | null;
+            /** @description When the heartbeat that carried these values arrived, the same as the node's `last_seen_at`. */
+            reported_at: string | null;
         };
         /** AgentNodeControlResource */
         AgentNodeControlResource: {
@@ -4366,6 +4781,16 @@ export interface components {
             last_seen_at: string | null;
             created_at: string;
             updated_at: string;
+        };
+        /**
+         * AppointClassroomTeacherRequest
+         * @description An admin makes a member of the host a teacher of the class (ADR-026, slice A6).
+         */
+        AppointClassroomTeacherRequest: {
+            /** @description The account to make a teacher: an `owner` or `member` of the host team. */
+            user_id: number;
+            /** @description Why the admin is doing this. Stored in the audit event. */
+            reason: string;
         };
         /** AssignLimitProfileRequest */
         AssignLimitProfileRequest: {
@@ -4463,6 +4888,7 @@ export interface components {
          *     | |
          *     |---|
          *     | `not_started` <br/> "Belum mulai": no project linked, or the linked project has no deployment yet. |
+         *     | `moved` <br/> "Dipindahkan peserta": the participant moved the linked project to their personal workspace (slice A5), so the link was released. What was submitted before stays; linking another project starts over. |
          *     | `in_progress` <br/> "Berjalan": the latest deployment is queued, building, or starting. |
          *     | `failed` <br/> "Gagal build": the latest deployment failed; `failure_category` says at which step. |
          *     | `unchecked` <br/> "Belum dicek": the latest deployment succeeded and has no check yet (queued, or the queue is down). |
@@ -4470,7 +4896,7 @@ export interface components {
          *     | `healthy` <br/> "Sehat": the latest deployment succeeded and its latest check passed. |
          * @enum {string}
          */
-        AssignmentParticipantStatus: "not_started" | "in_progress" | "failed" | "unchecked" | "unhealthy" | "healthy";
+        AssignmentParticipantStatus: "not_started" | "moved" | "in_progress" | "failed" | "unchecked" | "unhealthy" | "healthy";
         /** AssignmentProgressResource */
         AssignmentProgressResource: {
             status: components["schemas"]["AssignmentParticipantStatus"];
@@ -4514,6 +4940,11 @@ export interface components {
             submitted_commit_sha: string | null;
             /** @description Whether `submitted_at` was after `due_at`; null before submitting. */
             late: boolean | null;
+            /**
+             * @description When the participant moved the linked project to their personal workspace, which released the link
+             *     (`status` `moved`); null otherwise. Linking another project clears it.
+             */
+            project_moved_at: string | null;
             last_check: components["schemas"]["AssignmentCheckResource"] | null;
         };
         /** AssignmentResource */
@@ -4541,14 +4972,66 @@ export interface components {
             created_at: string | null;
             updated_at: string | null;
         };
+        /** AssignmentSnapshotResource */
+        AssignmentSnapshotResource: {
+            id: string;
+            /** @description Null once the assignment is deleted; the snapshot stays. */
+            assignment_id: string | null;
+            /** @description Null once the class is deleted; the snapshot stays. */
+            classroom_id: string | null;
+            /** @description Null once the host team is deleted. */
+            host_workspace_id: string | null;
+            /** @description The class name when the snapshot was taken. */
+            classroom_name: string;
+            /** @description The assignment title when the snapshot was taken. */
+            assignment_title: string;
+            /** @description The deadline this snapshot is for. A deadline moved later gets its own snapshot. */
+            due_at: string;
+            /** @description When the counts were taken: the first sweep after `due_at`, normally within a minute. */
+            taken_at: string;
+            /** @description Active participants of the class then. */
+            participants_count: number;
+            /**
+             * @description True when the class had fewer than 5 active participants: only `participants_count` was stored, and
+             *     `counts`, `failure_categories`, `submitted_count`, and `late_count` are null, because in a class that
+             *     small each count points at a person.
+             */
+            suppressed: boolean;
+            /**
+             * @description Participants per derived status then; the values add up to `participants_count`. Every status the API
+             *     knows is present; one added after the snapshot was taken reads 0. Null when `suppressed`.
+             */
+            counts: {
+                not_started: number;
+                moved: number;
+                in_progress: number;
+                failed: number;
+                unchecked: number;
+                unhealthy: number;
+                healthy: number;
+            } | null;
+            /**
+             * @description Failure categories of participants in `failed`, most frequent first; categories nobody hit are left
+             *     out. Null when `suppressed`.
+             */
+            failure_categories: {
+                category: string;
+                count: number;
+            }[] | null;
+            /** @description Participants who had pressed "Kumpulkan"; null when `suppressed`. */
+            submitted_count: number | null;
+            /** @description Of those, how many after `due_at`; null when `suppressed`. */
+            late_count: number | null;
+        };
         /** AssignmentSummaryResource */
         AssignmentSummaryResource: {
             assignment_id: string;
             /** @description Active participants of the class. */
             participants_count: number;
-            /** @description Participants per status; the six add up to `participants_count`. */
+            /** @description Participants per status; the seven add up to `participants_count`. */
             counts: {
                 not_started: number;
+                moved: number;
                 in_progress: number;
                 failed: number;
                 unchecked: number;
@@ -4794,7 +5277,7 @@ export interface components {
              * @description `active` right after joining; `ended` once the participant's account is deleted.
              * @enum {string}
              */
-            status: "invited" | "active" | "ended";
+            status: "invited" | "active" | "removed" | "ended";
             /**
              * @description How the participant joined: `link`.
              * @enum {string}
@@ -4815,6 +5298,18 @@ export interface components {
                 type: "class_seat";
             } | null;
         };
+        /**
+         * ClassroomEnrollmentStatus
+         * @description A participant's place in a class (ADR-026).
+         *     | |
+         *     |---|
+         *     | `invited` <br/> A CSV row mailed an invitation, not yet accepted. Holds a place while `invite_expires_at` is ahead; past it the invitation shows as expired until classrooms:prune-invitations deletes it. |
+         *     | `active` <br/> Joined: owns a class seat and counts towards the class's participant limit. |
+         *     | `removed` <br/> Removed by a teacher (slice A5): the seat stays with the participant for ClassroomRules::REMOVED_SEAT_RETENTION_DAYS, asleep and closed to deploys, so the projects can be moved to the personal workspace; then classrooms:sweep deletes it with the student number, the CSV name and address, and the links to the account. The row stays for counts. |
+         *     | `ended` <br/> Over: the account was deleted with its seat, or the class was purged. The student number, the CSV name and address, and the links to the account and the seat are cleared; the row stays for counts. |
+         * @enum {string}
+         */
+        ClassroomEnrollmentStatus: "invited" | "active" | "removed" | "ended";
         /** ClassroomInviteResource */
         ClassroomInviteResource: {
             classroom_name: string;
@@ -4856,10 +5351,11 @@ export interface components {
             id: string;
             /**
              * @description `invited` (invitation email still valid), `expired` (invitation past its expiry, can be sent again),
-             *     `active` (joined, with a class seat), or `ended` (the account was deleted).
+             *     `active` (joined, with a class seat), `removed` (removed by a teacher; the seat sleeps until
+             *     `seat_deletes_at`), or `ended` (the account was deleted, or the class was purged).
              * @enum {string}
              */
-            status: "invited" | "expired" | "active" | "ended";
+            status: "invited" | "expired" | "active" | "removed" | "ended";
             /**
              * @description `link` (joined through the class link) or `csv` (invited by email from a CSV roster).
              * @enum {string}
@@ -4889,6 +5385,14 @@ export interface components {
             invite_expires_at: string | null;
             /** @description When the participant joined; null for an invitation. */
             joined_at: string | null;
+            /** @description When a teacher removed the participant; null otherwise. */
+            removed_at: string | null;
+            /**
+             * @description When the seat and its projects are deleted: for `removed`, 14 days after `removed_at` or the class's
+             *     `purge_at` if sooner; for `active`, the class's `purge_at` once the class has ended. Null without a seat
+             *     and while the class runs.
+             */
+            seat_deletes_at: string | null;
         };
         /**
          * ClassroomParticipantState
@@ -4898,10 +5402,11 @@ export interface components {
          *     | `invited` <br/> Invited by email and the invitation still works. |
          *     | `expired` <br/> Invited by email and the invitation expired; the teacher can send it again. |
          *     | `active` <br/> Joined, with a class seat. |
-         *     | `ended` <br/> The participant's account was deleted. |
+         *     | `removed` <br/> Removed by a teacher; the seat is deleted 14 days later, or when the class is purged if that is sooner. |
+         *     | `ended` <br/> The participant's account was deleted, or the class was purged. |
          * @enum {string}
          */
-        ClassroomParticipantState: "invited" | "expired" | "active" | "ended";
+        ClassroomParticipantState: "invited" | "expired" | "active" | "removed" | "ended";
         /** ClassroomResource */
         ClassroomResource: {
             id: string;
@@ -4909,13 +5414,26 @@ export interface components {
             host_workspace_id: string;
             name: string;
             /**
-             * @description `active` for now; `archived` and `purged` arrive with the end-of-class sweep.
+             * @description `active` (running), `archived` (ended: projects asleep, deploys refused, data kept until `purge_at`), or
+             *     `purged` (participant data deleted; the class row and its numbers stay).
              * @enum {string}
              */
             status: "active" | "archived" | "purged";
+            /** @description When the class ends; an early end moves it to that moment. */
             ends_at: string;
+            /**
+             * @description When a Sakala admin ended the class; null otherwise. While set, `PATCH ends_at` answers
+             *     `409 CLASSROOM_ENDED_BY_ADMIN`: only an admin opens the class again.
+             */
+            ended_by_admin_at: string | null;
             /** @description Days participant data is kept after the class ends (7 to 90). */
             archive_days: number;
+            /** @description When the class became `archived`; null while it runs. */
+            archived_at: string | null;
+            /** @description When seats and participant data are deleted: `ends_at` + `archive_days`, set once the class ends; null before. */
+            purge_at: string | null;
+            /** @description When participant data was deleted; null until `purged`. */
+            purged_at: string | null;
             /** @description Whether joining asks for a student number (NIM). */
             asks_student_number: boolean;
             /** @description Active participants. */
@@ -4938,8 +5456,8 @@ export interface components {
              */
             role: "teacher" | "mentor" | null;
             /**
-             * @description When the current class link expires; null when there is none, it expired, or the caller is not staff.
-             *     The link itself is only in the response that made it.
+             * @description When the current class link expires; null when there is none, it expired, the class has ended, or the
+             *     caller is not staff. The link itself is only in the response that made it.
              */
             join_link_expires_at: string | null;
             created_at: string | null;
@@ -5059,7 +5577,7 @@ export interface components {
         ClassroomStaffRole: "teacher" | "mentor";
         /**
          * ClassroomStatus
-         * @description Where a class is in its life (ADR-026). Only `active` is set so far; the end-of-class sweep that moves a class on arrives in a later release.
+         * @description Where a class is in its life (ADR-026). classrooms:sweep moves a class to `archived` at `ends_at` (or a teacher ends it early) and to `purged` at `purge_at`; a teacher who moves `ends_at` into the future brings an archived class back to `active`.
          *     | |
          *     |---|
          *     | `active` <br/> Running: participants join, deploy, and hand in. |
@@ -5068,6 +5586,29 @@ export interface components {
          * @enum {string}
          */
         ClassroomStatus: "active" | "archived" | "purged";
+        /** ClassroomSurveyResource */
+        ClassroomSurveyResource: {
+            classroom_id: string;
+            /** @description The class's `ends_at`: the survey opens then, or earlier when the class is ended early. */
+            opens_at: string;
+            /** @description True once the class has ended; `PUT` answers `409 CLASSROOM_SURVEY_NOT_OPEN` before that. */
+            is_open: boolean;
+            /**
+             * @description True when the caller was a teacher of the class at its `ends_at`. A teacher appointed later did not
+             *     teach it: `PUT` answers `409 CLASSROOM_SURVEY_NOT_ELIGIBLE`, and Console does not offer the survey.
+             */
+            eligible: boolean;
+            /** @description True once the caller has answered; answering again changes the same answer. */
+            answered: boolean;
+            reuse: components["schemas"]["LearnSurveyReuse"] | null;
+            technical_questions: components["schemas"]["LearnSurveyQuestionTrend"] | null;
+            /** @description Free text, shown as text; null when left empty or before answering. */
+            suggestion: string | null;
+            /** @description When the caller first answered; null before answering. */
+            answered_at: string | null;
+            /** @description When the caller last changed the answer; null before answering. */
+            updated_at: string | null;
+        };
         /** CleanupAgentNodeRequest */
         CleanupAgentNodeRequest: {
             reason: string;
@@ -5471,6 +6012,14 @@ export interface components {
             cancel_requested_at: string | null;
             /** @enum {string|null} */
             queue_state: "assigned" | "waiting_for_node" | "waiting_for_inspection" | null;
+            /**
+             * @description Estimated place in the build queue of the node the deployment is pinned to, only while `queue_state` is
+             *     `assigned`: 1 when no build of that node is ahead of it, 2 when one is (the one building counts), and so
+             *     on. Counts deployments of every account on that node that were created earlier, build an image, and have
+             *     not finished building. An estimate: the node may run more than one build at a time, and a deployment
+             *     ahead may reuse an image or be cancelled. Null otherwise.
+             */
+            queue_position: number | null;
             started_at: string | null;
             finished_at: string | null;
             cancelled_at: string | null;
@@ -5650,14 +6199,22 @@ export interface components {
         };
         /**
          * FeedbackCategory
+         * @description | |
+         *     |---|
+         *     | `general` <br/>  |
+         *     | `bug` <br/>  |
+         *     | `feature_request` <br/>  |
+         *     | `experience` <br/>  |
+         *     | `performance` <br/>  |
+         *     | `learn_pilot` <br/> The teacher survey at the end of a class (ADR-026, design section 13). Written only through `PUT app/classrooms/{classroom}/survey`, never through `POST app/feedback`. |
          * @enum {string}
          */
-        FeedbackCategory: "general" | "bug" | "feature_request" | "experience" | "performance";
+        FeedbackCategory: "general" | "bug" | "feature_request" | "experience" | "performance" | "learn_pilot";
         /** FeedbackResource */
         FeedbackResource: {
             id: string;
             /** @enum {string} */
-            category: "general" | "bug" | "feature_request" | "experience" | "performance";
+            category: "general" | "bug" | "feature_request" | "experience" | "performance" | "learn_pilot";
             message: string;
             project_id: string | null;
             deployment_id: string | null;
@@ -5881,6 +6438,28 @@ export interface components {
             finished_at: string | null;
         };
         /**
+         * LearnSurveyQuestionTrend
+         * @description Teacher survey, question 2 (ADR-026, design section 13): technical questions from participants compared with the teacher's previous class.
+         *     | |
+         *     |---|
+         *     | `fewer` <br/> "Lebih sedikit". |
+         *     | `same` <br/> "Sama". |
+         *     | `more` <br/> "Lebih banyak". |
+         * @enum {string}
+         */
+        LearnSurveyQuestionTrend: "fewer" | "same" | "more";
+        /**
+         * LearnSurveyReuse
+         * @description Teacher survey, question 1 (ADR-026, design section 13): would you use Sakala Learn again next semester?
+         *     | |
+         *     |---|
+         *     | `yes` <br/> "Ya". |
+         *     | `maybe` <br/> "Mungkin". |
+         *     | `no` <br/> "Tidak". |
+         * @enum {string}
+         */
+        LearnSurveyReuse: "yes" | "maybe" | "no";
+        /**
          * LeaseRepositoryCredentialRequest
          * @description The agent sends an empty JSON object; ownership and command state are
          *     enforced by the action, not by request rules.
@@ -5975,9 +6554,9 @@ export interface components {
             max_classroom_participants: number | null;
             /** @description Profile attached to each new class seat of such a team; `null` for the class seat defaults. */
             classroom_seat_limit_profile_id: string | null;
-            /** @description Running containers of all seats of one class together; stored, enforced from a later release. */
+            /** @description Running containers of all seats of one class together. `null` follows `SAKALA_CLASSROOM_DEFAULT_MAX_ACTIVE_CONTAINERS` (3); 0 lets no seat container run. */
             max_classroom_active_containers: number | null;
-            /** @description Builds of all seats of one class per rolling hour; stored, enforced from a later release. */
+            /** @description Builds of all seats of one class per rolling hour. `null` follows `SAKALA_CLASSROOM_DEFAULT_MAX_BUILDS_PER_HOUR` (20); 0 turns the class limit off. */
             max_classroom_builds_per_hour: number | null;
             /** @description Workspaces running under this profile. A profile is deleted only at zero. */
             workspaces_count?: number | null;
@@ -6064,6 +6643,44 @@ export interface components {
             assignment: components["schemas"]["AssignmentResource"];
             progress: components["schemas"]["AssignmentProgressResource"];
         };
+        /**
+         * PendingResourceChange
+         * @description What happened to an attached resource since the active deployment (`pending_changes.resources[].change`).
+         *     | |
+         *     |---|
+         *     | `attached` <br/> Attached after the active deployment was created. |
+         *     | `detached` <br/> Detached since: the running deployment still has its variables. |
+         *     | `replaced` <br/> Another resource of the same type is attached now. |
+         *     | `updated` <br/> The same resource hands over other credentials or another address: a rotated password or key, a moved Valkey store. |
+         * @enum {string}
+         */
+        PendingResourceChange: "attached" | "detached" | "replaced" | "updated";
+        /**
+         * PendingResourceType
+         * @description The managed resource a pending change is about (`pending_changes.resources[].type` of ProjectResource).
+         *     | |
+         *     |---|
+         *     | `database` <br/>  |
+         *     | `bucket` <br/>  |
+         *     | `valkey` <br/> Only while SAKALA_VALKEY_ENABLED is on (ADR-023). |
+         * @enum {string}
+         */
+        PendingResourceType: "database" | "bucket" | "valkey";
+        /**
+         * PendingSettingChange
+         * @description A project setting that differs from what the active deployment was created with (`pending_changes.settings` of ProjectResource, PendingChangesPresenter). Each case is one deploy-relevant setting of DeploymentConfigFingerprint.
+         *     | |
+         *     |---|
+         *     | `branch` <br/>  |
+         *     | `port` <br/> `effective_port`: a configured port, or a newly detected one while none is configured. |
+         *     | `build_command` <br/>  |
+         *     | `start_command` <br/>  |
+         *     | `release_command` <br/>  |
+         *     | `root_directory` <br/>  |
+         *     | `replicas` <br/>  |
+         * @enum {string}
+         */
+        PendingSettingChange: "branch" | "port" | "build_command" | "start_command" | "release_command" | "root_directory" | "replicas";
         /** PilotLimitsResource */
         PilotLimitsResource: {
             /** @description The workspace these quotas and maximums belong to. */
@@ -6556,6 +7173,33 @@ export interface components {
              *     detaching, and a rotated password or key). Changing a value back makes it false again.
              */
             redeploy_required: boolean;
+            /**
+             * @description What a redeploy would apply, by name and kind, never a value: the project's variables added, changed, and
+             *     removed, the settings that differ, worker processes (empty lists while workers are off), and attached
+             *     resources (`attached`, `detached`, `replaced`, or `updated` for a rotated password or key). Compared with
+             *     the active deployment `deployment_sequence`. Null while `redeploy_required` is false, when that deployment
+             *     was created before Sakala recorded what it ran with, and when no list would hold anything (a feature flag
+             *     turned off since): show the plain notice then. A change set back to its old value is not listed. See docs/API_CONVENTIONS.md#perubahan-yang-menunggu-deploy.
+             */
+            pending_changes: {
+                deployment_id: string;
+                deployment_sequence: number;
+                variables: {
+                    added: string[];
+                    changed: string[];
+                    removed: string[];
+                };
+                settings: components["schemas"]["PendingSettingChange"][];
+                processes: {
+                    added: string[];
+                    changed: string[];
+                    removed: string[];
+                };
+                resources: {
+                    type: components["schemas"]["PendingResourceType"];
+                    change: components["schemas"]["PendingResourceChange"];
+                }[];
+            } | null;
             active_deployment_id: string | null;
             latest_deployment: components["schemas"]["LatestDeploymentResource"] | null;
             preview_status: string;
@@ -6765,6 +7409,19 @@ export interface components {
             email: string;
             verification_required: boolean;
         };
+        /**
+         * ReopenClassroomRequest
+         * @description An admin opens an ended class again with a new end date (ADR-026, slice A6).
+         */
+        ReopenClassroomRequest: {
+            /**
+             * Format: date-time
+             * @description The new end of the class, ISO 8601 with an offset: in the future, at most 366 days ahead.
+             */
+            ends_at: string;
+            /** @description Why the admin is doing this. Stored in the audit event. */
+            reason: string;
+        };
         /** ReorderAssignmentsRequest */
         ReorderAssignmentsRequest: {
             /** @description Every assignment ID of the class exactly once, in the new order. */
@@ -6898,6 +7555,34 @@ export interface components {
          * @enum {string}
          */
         RuntimeStatus: "not_deployed" | "deploying" | "running" | "stopped" | "failed" | "crashed" | "sleeping";
+        /**
+         * SaveClassroomSurveyRequest
+         * @description The teacher survey at the end of a class (ADR-026, design section 13). Teachers of the class only.
+         */
+        SaveClassroomSurveyRequest: {
+            /**
+             * @description Would you use Sakala Learn again next semester?
+             *
+             *     | |
+             *     |---|
+             *     | `yes` <br/> "Ya". |
+             *     | `maybe` <br/> "Mungkin". |
+             *     | `no` <br/> "Tidak". |
+             */
+            reuse: components["schemas"]["LearnSurveyReuse"];
+            /**
+             * @description Technical questions from participants compared with your previous class.
+             *
+             *     | |
+             *     |---|
+             *     | `fewer` <br/> "Lebih sedikit". |
+             *     | `same` <br/> "Sama". |
+             *     | `more` <br/> "Lebih banyak". |
+             */
+            technical_questions: components["schemas"]["LearnSurveyQuestionTrend"];
+            /** @description Free text, shown as text. Empty or null when there is nothing to add. */
+            suggestion?: string | null;
+        };
         /**
          * ScheduleHealth
          * @description Whether a schedule's last finished run failed. Members are notified when it changes, never on every failure.
@@ -7204,7 +7889,11 @@ export interface components {
         };
         /** StoreFeedbackRequest */
         StoreFeedbackRequest: {
-            category: components["schemas"]["FeedbackCategory"];
+            /**
+             * @description Any category except `learn_pilot`, which only the end-of-class survey writes (`PUT app/classrooms/{classroom}/survey`).
+             * @enum {string}
+             */
+            category: "general" | "bug" | "feature_request" | "experience" | "performance";
             message: string;
             /** Format: uuid */
             project_id?: string | null;
@@ -7337,9 +8026,9 @@ export interface components {
              *     same defaults. Not this profile itself.
              */
             classroom_seat_limit_profile_id?: string | null;
-            /** @description Running containers of all seats of one class together. Stored now; enforced from a later release. */
+            /** @description Running containers of all seats of one class together. `null` follows `SAKALA_CLASSROOM_DEFAULT_MAX_ACTIVE_CONTAINERS` (3); 0 lets no seat container run. */
             max_classroom_active_containers?: number | null;
-            /** @description Builds of all seats of one class per rolling hour. Stored now; enforced from a later release. */
+            /** @description Builds of all seats of one class per rolling hour. `null` follows `SAKALA_CLASSROOM_DEFAULT_MAX_BUILDS_PER_HOUR` (20); 0 turns the class limit off. */
             max_classroom_builds_per_hour?: number | null;
         };
         /** StoreOnboardingProfileRequest */
@@ -8141,7 +8830,11 @@ export interface components {
              * @description For a class seat (`type` `class_seat`, ADR-026): the class it belongs to, so its participant and the
              *     class staff find the class from the seat. `id` opens `GET app/classrooms/{classroom}/me/assignments` for
              *     the participant and the class pages for staff; `status` and `ends_at` are the class's, and writing to an
-             *     ended class answers `409 CLASSROOM_ARCHIVED`. Always present; null for every other type. Only members of
+             *     ended class answers `409 CLASSROOM_ARCHIVED`. `purge_at` is when the class's participant data is
+             *     deleted, null while the class runs. `seat_status` is `active`, or `removed` once a teacher removed the
+             *     participant (deploys then answer `409 CLASSROOM_PARTICIPANT_REMOVED`). `seat_deletes_at` is when this
+             *     seat and its projects are deleted unless moved out first (`POST app/projects/{project}/move-to-personal`),
+             *     null while the seat is not going anywhere. Always present; null for every other type. Only members of
              *     the seat (its participant and the class staff as viewers) ever receive this resource.
              */
             classroom: {
@@ -8149,6 +8842,9 @@ export interface components {
                 name: string;
                 status: components["schemas"]["ClassroomStatus"];
                 ends_at: string;
+                purge_at: string | null;
+                seat_status: components["schemas"]["ClassroomEnrollmentStatus"];
+                seat_deletes_at: string | null;
             } | null;
             created_at: string | null;
         };
@@ -8303,6 +8999,25 @@ export interface components {
                 };
             };
         };
+        /** @description The seats of the class already run `in_use` containers together and the project would take them past `limit`, the class limit of its host (`max_classroom_active_containers`, else `SAKALA_CLASSROOM_DEFAULT_MAX_ACTIVE_CONTAINERS`, else 3). Checked after the seat's own limits, only for a class seat, counted under the class row lock. Nothing was created. A project that already runs as many containers as it needs never hits this. */
+        ClassroomContainerLimitException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description The seats of the class already run `in_use` containers together and the project would take them past `limit`, the class limit of its host (`max_classroom_active_containers`, else `SAKALA_CLASSROOM_DEFAULT_MAX_ACTIVE_CONTAINERS`, else 3). Checked after the seat's own limits, only for a class seat, counted under the class row lock. Nothing was created. A project that already runs as many containers as it needs never hits this.
+                     * @enum {string}
+                     */
+                    code: "CLASSROOM_CONTAINER_LIMIT";
+                    limit: number;
+                    in_use: number;
+                };
+            };
+        };
         /** @description The run cannot be started or stopped */
         ScheduleRunConflict: {
             headers: {
@@ -8398,7 +9113,7 @@ export interface components {
                 };
             };
         };
-        /** @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused. */
+        /** @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused; so are deploying and creating projects in its class seats, and ending a class that has already ended. Waking, reading, and moving a project to the personal workspace still work. */
         ClassroomArchivedException: {
             headers: {
                 [name: string]: unknown;
@@ -8408,7 +9123,7 @@ export interface components {
                     /** @description Error overview, in Indonesian. */
                     message: string;
                     /**
-                     * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
+                     * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused; so are deploying and creating projects in its class seats, and ending a class that has already ended. Waking, reading, and moving a project to the personal workspace still work.
                      * @enum {string}
                      */
                     code: "CLASSROOM_ARCHIVED";
@@ -9773,6 +10488,7 @@ export interface operations {
                  *     | |
                  *     |---|
                  *     | `not_started` <br/> "Belum mulai": no project linked, or the linked project has no deployment yet. |
+                 *     | `moved` <br/> "Dipindahkan peserta": the participant moved the linked project to their personal workspace (slice A5), so the link was released. What was submitted before stays; linking another project starts over. |
                  *     | `in_progress` <br/> "Berjalan": the latest deployment is queued, building, or starting. |
                  *     | `failed` <br/> "Gagal build": the latest deployment failed; `failure_category` says at which step. |
                  *     | `unchecked` <br/> "Belum dicek": the latest deployment succeeded and has no check yet (queued, or the queue is down). |
@@ -9979,6 +10695,159 @@ export interface operations {
                          */
                         code: "ASSIGNMENT_CHECK_RATE_LIMITED";
                         retry_after: number;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.assignment-snapshots.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `AssignmentSnapshotResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentSnapshotResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.assignmentSnapshot.index": {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                /** @description Snapshots of one class. A deleted class's snapshots have no class ID left and only match the other filters. */
+                classroom_id?: string;
+                /** @description Snapshots of one host team's classes. */
+                host_workspace_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `AssignmentSnapshotResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AssignmentSnapshotResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "assignmentSnapshot.totals": {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                /** @description Snapshots of one class. A deleted class's snapshots have no class ID left and only match the other filters. */
+                classroom_id?: string;
+                /** @description Snapshots of one host team's classes. */
+                host_workspace_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AdminAssignmentSnapshotTotalsResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminAssignmentSnapshotTotalsResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
                     };
                 };
             };
@@ -11031,6 +11900,480 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description An admin ended the class (`POST admin/classrooms/{classroom}/end`), so its teachers cannot change `ends_at`. Only an admin opens it again (`POST admin/classrooms/{classroom}/reopen`). Nothing changed, the other fields of the request included.
+             *
+             *     The class is `purged`: its participant data is deleted, so its settings and end date can no longer change and it cannot be ended or reopened. It can still be read and deleted.
+             *
+             *     The class is `archived` and its `purge_at` has passed: its seats and participant data are being deleted, so `ends_at` and `archive_days` can no longer change (the class cannot be brought back). The name and `asks_student_number` still change. Nothing changed.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description An admin ended the class (`POST admin/classrooms/{classroom}/end`), so its teachers cannot change `ends_at`. Only an admin opens it again (`POST admin/classrooms/{classroom}/reopen`). Nothing changed, the other fields of the request included.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_ENDED_BY_ADMIN";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class is `purged`: its participant data is deleted, so its settings and end date can no longer change and it cannot be ended or reopened. It can still be read and deleted.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_PURGED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class is `archived` and its `purge_at` has passed: its seats and participant data are being deleted, so `ends_at` and `archive_days` can no longer change (the class cannot be brought back). The name and `asks_student_number` still change. Nothing changed.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_PURGE_STARTED";
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ClassroomResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassroomResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused; so are deploying and creating projects in its class seats, and ending a class that has already ended. Waking, reading, and moving a project to the personal workspace still work.
+             *
+             *     The class is `purged`: its participant data is deleted, so its settings and end date can no longer change and it cannot be ended or reopened. It can still be read and deleted.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused; so are deploying and creating projects in its class seats, and ending a class that has already ended. Waking, reading, and moving a project to the personal workspace still work.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_ARCHIVED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class is `purged`: its participant data is deleted, so its settings and end date can no longer change and it cannot be ended or reopened. It can still be read and deleted.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_PURGED";
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.classroom.index": {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                /** @description Matches the class name, case-insensitively. */
+                search?: string;
+                /**
+                 * @description The stored status. A class past `ends_at` stays `active` until the end-of-class sweep moves it; `has_ended` says it.
+                 *     | |
+                 *     |---|
+                 *     | `active` <br/> Running: participants join, deploy, and hand in. |
+                 *     | `archived` <br/> Ended: projects sleep, nothing new is deployed, data waits for `purge_at`. |
+                 *     | `purged` <br/> Participant data removed; only the class row and aggregate numbers remain. |
+                 */
+                status?: components["schemas"]["ClassroomStatus"];
+                /** @description Classes of one host team. */
+                host_workspace_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `AdminClassroomResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminClassroomResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.classroom.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AdminClassroomResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminClassroomResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.admin.classroom.end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminClassroomResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminClassroomResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "classroom.reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReopenClassroomRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminClassroomResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminClassroomResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The class is still running (`active` and before `ends_at`), so there is nothing to open again. Nothing changed.
+             *
+             *     The class is `purged`: its participant data is deleted, so its settings and end date can no longer change and it cannot be ended or reopened. It can still be read and deleted.
+             *
+             *     The class is `archived` and its `purge_at` has passed: its seats and participant data are being deleted, so `ends_at` and `archive_days` can no longer change (the class cannot be brought back). The name and `asks_student_number` still change. Nothing changed.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class is still running (`active` and before `ends_at`), so there is nothing to open again. Nothing changed.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_NOT_ENDED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class is `purged`: its participant data is deleted, so its settings and end date can no longer change and it cannot be ended or reopened. It can still be read and deleted.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_PURGED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class is `archived` and its `purge_at` has passed: its seats and participant data are being deleted, so `ends_at` and `archive_days` can no longer change (the class cannot be brought back). The name and `asks_student_number` still change. Nothing changed.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_PURGE_STARTED";
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "classroom.appointTeacher": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AppointClassroomTeacherRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminClassroomResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminClassroomResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The account is not a member of the class's team, or is a `viewer` there and was asked to be a teacher. A teacher must be an owner or member of the team, a mentor any member. Nothing changed.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The account is not a member of the class's team, or is a `viewer` there and was asked to be a teacher. A teacher must be an owner or member of the team, a mentor any member. Nothing changed.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_STAFF_NOT_ELIGIBLE";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "classroom.revokeStaff": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+                /** @description The staff ID */
+                staff: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminReasonRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminClassroomResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminClassroomResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
@@ -11195,9 +12538,11 @@ export interface operations {
             };
             404: components["responses"]["ClassroomInviteInvalidException"];
             /**
-             * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
+             * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused; so are deploying and creating projects in its class seats, and ending a class that has already ended. Waking, reading, and moving a project to the personal workspace still work.
              *
              *     The account already takes part in this class. `classroom_id` is the class, and `seat_workspace_id` its class seat, to open instead.
+             *
+             *     A teacher removed this participant from the class. In their class seat, deploying and creating projects, databases, buckets, and Valkey stores are refused; waking, reading, and moving a project to the personal workspace (`POST app/projects/{project}/move-to-personal`) still work until the seat is deleted. Joining through the class link is refused too; a new invitation from a teacher still works.
              */
             409: {
                 headers: {
@@ -11208,7 +12553,7 @@ export interface operations {
                         /** @description Error overview, in Indonesian. */
                         message: string;
                         /**
-                         * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
+                         * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused; so are deploying and creating projects in its class seats, and ending a class that has already ended. Waking, reading, and moving a project to the personal workspace still work.
                          * @enum {string}
                          */
                         code: "CLASSROOM_ARCHIVED";
@@ -11222,6 +12567,14 @@ export interface operations {
                         code: "CLASSROOM_ALREADY_JOINED";
                         classroom_id: string;
                         seat_workspace_id: string | null;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description A teacher removed this participant from the class. In their class seat, deploying and creating projects, databases, buckets, and Valkey stores are refused; waking, reading, and moving a project to the personal workspace (`POST app/projects/{project}/move-to-personal`) still work until the seat is deleted. Joining through the class link is refused too; a new invitation from a teacher still works.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_PARTICIPANT_REMOVED";
                     };
                 };
             };
@@ -11458,7 +12811,8 @@ export interface operations {
                  *     | `invited` <br/> Invited by email and the invitation still works. |
                  *     | `expired` <br/> Invited by email and the invitation expired; the teacher can send it again. |
                  *     | `active` <br/> Joined, with a class seat. |
-                 *     | `ended` <br/> The participant's account was deleted. |
+                 *     | `removed` <br/> Removed by a teacher; the seat is deleted 14 days later, or when the class is purged if that is sooner. |
+                 *     | `ended` <br/> The participant's account was deleted, or the class was purged. |
                  */
                 status?: components["schemas"]["ClassroomParticipantState"];
             };
@@ -11511,6 +12865,48 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.participants.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+                /** @description The enrollment ID */
+                enrollment: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ClassroomParticipantResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassroomParticipantResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -11911,6 +13307,121 @@ export interface operations {
                     };
                 };
             };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.survey.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ClassroomSurveyResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassroomSurveyResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.classrooms.survey.update": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The classroom ID */
+                classroom: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaveClassroomSurveyRequest"];
+            };
+        };
+        responses: {
+            /** @description `ClassroomSurveyResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ClassroomSurveyResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The class has not ended: it is still `active` and its `ends_at` has not passed. `opens_at` (ISO 8601) is the class's `ends_at`. Nothing is stored.
+             *
+             *     The caller is a teacher of the class but became one after its `ends_at` (for example appointed by an admin after the class ended), so they did not teach it. Nothing is stored.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class has not ended: it is still `active` and its `ends_at` has not passed. `opens_at` (ISO 8601) is the class's `ends_at`. Nothing is stored.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_SURVEY_NOT_OPEN";
+                        opens_at: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The caller is a teacher of the class but became one after its `ends_at` (for example appointed by an admin after the class ended), so they did not teach it. Nothing is stored.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_SURVEY_NOT_ELIGIBLE";
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -12981,6 +14492,8 @@ export interface operations {
             /**
              * @description The workspace reached its build rate limit
              *
+             *     The seats of the class already run `in_use` containers together and the project would take them past `limit`, the class limit of its host (`max_classroom_active_containers`, else `SAKALA_CLASSROOM_DEFAULT_MAX_ACTIVE_CONTAINERS`, else 3). Checked after the seat's own limits, only for a class seat, counted under the class row lock. Nothing was created. A project that already runs as many containers as it needs never hits this.
+             *
              *     Validation error
              */
             422: {
@@ -13003,6 +14516,16 @@ export interface operations {
                         /** @description Seconds until the window frees a slot; at least 1. */
                         retry_after_seconds: number;
                     } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The seats of the class already run `in_use` containers together and the project would take them past `limit`, the class limit of its host (`max_classroom_active_containers`, else `SAKALA_CLASSROOM_DEFAULT_MAX_ACTIVE_CONTAINERS`, else 3). Checked after the seat's own limits, only for a class seat, counted under the class row lock. Nothing was created. A project that already runs as many containers as it needs never hits this.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_CONTAINER_LIMIT";
+                        limit: number;
+                        in_use: number;
+                    } | {
                         /** @description Errors overview. */
                         message: string;
                         /** @description A detailed description of each field that failed validation. */
@@ -13012,7 +14535,11 @@ export interface operations {
                     };
                 };
             };
-            /** @description Too many requests */
+            /**
+             * @description Too many requests
+             *
+             *     The seats of the class started `in_use` builds in the last 60 minutes, and `limit` is the class limit of its host (`max_classroom_builds_per_hour`, else `SAKALA_CLASSROOM_DEFAULT_MAX_BUILDS_PER_HOUR`, else 20). Checked after the seat's own build limit, only for a class seat. `retry_after` is the number of seconds until the oldest counted build leaves the window, at least 1, also sent as the `Retry-After` header. Nothing was created.
+             */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -13021,6 +14548,17 @@ export interface operations {
                     "application/json": {
                         /** @description Error overview. */
                         message: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The seats of the class started `in_use` builds in the last 60 minutes, and `limit` is the class limit of its host (`max_classroom_builds_per_hour`, else `SAKALA_CLASSROOM_DEFAULT_MAX_BUILDS_PER_HOUR`, else 20). Checked after the seat's own build limit, only for a class seat. `retry_after` is the number of seconds until the oldest counted build leaves the window, at least 1, also sent as the `Retry-After` header. Nothing was created.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_BUILD_LIMIT";
+                        limit: number;
+                        in_use: number;
+                        retry_after: number;
                     };
                 };
             };
@@ -13401,6 +14939,8 @@ export interface operations {
             /**
              * @description The workspace reached its build rate limit
              *
+             *     The seats of the class already run `in_use` containers together and the project would take them past `limit`, the class limit of its host (`max_classroom_active_containers`, else `SAKALA_CLASSROOM_DEFAULT_MAX_ACTIVE_CONTAINERS`, else 3). Checked after the seat's own limits, only for a class seat, counted under the class row lock. Nothing was created. A project that already runs as many containers as it needs never hits this.
+             *
              *     Validation error
              */
             422: {
@@ -13423,6 +14963,16 @@ export interface operations {
                         /** @description Seconds until the window frees a slot; at least 1. */
                         retry_after_seconds: number;
                     } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The seats of the class already run `in_use` containers together and the project would take them past `limit`, the class limit of its host (`max_classroom_active_containers`, else `SAKALA_CLASSROOM_DEFAULT_MAX_ACTIVE_CONTAINERS`, else 3). Checked after the seat's own limits, only for a class seat, counted under the class row lock. Nothing was created. A project that already runs as many containers as it needs never hits this.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_CONTAINER_LIMIT";
+                        limit: number;
+                        in_use: number;
+                    } | {
                         /** @description Errors overview. */
                         message: string;
                         /** @description A detailed description of each field that failed validation. */
@@ -13432,7 +14982,11 @@ export interface operations {
                     };
                 };
             };
-            /** @description Too many requests */
+            /**
+             * @description Too many requests
+             *
+             *     The seats of the class started `in_use` builds in the last 60 minutes, and `limit` is the class limit of its host (`max_classroom_builds_per_hour`, else `SAKALA_CLASSROOM_DEFAULT_MAX_BUILDS_PER_HOUR`, else 20). Checked after the seat's own build limit, only for a class seat. `retry_after` is the number of seconds until the oldest counted build leaves the window, at least 1, also sent as the `Retry-After` header. Nothing was created.
+             */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -13441,6 +14995,17 @@ export interface operations {
                     "application/json": {
                         /** @description Error overview. */
                         message: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The seats of the class started `in_use` builds in the last 60 minutes, and `limit` is the class limit of its host (`max_classroom_builds_per_hour`, else `SAKALA_CLASSROOM_DEFAULT_MAX_BUILDS_PER_HOUR`, else 20). Checked after the seat's own build limit, only for a class seat. `retry_after` is the number of seconds until the oldest counted build leaves the window, at least 1, also sent as the `Retry-After` header. Nothing was created.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_BUILD_LIMIT";
+                        limit: number;
+                        in_use: number;
+                        retry_after: number;
                     };
                 };
             };
@@ -16092,7 +17657,7 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             /**
-             * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
+             * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused; so are deploying and creating projects in its class seats, and ending a class that has already ended. Waking, reading, and moving a project to the personal workspace still work.
              *
              *     The project is already linked to another assignment, `assignment_id`. Kept by a unique index on the project, so two links at once cannot both win.
              */
@@ -16105,7 +17670,7 @@ export interface operations {
                         /** @description Error overview, in Indonesian. */
                         message: string;
                         /**
-                         * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
+                         * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused; so are deploying and creating projects in its class seats, and ending a class that has already ended. Waking, reading, and moving a project to the personal workspace still work.
                          * @enum {string}
                          */
                         code: "CLASSROOM_ARCHIVED";
@@ -16230,7 +17795,7 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             /**
-             * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
+             * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused; so are deploying and creating projects in its class seats, and ending a class that has already ended. Waking, reading, and moving a project to the personal workspace still work.
              *
              *     No project is linked to the assignment, or the linked project was deleted. Link one first.
              *
@@ -16247,7 +17812,7 @@ export interface operations {
                         /** @description Error overview, in Indonesian. */
                         message: string;
                         /**
-                         * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused.
+                         * @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused; so are deploying and creating projects in its class seats, and ending a class that has already ended. Waking, reading, and moving a project to the personal workspace still work.
                          * @enum {string}
                          */
                         code: "CLASSROOM_ARCHIVED";
@@ -16904,6 +18469,7 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             409: components["responses"]["ProjectWakeConflict"];
+            422: components["responses"]["ClassroomContainerLimitException"];
             /** @description Too many requests */
             429: {
                 headers: {
@@ -17562,6 +19128,119 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.projects.move-to-personal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project ID */
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ProjectResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProjectResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description Nothing moved. `reason`: `deployment_in_progress` (a deployment of the project is queued or running; try again once it ends), `resource_shared` (the attached database, bucket, or Valkey store is also attached to another project of the seat; detach it there first), or `name_taken` (the personal workspace already has a resource of that type with that name; rename one first). `resource_type` (`database`, `bucket`, `valkey`) and `resource_name` name the resource for the last two, and are null for `deployment_in_progress`.
+             *
+             *     The project was moved to another workspace while this request was on its way, so nothing was created. Send the request again; it is then counted against the workspace the project is in now.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Nothing moved. `reason`: `deployment_in_progress` (a deployment of the project is queued or running; try again once it ends), `resource_shared` (the attached database, bucket, or Valkey store is also attached to another project of the seat; detach it there first), or `name_taken` (the personal workspace already has a resource of that type with that name; rename one first). `resource_type` (`database`, `bucket`, `valkey`) and `resource_name` name the resource for the last two, and are null for `deployment_in_progress`.
+                         * @enum {string}
+                         */
+                        code: "PROJECT_MOVE_BLOCKED";
+                        reason: string;
+                        resource_type: string | null;
+                        resource_name: string | null;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The project was moved to another workspace while this request was on its way, so nothing was created. Send the request again; it is then counted against the workspace the project is in now.
+                         * @enum {string}
+                         */
+                        code: "PROJECT_MOVED";
+                    };
+                };
+            };
+            /**
+             * @description The personal workspace has no room for the project and what moves with it. `resources` lists every limit that does not fit, each with `resource` (which limit), `limit` (the personal workspace's limit), `in_use` (what the personal workspace already uses), and `needed` (what the project brings); `in_use + needed > limit` for each. Nothing moved. Free room in the personal workspace, or ask an admin for a larger limit, then try again.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The personal workspace has no room for the project and what moves with it. `resources` lists every limit that does not fit, each with `resource` (which limit), `limit` (the personal workspace's limit), `in_use` (what the personal workspace already uses), and `needed` (what the project brings); `in_use + needed > limit` for each. Nothing moved. Free room in the personal workspace, or ask an admin for a larger limit, then try again.
+                         * @enum {string}
+                         */
+                        code: "PROJECT_MOVE_QUOTA_EXCEEDED";
+                        resources: {
+                            /**
+                             * @description Which limit of the personal workspace does not fit.
+                             * @enum {string}
+                             */
+                            resource: "projects" | "active_containers" | "worker_containers" | "schedules" | "custom_domains" | "databases" | "database_storage_mb" | "buckets" | "bucket_storage_mb" | "valkeys" | "valkey_memory_mb";
+                            /** @description The personal workspace's limit. */
+                            limit: number;
+                            /** @description What the personal workspace already uses. */
+                            in_use: number;
+                            /** @description What the project brings. */
+                            needed: number;
+                        }[];
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {

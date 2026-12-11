@@ -1,0 +1,17 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"classroom_id": "01a23875-aac3-7a87-8fe3-eec5cb82bb5f",
+			"opens_at": "2027-02-12T17:00:00+00:00",
+			"is_open": false,
+			"eligible": true,
+			"answered": false,
+			"reuse": null,
+			"technical_questions": null,
+			"suggestion": null,
+			"answered_at": null,
+			"updated_at": null
+		}
+	}
+}
