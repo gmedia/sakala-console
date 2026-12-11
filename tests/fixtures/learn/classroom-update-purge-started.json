@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Data peserta kelas ini sedang dihapus sesuai masa arsipnya, jadi tanggal selesai dan masa arsip tidak bisa diubah lagi.",
+		"code": "CLASSROOM_PURGE_STARTED"
+	}
+}

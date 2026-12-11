@@ -1,0 +1,27 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"id": "01a23875-ad21-7414-9126-3164cfead71f",
+			"name": "Jaringan Komputer",
+			"status": "active",
+			"has_ended": false,
+			"ends_at": "2027-01-30T17:00:00+00:00",
+			"ended_by_admin_at": null,
+			"archive_days": 30,
+			"purge_at": null,
+			"asks_student_number": false,
+			"created_at": "2026-12-06T03:00:00+00:00",
+			"host": {
+				"id": "01a23875-ad1f-725e-8dc8-8e58dc17bfca",
+				"name": "Lab Jaringan",
+				"slug": "team-46045"
+			},
+			"participants_count": 0,
+			"invitations_count": 0,
+			"assignments_count": 0,
+			"snapshots_count": 0,
+			"staff": []
+		}
+	}
+}

@@ -13,14 +13,13 @@
 	import { buttonClasses } from '$lib/components/ui/button-classes';
 	import { formatDate } from '$lib/utils/date';
 	import { useActiveWorkspace } from '$lib/features/workspaces/access.svelte';
+	import { classroomStageBadges } from '../lifecycle';
 	import { limitsWorkspaceId, projectCountLabel } from '$lib/features/workspaces/presentation';
 	import { createWorkspaceLimitsQuery } from '$lib/features/workspaces/queries';
 	import {
 		LEARN_COPY,
-		PHASE_BADGES,
 		ROLE_LABELS,
 		canCreateClassroom,
-		classroomPhase,
 		classroomQuota,
 		isClassroomFull,
 		isStaff,
@@ -198,7 +197,6 @@
 		<ListPageLayout {toolbar}>
 			<ul class="flex flex-col gap-3" aria-label="Daftar kelas" data-testid="classroom-list">
 				{#each classrooms as classroom (classroom.id)}
-					{@const phase = PHASE_BADGES[classroomPhase(classroom)]}
 					<li
 						class="surface-card relative flex min-w-0 flex-col gap-2 p-4 transition-colors sm:p-5 {isStaff(
 							classroom
@@ -220,7 +218,9 @@
 									{classroom.name}
 								</span>
 							{/if}
-							<Badge tone={phase.tone}>{phase.label}</Badge>
+							{#each classroomStageBadges(classroom) as badge (badge.key)}
+								<Badge tone={badge.tone}>{badge.label}</Badge>
+							{/each}
 						</div>
 						<p class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
 							<span class={isClassroomFull(classroom) ? 'font-medium text-warning' : ''}>

@@ -3,6 +3,7 @@
 	import { page } from '$app/stores';
 	import { createProjectQuery } from '$lib/features/projects/queries';
 	import ProjectHeaderBanner from '$lib/features/projects/components/detail/ProjectHeaderBanner.svelte';
+	import SeatProjectMove from '$lib/features/learn/components/SeatProjectMove.svelte';
 	import { resolveRoute } from '$app/paths';
 	import { settingsHref } from '$lib/features/projects/overview/links';
 	import { initProjectDetailContext } from '$lib/features/projects/detail/projectDetailState.svelte';
@@ -94,6 +95,7 @@
 		</div>
 	{:else if projectQuery.data}
 		<ProjectHeaderBanner project={projectQuery.data} />
+		<SeatProjectMove project={projectQuery.data} variant="notice" />
 	{/if}
 
 	<div class="relative w-full min-w-0 border-b border-border">

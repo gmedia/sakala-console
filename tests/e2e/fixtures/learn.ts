@@ -4,7 +4,8 @@ import { mockEveryRoute, signedInUser } from './all-routes';
 
 /**
  * Bodies captured from sakala-api main e1b96f0 (#236) for Sakala Learn (tests/fixtures/learn),
- * through a one-off Pest test that is not committed to the API.
+ * through a one-off Pest test that is not committed to the API; slices A4 to A6 from the
+ * integration branch of sakala-api #237, #238, and #240 (5450ba3).
  */
 export function capturedLearn<T = unknown>(name: string): { status: number; body: T } {
 	const file = new URL(`../../fixtures/learn/${name}.json`, import.meta.url);

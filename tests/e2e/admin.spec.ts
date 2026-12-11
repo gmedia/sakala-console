@@ -293,7 +293,12 @@ test.describe('admin journeys', () => {
 			max_valkeys: null,
 			max_valkey_memory_mb: null,
 			max_custom_domains: null,
+			max_classrooms: null,
+			max_classroom_participants: null,
+			max_classroom_active_containers: null,
+			max_classroom_builds_per_hour: null,
 			default_region: null,
+			classroom_seat_limit_profile_id: null,
 			reason: 'Pilot magang semester ini'
 		});
 	});
@@ -498,7 +503,12 @@ test.describe('admin journeys', () => {
 			max_valkeys: null,
 			max_valkey_memory_mb: null,
 			max_custom_domains: null,
+			max_classrooms: null,
+			max_classroom_participants: null,
+			max_classroom_active_containers: null,
+			max_classroom_builds_per_hour: null,
 			default_region: null,
+			classroom_seat_limit_profile_id: null,
 			reason: 'Pilot magang semester ini'
 		});
 		const put = calls.find((call) => call.method === 'PUT');

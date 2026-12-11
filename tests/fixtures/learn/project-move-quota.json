@@ -1,0 +1,27 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Workspace pribadimu tidak punya cukup tempat untuk proyek ini: proyek (terpakai 1 dari 1, butuh 1), container berjalan (terpakai 0 dari 0, butuh 1), penyimpanan database (MB) (terpakai 0 dari 5, butuh 12). Belum ada yang dipindahkan.",
+		"code": "PROJECT_MOVE_QUOTA_EXCEEDED",
+		"resources": [
+			{
+				"resource": "projects",
+				"limit": 1,
+				"in_use": 1,
+				"needed": 1
+			},
+			{
+				"resource": "active_containers",
+				"limit": 0,
+				"in_use": 0,
+				"needed": 1
+			},
+			{
+				"resource": "database_storage_mb",
+				"limit": 5,
+				"in_use": 0,
+				"needed": 12
+			}
+		]
+	}
+}

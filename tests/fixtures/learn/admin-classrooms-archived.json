@@ -1,0 +1,87 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a23875-aac9-7570-9761-14b1d4130caf",
+				"name": "Kelas singkat",
+				"status": "archived",
+				"has_ended": true,
+				"ends_at": "2026-12-06T03:00:00+00:00",
+				"ended_by_admin_at": null,
+				"archive_days": 45,
+				"purge_at": "2027-01-20T03:00:00+00:00",
+				"asks_student_number": false,
+				"created_at": "2026-12-01T03:00:00+00:00",
+				"host": {
+					"id": "01a23875-aaba-7b0a-b17c-2176e0ea1c8f",
+					"name": "Prodi Informatika",
+					"slug": "team-90478"
+				},
+				"participants_count": 2,
+				"invitations_count": 0,
+				"assignments_count": 1,
+				"snapshots_count": 1,
+				"staff": [
+					{
+						"id": "01a23875-aac9-7b70-9761-14b1d49dd25a",
+						"role": "teacher",
+						"added_at": "2026-12-01T03:00:00+00:00",
+						"user": {
+							"id": 1,
+							"name": "Rani Wulandari",
+							"username": "rani",
+							"avatar_url": null
+						}
+					},
+					{
+						"id": "01a23875-ad32-78c8-9284-84b757f24cb5",
+						"role": "teacher",
+						"added_at": "2026-12-06T04:00:00+00:00",
+						"user": {
+							"id": 3,
+							"name": "Tono Hartono",
+							"username": "tono",
+							"avatar_url": null
+						}
+					}
+				]
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/admin/classrooms?status=archived&page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/admin/classrooms?status=archived&page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/admin/classrooms?status=archived&page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/admin/classrooms",
+			"per_page": 25,
+			"to": 1,
+			"total": 1
+		}
+	}
+}

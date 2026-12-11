@@ -19,7 +19,11 @@
 	import { ApiError, getErrorMessage, getFieldError } from '$lib/api/errors';
 	import AdminPageHeader from '../AdminPageHeader.svelte';
 	import AdminError from '../AdminError.svelte';
-	import { createAdminWorkspaceQuery, createLimitProfileQuery } from '../../queries';
+	import {
+		createAdminWorkspaceQuery,
+		createLimitProfileOptionsQuery,
+		createLimitProfileQuery
+	} from '../../queries';
 	import { createSaveLimitProfileMutation } from '../../mutations';
 	import { formatNumber } from '../../format';
 	import { ASSIGN_PROFILE_PARAM, parseProfileReturn, RETURN_TO_PARAM } from '../../return-to';
@@ -27,6 +31,8 @@
 	import { createRegionsQuery } from '$lib/features/databases/queries';
 	import {
 		ANY_REGION,
+		DEFAULT_SEAT_PROFILE,
+		SEAT_PROFILE_HINT,
 		emptyProfileValues,
 		FOLLOWS_DEFAULT_HINT,
 		NO_DEFAULT_FIELDS,
@@ -78,6 +84,12 @@
 	let values = $state<ProfileNumberValues>(emptyProfileValues());
 	let reason = $state('');
 	let region = $state(ANY_REGION);
+	let seatProfile = $state(DEFAULT_SEAT_PROFILE);
+	// The profiles a class seat may run under: every one but this.
+	const seatProfilesQuery = createLimitProfileOptionsQuery();
+	const seatProfiles = $derived(
+		(seatProfilesQuery.data?.data ?? []).filter((profile) => profile.id !== profileId)
+	);
 	/** Base fields the saved profile leaves null (the campus profile): empty keeps them that way. */
 	let followsDefault = $state<ReadonlySet<ProfileNumberField>>(NO_DEFAULT_FIELDS);
 	const regionsQuery = createRegionsQuery();
@@ -111,6 +123,7 @@
 			name = profileQuery.data.name;
 			values = profileValuesFrom(profileQuery.data);
 			region = profileQuery.data.default_region ?? ANY_REGION;
+			seatProfile = profileQuery.data.classroom_seat_limit_profile_id ?? DEFAULT_SEAT_PROFILE;
 			followsDefault = profileFollowsDefault(profileQuery.data);
 		} else {
 			return;
@@ -132,7 +145,10 @@
 
 	/** What the form holds, normalized, to compare with what it opened with. */
 	const snapshot = () =>
-		JSON.stringify([profilePayload(name, values, region, followsDefault), reason.trim()]);
+		JSON.stringify([
+			profilePayload(name, values, region, followsDefault, seatProfile),
+			reason.trim()
+		]);
 	/** Set once the form is filled; empty until then, so loading never counts as a change. */
 	let baseline = $state('');
 	// Leaving with unsaved numbers loses them: LeaveGuard asks, with the Console's own dialog. Saving
@@ -155,7 +171,8 @@
 	const optionalVisible = $derived(
 		optionalHasError ||
 			Boolean(fieldError('default_region')) ||
-			(optionalOpen ?? hasOptionalValue(values, region))
+			Boolean(fieldError('classroom_seat_limit_profile_id')) ||
+			(optionalOpen ?? hasOptionalValue(values, region, seatProfile))
 	);
 
 	const reasonTooLong = $derived(reason.length > REASON_MAX);
@@ -229,7 +246,7 @@
 		}
 
 		submitting = true;
-		const fields = profilePayload(name, values, region, followsDefault);
+		const fields = profilePayload(name, values, region, followsDefault, seatProfile);
 		try {
 			const saved = await saveMutation.mutateAsync({
 				id: profileId,
@@ -336,6 +353,37 @@
 			{#if region && !(regionsQuery.data ?? []).includes(region) && regionsQuery.isSuccess}
 				Region {region} sekarang tidak punya node aktif.
 			{/if}
+		</p>
+	</div>
+{/snippet}
+
+{#snippet seatProfileField()}
+	{@const message = fieldError('classroom_seat_limit_profile_id')}
+	<div class="space-y-1.5">
+		<label for="profile-classroom_seat_limit_profile_id" class="block text-sm font-medium">
+			{SEAT_PROFILE_HINT.label} <span class="font-normal text-foreground/70">(opsional)</span>
+		</label>
+		<select
+			id="profile-classroom_seat_limit_profile_id"
+			class="control-input"
+			bind:value={seatProfile}
+			onchange={() => (optionalOpen = true)}
+			aria-invalid={message ? 'true' : undefined}
+			aria-describedby="profile-classroom_seat_limit_profile_id-hint"
+		>
+			<option value={DEFAULT_SEAT_PROFILE}>{SEAT_PROFILE_HINT.defaultOption}</option>
+			{#each seatProfiles as profile (profile.id)}
+				<option value={profile.id}>{profile.name}</option>
+			{/each}
+			{#if seatProfile && !seatProfiles.some((profile) => profile.id === seatProfile) && seatProfilesQuery.isPending}
+				<option value={seatProfile}>Profil tersimpan</option>
+			{/if}
+		</select>
+		<p
+			id="profile-classroom_seat_limit_profile_id-hint"
+			class="text-xs {message ? 'text-error-base' : 'text-foreground/70'}"
+		>
+			{message ?? SEAT_PROFILE_HINT.short}
 		</p>
 	</div>
 {/snippet}
@@ -449,6 +497,7 @@
 									{@render numberField(field)}
 								{/each}
 								{@render regionField()}
+								{@render seatProfileField()}
 							</div>
 							<LearnMore topic="isian opsional" testid="profile-optional-learn">
 								<dl class="flex flex-col gap-2">
@@ -461,6 +510,10 @@
 									<div>
 										<dt class="font-medium">Region bawaan</dt>
 										<dd>{REGION_HINT.full}</dd>
+									</div>
+									<div>
+										<dt class="font-medium">{SEAT_PROFILE_HINT.label}</dt>
+										<dd>{SEAT_PROFILE_HINT.full}</dd>
 									</div>
 								</dl>
 							</LearnMore>

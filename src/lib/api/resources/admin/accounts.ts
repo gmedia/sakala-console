@@ -169,6 +169,19 @@ export const limitProfileSchema = z.object({
 	max_valkey_memory_mb: z.number().nullable().optional(),
 	/** Custom domains per workspace (ADR-024): `null` follows the server (1 unless set), `0` allows none. */
 	max_custom_domains: z.number().nullable().optional(),
+	/**
+	 * Host fields (ADR-026): on a team's profile they open it for classes. Classes the team may hold;
+	 * `null` follows the server (0 unless set). Missing from an API before Learn.
+	 */
+	max_classrooms: z.number().nullable().optional(),
+	/** Places per class (active participants plus live invitations); `null` follows the server. */
+	max_classroom_participants: z.number().nullable().optional(),
+	/** The profile each participant's class seat runs under; `null` uses the seat defaults. */
+	classroom_seat_limit_profile_id: z.string().nullable().optional(),
+	/** Containers all seats of one class may run at once; `null` follows the server (3 unless set). */
+	max_classroom_active_containers: z.number().nullable().optional(),
+	/** Builds all seats of one class may start per rolling hour; `null` follows the server (20). */
+	max_classroom_builds_per_hour: z.number().nullable().optional(),
 	workspaces_count: z.number().optional(),
 	created_at: z.string().nullable(),
 	updated_at: z.string().nullable()
@@ -280,6 +293,11 @@ export type LimitProfileFields = Pick<
 	| 'max_valkeys'
 	| 'max_valkey_memory_mb'
 	| 'max_custom_domains'
+	| 'max_classrooms'
+	| 'max_classroom_participants'
+	| 'classroom_seat_limit_profile_id'
+	| 'max_classroom_active_containers'
+	| 'max_classroom_builds_per_hour'
 >;
 
 export async function listLimitProfiles(params: QueryParams) {
