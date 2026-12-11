@@ -1,0 +1,21 @@
+{
+	"status": 200,
+	"body": {
+		"data": [],
+		"meta": {
+			"per_page": 100,
+			"next_cursor": null,
+			"window": {
+				"since": "2026-12-04T08:00:00.000000Z",
+				"until": "2026-12-05T08:00:00.000000Z"
+			},
+			"retention_days": 7,
+			"today": {
+				"day": "2026-12-05",
+				"limit_bytes": 4194304,
+				"used_bytes": 120394,
+				"dropped_lines": 0
+			}
+		}
+	}
+}
