@@ -2917,6 +2917,28 @@ export interface paths {
         patch: operations["v1.app.projects.processes.update"];
         trace?: never;
     };
+    "/v1/app/projects/{project}/runtime-logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Search what a project's running containers printed
+         * @description Runtime lines of every deployment of the project, newest first, within a window of at most 7 days inside the
+         *     retention. Lines over the project's daily budget were not stored; `meta.today` shows the budget. 404 while
+         *     `SAKALA_RUNTIME_LOG_SEARCH_ENABLED` is off.
+         */
+        get: operations["v1.app.projects.runtime-logs.index"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/app/projects/{project}/schedules": {
         parameters: {
             query?: never;
@@ -6885,6 +6907,18 @@ export interface components {
                 max_classrooms: number;
                 current_classrooms_count: number;
             };
+            /**
+             * @description Runtime log search on this installation. `enabled` follows `SAKALA_RUNTIME_LOG_SEARCH_ENABLED`; while it
+             *     is false `projects/{project}/runtime-logs` answers 404 and the Console hides the Log tab.
+             *     `retention_days` is how long runtime lines are kept, `daily_bytes` how many runtime bytes one project may
+             *     store per UTC day (lines over it are dropped), and `max_window_days` the widest window one search covers.
+             */
+            runtime_log_search: {
+                enabled: boolean;
+                retention_days: number;
+                daily_bytes: number;
+                max_window_days: number;
+            };
         };
         /** PilotValidationMetricsResource */
         PilotValidationMetricsResource: {
@@ -7541,6 +7575,45 @@ export interface components {
          * @enum {string}
          */
         RuntimeCleanupTarget: "stale_workspaces" | "stale_images" | "stale_routes";
+        /** RuntimeLogLineResource */
+        RuntimeLogLineResource: {
+            id: number;
+            deployment_id: string;
+            /** @description The deployment's number within the project, as in its history. */
+            deployment_sequence: number;
+            /** @description The line's position in its deployment's log, for `#L{sequence}` links. */
+            sequence: number;
+            stream: components["schemas"]["LogStream"];
+            /** @description The worker the line came from; `null` for the web process. */
+            process: string | null;
+            message: string;
+            recorded_at: string;
+        };
+        /** RuntimeLogSearchResource */
+        RuntimeLogSearchResource: {
+            data: components["schemas"]["RuntimeLogLineResource"][];
+            meta: {
+                per_page: number;
+                /** @description Pass as `cursor`, with the same filters, for the next (older) page; `null` on the last page. */
+                next_cursor: string | null;
+                /** @description The window searched, after defaults and clamping: `recorded_at >= since` and `< until`. */
+                window: {
+                    since: string;
+                    until: string;
+                };
+                /** @description Days runtime lines are kept. */
+                retention_days: number;
+                /** @description The project's runtime log budget for the current UTC day. */
+                today: {
+                    /** @description The UTC day, `YYYY-MM-DD`; it starts at 07.00 WIB. */
+                    day: string;
+                    limit_bytes: number;
+                    used_bytes: number;
+                    /** @description Lines acknowledged but not stored because the budget was reached. */
+                    dropped_lines: number;
+                };
+            };
+        };
         /**
          * RuntimeStatus
          * @description | |
@@ -19407,6 +19480,98 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.projects.runtime-logs.index": {
+        parameters: {
+            query?: {
+                /**
+                 * @description Case-insensitive substring of the line; `%`, `_`, and `\` are taken literally. Absent or empty means
+                 *     every line, newest first.
+                 */
+                q?: string | null;
+                /**
+                 * @description ISO 8601 date-time. Defaults to 24 hours before `until`, and is moved up to the oldest line kept;
+                 *     the effective value comes back in `meta.window.since`.
+                 */
+                since?: string;
+                /** @description ISO 8601 date-time, after `since`. Defaults to now. The window may be at most 7 days. */
+                until?: string;
+                /** @description `web` for the deployment's own lines, or a worker name. */
+                process?: string;
+                stream?: components["schemas"]["LogStream"];
+                /** @description Only lines of this deployment; one of another project gives an empty list. */
+                deployment_id?: string;
+                /** @description Defaults to false: lines containing `sakala-uptime` (the uptime probe's requests) are left out. */
+                include_probes?: boolean;
+                /** @description Defaults to 100. */
+                per_page?: number;
+                /** @description `meta.next_cursor` of the previous page, with the same filters. */
+                cursor?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The project ID */
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `RuntimeLogSearchResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RuntimeLogSearchResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The search was too broad to finish in time
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian, with how to narrow the search. */
+                        message: string;
+                        /**
+                         * @description The search ran longer than SAKALA_LOG_SEARCH_TIMEOUT_MS and was stopped. A narrower window or a more specific `q` finishes sooner.
+                         * @enum {string}
+                         */
+                        code: "LOG_SEARCH_TOO_BROAD";
+                        /** @description A window, in hours, to try instead. */
+                        suggested_window_hours: number;
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {
