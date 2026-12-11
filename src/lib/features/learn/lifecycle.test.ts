@@ -16,6 +16,7 @@ import {
 	healthyPercent,
 	moveRefusal,
 	purgeDateIfEndedNow,
+	projectSeatDeployClosedReason,
 	removeErrorMessage,
 	seatDeployClosedReason,
 	scheduleErrorMessage,
@@ -143,6 +144,19 @@ describe('deploying and creating in a class seat', () => {
 		expect(seatDeployClosedReason(removed.classroom, Date.parse('2026-12-02T05:00:00Z'))).toBe(
 			'Kamu dikeluarkan dari kelas ini, jadi deploy di ruang ini ditutup.'
 		);
+	});
+
+	it('gives the reason to the seat owner only, never to staff who read the seat', () => {
+		const workspaces = parseWorkspaceList(getLearnFixture('workspaces-student-ended').body);
+		const ended = workspaces.find((workspace) => workspace.classroom?.status === 'archived');
+		if (!ended) throw new Error('fixture without an ended seat');
+		const target = { id: ended.id, type: ended.type };
+		expect(projectSeatDeployClosedReason(target, workspaces)).toMatch(/Kelas sudah selesai/);
+		// A teacher or mentor holds the seat as a viewer: no deploy controls, so no sentence either.
+		expect(projectSeatDeployClosedReason(target, [{ ...ended, role: 'viewer' }])).toBeNull();
+		// A site admin does not hold the seat at all.
+		expect(projectSeatDeployClosedReason(target, [])).toBeNull();
+		expect(projectSeatDeployClosedReason({ id: 'x', type: 'personal' }, workspaces)).toBeNull();
 	});
 
 	it('names each class refusal, with the wait of the build limit', () => {

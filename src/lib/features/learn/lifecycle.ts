@@ -2,7 +2,7 @@ import { ApiError, LEARN_ERROR_CODES, getErrorMessage } from '$lib/api/errors';
 import type { AssignmentSnapshot, ClassroomSurvey } from '$lib/api/resources/classroom-pilot';
 import type { Classroom } from '$lib/api/resources/classrooms';
 import { parseClassroomRefusal } from '$lib/api/resources/classroom-refusals';
-import type { SeatClassroom } from '$lib/api/resources/workspaces';
+import type { SeatClassroom, Workspace } from '$lib/api/resources/workspaces';
 import type { BadgeTone } from '$lib/components/ui/Badge.svelte';
 import { formatDate } from '$lib/utils/date';
 import { waitLabel } from './assignments';
@@ -115,6 +115,22 @@ export function seatDeployClosedReason(
 	if (kind === 'removed')
 		return 'Kamu dikeluarkan dari kelas ini, jadi deploy di ruang ini ditutup.';
 	return null;
+}
+
+/**
+ * The same for a project, from the caller's own workspace list. Only the seat's owner gets a
+ * reason: staff read the seat as viewers and see no deploy controls, and a site admin, who does not
+ * hold it, meets the API's refusal instead.
+ */
+export function projectSeatDeployClosedReason(
+	projectWorkspace: { id: string; type: string } | null | undefined,
+	workspaces: readonly Pick<Workspace, 'id' | 'type' | 'role' | 'classroom'>[],
+	now: number = Date.now()
+): string | null {
+	if (projectWorkspace?.type !== 'class_seat') return null;
+	const seat = workspaces.find((item) => item.id === projectWorkspace.id);
+	if (!seat || !canMoveToPersonal(seat)) return null;
+	return seatDeployClosedReason(seat.classroom ?? null, now);
 }
 
 /** Only the participant who owns the seat moves its projects, and only out of a class seat. */
