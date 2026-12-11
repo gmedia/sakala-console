@@ -9,6 +9,26 @@ import {
 	type WithReason
 } from './common';
 
+/**
+ * What the node reported at its last heartbeat. `null` means not reported, never zero or unlimited.
+ * The fields after `free_workload_slots` arrived with sakala-api P-28, so an older API leaves them out.
+ */
+const agentCapacitySchema = z.object({
+	memory_total_bytes: z.number().nullable(),
+	memory_available_bytes: z.number().nullable(),
+	active_workloads: z.number().nullable(),
+	maximum_active_workloads: z.number().nullable(),
+	free_workload_slots: z.number().nullable(),
+	cpu_total: z.number().nullable().optional(),
+	cpu_load_1m: z.number().nullable().optional(),
+	disk_total_bytes: z.number().nullable().optional(),
+	disk_available_bytes: z.number().nullable().optional(),
+	disk_minimum_free_bytes: z.number().nullable().optional(),
+	reported_at: z.string().nullable().optional()
+});
+
+export type AdminAgentCapacity = z.infer<typeof agentCapacitySchema>;
+
 export const adminAgentSchema = z.object({
 	id: z.string(),
 	agent_id: z.string(),
@@ -24,6 +44,8 @@ export const adminAgentSchema = z.object({
 	hostname: z.string().nullable(),
 	runtime_network: z.string().nullable(),
 	capabilities: z.array(z.string()),
+	/** Absent from an API older than the capacity field. */
+	capacity: agentCapacitySchema.optional(),
 	active_workload_count: z.number().optional(),
 	open_commands_count: z.number().optional(),
 	registered_at: z.string().nullable(),

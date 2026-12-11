@@ -110,6 +110,22 @@ describe('ProjectDomainsSection', () => {
 		await expect.element(page.getByText('kopi-senja.com', { exact: true })).not.toBeInTheDocument();
 	});
 
+	it('names only frameworks that refuse an unknown host', async () => {
+		vi.mocked(listProjectDomains).mockResolvedValue(
+			parseProjectDomainList(getDomainFixture('domains-verified').body)
+		);
+		renderSection({ fixture: 'pilot-limits-domains-used' });
+		await page.getByText('Aplikasimu menolak domain baru?').click();
+		const hint = page.getByTestId('allowed-hosts-hint');
+		await expect.element(hint).toHaveTextContent('Vite preview: preview.allowedHosts');
+		await expect.element(hint).toHaveTextContent('Vite dev server: server.allowedHosts');
+		await expect.element(hint).toHaveTextContent('Django: ALLOWED_HOSTS');
+		await expect.element(hint).toHaveTextContent('Rails: config.hosts');
+		await expect.element(hint).not.toHaveTextContent('APP_URL');
+		await expect.element(hint).not.toHaveTextContent('Laravel');
+		expect(hint.getByRole('listitem').elements()).toHaveLength(4);
+	});
+
 	it('gives a viewer the domains without a form or actions', async () => {
 		vi.mocked(listProjectDomains).mockResolvedValue([one('domain-check-caa')]);
 		renderSection({ readOnly: true });

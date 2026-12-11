@@ -82,6 +82,8 @@ const parsers: Record<string, (body: unknown) => unknown> = {
 	'deployment-logs': parseDeploymentLogsResponse,
 	agents: parseAdminAgents,
 	'agent-detail': parseAdminAgent,
+	'agents-capacity': parseAdminAgents,
+	'agent-detail-capacity': parseAdminAgent,
 	'agent-revoke': parseAdminAgent,
 	'agent-commands': parseAgentCommands,
 	'agent-command': parseAgentCommand,
@@ -119,6 +121,19 @@ describe('admin schemas against real API responses', () => {
 		});
 		expect(overview.user_growth).toHaveLength(7);
 		expect(overview.new_user_sources.at(-1)?.source).toBeNull();
+	});
+
+	it('reads node capacity from the heartbeat, and an older API without it', () => {
+		const node = parseAdminAgent(fixture('agent-detail-capacity').body);
+		expect(node.capacity).toMatchObject({
+			active_workloads: 17,
+			maximum_active_workloads: 20,
+			cpu_total: 8,
+			cpu_load_1m: 3.12,
+			disk_minimum_free_bytes: 2147483648,
+			reported_at: node.last_seen_at
+		});
+		expect(parseAdminAgent(fixture('agent-detail').body).capacity).toBeUndefined();
 	});
 
 	it('keeps the one-time token on provisioning and never on the node itself', () => {

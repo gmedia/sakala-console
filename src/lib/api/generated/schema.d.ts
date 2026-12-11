@@ -1464,7 +1464,12 @@ export interface paths {
         /** Display a listing of the resource */
         get: operations["projects.deployments.index"];
         put?: never;
-        /** Store a newly created resource in storage */
+        /**
+         * Store a newly created resource in storage
+         * @description Deploys the branch head, or with `commit_sha` that commit once GitHub confirms it is in the branch's history
+         *     (422 on `commit_sha` when it is unknown or not on the branch). The live or kept previous image of that commit
+         *     is reused when nothing that affects the build changed, unless `force_build` is true.
+         */
         post: operations["projects.deployments.store"];
         delete?: never;
         options?: never;
@@ -7875,6 +7880,12 @@ export interface components {
              *     Defaults to `false`.
              */
             force_build?: boolean;
+            /**
+             * @description Deploy this commit instead of the branch head: a Git SHA, 7 to 40
+             *     hexadecimal characters, in the history of `branch`. The response's
+             *     `commit_sha` is the full SHA. Omit it to deploy the branch head.
+             */
+            commit_sha?: string | null;
         };
         /** StoreFeedbackRequest */
         StoreFeedbackRequest: {

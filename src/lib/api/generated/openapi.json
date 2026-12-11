@@ -10283,6 +10283,7 @@
             },
             "post": {
                 "operationId": "projects.deployments.store",
+                "description": "Deploys the branch head, or with `commit_sha` that commit once GitHub confirms it is in the branch's history\n(422 on `commit_sha` when it is unknown or not on the branch). The live or kept previous image of that commit\nis reused when nothing that affects the build changed, unless `force_build` is true.",
                 "summary": "Store a newly created resource in storage",
                 "tags": [
                     "Deployment"
@@ -38675,6 +38676,14 @@
                     "force_build": {
                         "type": "boolean",
                         "description": "`true` always builds a fresh image. Without it, a deployment of the\nlive commit with no build-affecting change reuses the live image.\nDefaults to `false`."
+                    },
+                    "commit_sha": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Deploy this commit instead of the branch head: a Git SHA, 7 to 40\nhexadecimal characters, in the history of `branch`. The response's\n`commit_sha` is the full SHA. Omit it to deploy the branch head.",
+                        "pattern": "^[0-9a-f]{7,40}$"
                     }
                 },
                 "required": [

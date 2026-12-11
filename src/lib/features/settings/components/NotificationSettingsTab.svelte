@@ -37,7 +37,8 @@
 		{
 			category: 'project_issue',
 			title: 'Masalah proyek',
-			description: 'Aplikasi berhenti sendiri, atau auto-deploy dilewati.',
+			description:
+				'Aplikasi berhenti sendiri, auto-deploy dilewati, atau custom domain bermasalah.',
 			email: true
 		}
 	];
