@@ -12,7 +12,10 @@ import {
 	MAX_VALKEYS_RANGE
 } from './profile-defaults';
 
-export type ProfileNumberField = Exclude<keyof LimitProfileFields, 'name' | 'default_region'>;
+export type ProfileNumberField = Exclude<
+	keyof LimitProfileFields,
+	'name' | 'default_region' | 'classroom_seat_limit_profile_id'
+>;
 
 /** The three parts of the form, in page order. Opsional starts closed. */
 export type ProfileFieldGroup = 'workspace' | 'project' | 'optional';
@@ -31,7 +34,7 @@ export const PROFILE_GROUPS: readonly { id: ProfileFieldGroup; title: string; le
 	{
 		id: 'optional',
 		title: 'Opsional',
-		lead: 'Build, tidur, replika, database, bucket, Valkey, custom domain, dan region.'
+		lead: 'Build, tidur, replika, database, bucket, Valkey, custom domain, region, dan kelas.'
 	}
 ];
 
@@ -96,6 +99,73 @@ const VALKEY_FLAG_NOTE =
 /** Managed databases are a limited pilot; the help says so instead of promising them. */
 const DATABASE_PILOT_NOTE =
 	'Database terkelola masih pilot terbatas dan belum tentu tersedia di server ini.';
+
+/**
+ * sakala-api `ClassroomRules`: what the empty host fields of Sakala Learn (ADR-026) follow unless
+ * the server sets `SAKALA_CLASSROOM_DEFAULT_*`.
+ */
+export const SERVER_DEFAULT_MAX_CLASSROOMS = 0;
+export const SERVER_DEFAULT_CLASSROOM_PARTICIPANTS = 10;
+export const SERVER_DEFAULT_CLASSROOM_CONTAINERS = 3;
+export const SERVER_DEFAULT_CLASSROOM_BUILDS = 20;
+
+/** The API's ceilings (`LimitProfile::MAX_CLASSROOMS_CEILING` and the next two). */
+const MAX_CLASSROOMS_RANGE = { min: 0, max: 100 } as const;
+const MAX_CLASSROOM_PARTICIPANTS_RANGE = { min: 0, max: 500 } as const;
+const MAX_CLASSROOM_CAPACITY_RANGE = { min: 0, max: 1000 } as const;
+
+const LEARN_FLAG_NOTE =
+	'Hanya untuk workspace tim, dan hanya kalau server menyalakan kelas (SAKALA_LEARN_ENABLED).';
+
+/** Host fields: on a team's profile they open the team for classes (ADR-026). */
+export const CLASSROOM_PROFILE_FIELDS: readonly ProfileNumberSpec[] = [
+	{
+		key: 'max_classrooms',
+		label: 'Kelas',
+		group: 'optional',
+		...MAX_CLASSROOMS_RANGE,
+		hint: `Kelas yang boleh dibuat tim ini, aktif maupun arsip. 0 berarti tim ini tidak bisa membuat kelas. Kosong berarti ikut bawaan server (${SERVER_DEFAULT_MAX_CLASSROOMS} kalau tidak diubah). ${LEARN_FLAG_NOTE}`,
+		short: 'Kelas per tim. 0 berarti tidak bisa membuat kelas.',
+		optional: true
+	},
+	{
+		key: 'max_classroom_participants',
+		label: 'Peserta per kelas',
+		group: 'optional',
+		...MAX_CLASSROOM_PARTICIPANTS_RANGE,
+		hint: `Peserta aktif ditambah undangan yang masih hidup di setiap kelas tim ini. Kosong berarti ikut bawaan server (${SERVER_DEFAULT_CLASSROOM_PARTICIPANTS} kalau tidak diubah).`,
+		short: 'Termasuk undangan yang masih hidup.',
+		optional: true
+	},
+	{
+		key: 'max_classroom_active_containers',
+		label: 'Container berjalan per kelas',
+		group: 'optional',
+		...MAX_CLASSROOM_CAPACITY_RANGE,
+		hint: `Aplikasi yang boleh berjalan bersamaan dari semua ruang peserta satu kelas, supaya satu kelas tidak menghabiskan node. 0 berarti tidak ada aplikasi peserta yang boleh berjalan. Kosong berarti ikut bawaan server (${SERVER_DEFAULT_CLASSROOM_CONTAINERS} kalau tidak diubah).`,
+		short: 'Semua ruang peserta satu kelas bersama.',
+		optional: true
+	},
+	{
+		key: 'max_classroom_builds_per_hour',
+		label: 'Build per jam per kelas',
+		group: 'optional',
+		...MAX_CLASSROOM_CAPACITY_RANGE,
+		hint: `Build dari semua ruang peserta satu kelas dalam 60 menit terakhir. 0 berarti batas build kelas mati. Kosong berarti ikut bawaan server (${SERVER_DEFAULT_CLASSROOM_BUILDS} kalau tidak diubah).`,
+		short: '0 berarti batas ini mati.',
+		optional: true
+	}
+];
+
+/** The seat profile select's value for "the class seat defaults", which the API takes as `null`. */
+export const DEFAULT_SEAT_PROFILE = '';
+
+export const SEAT_PROFILE_HINT = {
+	label: 'Profil ruang peserta',
+	defaultOption: 'Bawaan ruang peserta',
+	short: 'Untuk ruang peserta yang dibuat sejak sekarang.',
+	full: 'Profil yang dipasang di setiap ruang peserta baru di kelas tim ini. Ruang yang sudah ada tidak berubah. Bawaan ruang peserta: 2 proyek, 1 container, 256 MB, 500 millicore, 4 build per jam, tidur setelah 10 menit, tanpa database, bucket, atau Valkey. Profil ini sendiri tidak bisa dipilih.'
+} as const;
 
 /** The API's own ranges (StoreLimitProfileRequest), so most mistakes show before sending. */
 export const PROFILE_NUMBER_FIELDS: readonly ProfileNumberSpec[] = [
@@ -230,7 +300,8 @@ export const PROFILE_NUMBER_FIELDS: readonly ProfileNumberSpec[] = [
 		hint: `Custom domain semua proyek di workspace, termasuk yang menunggu DNS, gagal, atau nonaktif. 0 berarti workspace ini tidak bisa menambah domain. Menurunkannya tidak menghapus domain yang ada. Kosong berarti ikut bawaan server (${SERVER_DEFAULT_MAX_CUSTOM_DOMAINS} kalau tidak diubah). ${CUSTOM_DOMAIN_FLAG_NOTE}`,
 		short: 'Semua domain proyek, termasuk yang gagal.',
 		optional: true
-	}
+	},
+	...CLASSROOM_PROFILE_FIELDS
 ];
 
 /** The region's line under its field, and the whole rule behind "Pelajari". */
@@ -321,9 +392,14 @@ export function invalidProfileLabels(
 }
 
 /** Whether any optional field holds a value, which keeps the Opsional group open. */
-export function hasOptionalValue(values: ProfileNumberValues, region = ANY_REGION): boolean {
+export function hasOptionalValue(
+	values: ProfileNumberValues,
+	region = ANY_REGION,
+	seatProfile = DEFAULT_SEAT_PROFILE
+): boolean {
 	return (
 		region !== ANY_REGION ||
+		seatProfile !== DEFAULT_SEAT_PROFILE ||
 		PROFILE_NUMBER_FIELDS.some(
 			(field) => field.optional && rawProfileValue(values, field.key) !== ''
 		)
@@ -338,7 +414,8 @@ export function profilePayload(
 	name: string,
 	values: ProfileNumberValues,
 	region = ANY_REGION,
-	followsDefault: ReadonlySet<ProfileNumberField> = NO_DEFAULT_FIELDS
+	followsDefault: ReadonlySet<ProfileNumberField> = NO_DEFAULT_FIELDS,
+	seatProfile = DEFAULT_SEAT_PROFILE
 ): Partial<LimitProfileFields> & Pick<LimitProfileFields, 'name' | 'default_region'> {
 	const numbers = Object.fromEntries(
 		PROFILE_NUMBER_FIELDS.flatMap((field) => {
@@ -347,5 +424,10 @@ export function profilePayload(
 			return [[field.key, raw ? Number(raw) : null]];
 		})
 	) as Partial<Pick<LimitProfileFields, ProfileNumberField>>;
-	return { ...numbers, name: name.trim(), default_region: region || null };
+	return {
+		...numbers,
+		name: name.trim(),
+		default_region: region || null,
+		classroom_seat_limit_profile_id: seatProfile || null
+	};
 }

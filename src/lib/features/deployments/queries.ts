@@ -100,7 +100,8 @@ export function applyRealtimeDeploymentUpdate(
 			finished_at: finished_at ?? cached.data.finished_at,
 			commit_sha: commit_sha ?? cached.data.commit_sha,
 			commit_message: commit_message ?? cached.data.commit_message,
-			queue_state: status === 'queued' ? cached.data.queue_state : null
+			queue_state: status === 'queued' ? cached.data.queue_state : null,
+			queue_position: status === 'queued' ? cached.data.queue_position : null
 		}
 	});
 	return !finished;

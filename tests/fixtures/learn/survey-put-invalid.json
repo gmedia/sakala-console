@@ -1,0 +1,11 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Pilihan reuse tidak tersedia. Pilih salah satu opsi yang ada. (dan 2 kesalahan lainnya)",
+		"errors": {
+			"reuse": ["Pilihan reuse tidak tersedia. Pilih salah satu opsi yang ada."],
+			"technical_questions": ["Kolom technical questions wajib diisi."],
+			"suggestion": ["Kolom suggestion paling banyak 2000 karakter."]
+		}
+	}
+}

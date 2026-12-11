@@ -61,6 +61,22 @@ export const adminFeedbackSchema = z.object({
 		.object({ id: z.string(), name: z.string(), slug: z.string(), deleted: z.boolean() })
 		.nullable(),
 	deployment_id: z.string().nullable(),
+	/**
+	 * The end-of-class survey answer (category `learn_pilot`), null for every other category and
+	 * missing from an API before sakala-api #240. The suggestion is `message`, which may be empty.
+	 */
+	survey: z
+		.object({
+			/** Both null once the class is deleted; the answer stays. */
+			classroom_id: z.string().nullable(),
+			classroom_name: z.string().nullable(),
+			/** `yes`, `maybe`, `no`; read as strings. */
+			reuse: z.string(),
+			/** `fewer`, `same`, `more`. */
+			technical_questions: z.string()
+		})
+		.nullable()
+		.default(null),
 	created_at: z.string().nullable(),
 	updated_at: z.string().nullable()
 });

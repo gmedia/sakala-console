@@ -42,8 +42,9 @@ export const classroomParticipantSchema = z.object({
 	/** The enrollment; for an invitation also `{invitation}` to send again and revoke. */
 	id: z.string(),
 	/**
-	 * `invited`, `expired`, `active`, or `ended` (the account was deleted). Worked out when read, so
-	 * an expired invitation shows as expired without waiting for the sweep.
+	 * `invited`, `expired`, `active`, `removed` (a teacher took them out; the seat sleeps until
+	 * `seat_deletes_at`), or `ended` (the account was deleted, or the class was purged). Worked out
+	 * when read, so an expired invitation shows as expired without waiting for the sweep.
 	 */
 	status: z.string(),
 	/** `link` or `csv`. */
@@ -70,7 +71,17 @@ export const classroomParticipantSchema = z.object({
 	invited_at: z.string().nullable(),
 	/** When an invitation not accepted yet stops (or stopped) working. */
 	invite_expires_at: z.string().nullable(),
-	joined_at: z.string().nullable()
+	joined_at: z.string().nullable(),
+	/**
+	 * When a teacher took the participant out; null for other rows. This and `seat_deletes_at` come
+	 * with the end of a class (sakala-api #238); an older API leaves them out.
+	 */
+	removed_at: z.string().nullable().default(null),
+	/**
+	 * When the seat and its projects go: for `removed` 14 days after `removed_at` (or the class's
+	 * `purge_at` when sooner), for `active` the class's `purge_at` once it ended. Null otherwise.
+	 */
+	seat_deletes_at: z.string().nullable().default(null)
 }) satisfies z.ZodType<ParticipantContract>;
 export type ClassroomParticipant = z.output<typeof classroomParticipantSchema>;
 
@@ -200,11 +211,28 @@ export async function removeClassroomStaff(classroomId: string, staffId: string)
 	});
 }
 
+/**
+ * Takes an active participant out of the class: their projects sleep, deploys there are refused
+ * with CLASSROOM_PARTICIPANT_REMOVED, and the seat is deleted 14 days later unless they move their
+ * projects first. 404 without a code for a row that is not an active participant of the class.
+ */
+export async function removeClassroomParticipant(
+	classroomId: string,
+	enrollmentId: string
+): Promise<ClassroomParticipant> {
+	return parseParticipant(
+		await apiRequest<unknown>(
+			`${classroomPath(classroomId)}/participants/${encodeURIComponent(enrollmentId)}`,
+			{ method: 'DELETE' }
+		)
+	);
+}
+
 export type ParticipantQuery = {
 	page: number;
 	/** 1 to 100; the API's default is 25. */
 	perPage: number;
-	/** `invited`, `expired`, `active`, or `ended`; all rows without it. */
+	/** `invited`, `expired`, `active`, `removed`, or `ended`; all rows without it. */
 	status?: string;
 };
 

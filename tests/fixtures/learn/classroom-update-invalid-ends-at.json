@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kolom ends at harus berupa tanggal setelah now.",
+		"errors": {
+			"ends_at": ["Kolom ends at harus berupa tanggal setelah now."]
+		}
+	}
+}

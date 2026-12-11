@@ -1,0 +1,11 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Pilihan classroom seat limit profile id tidak bisa dipakai. Pilih opsi lain.",
+		"errors": {
+			"classroom_seat_limit_profile_id": [
+				"Pilihan classroom seat limit profile id tidak bisa dipakai. Pilih opsi lain."
+			]
+		}
+	}
+}

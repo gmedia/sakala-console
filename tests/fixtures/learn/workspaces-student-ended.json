@@ -1,0 +1,71 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a23875-aad1-7553-af95-e5ee42647c86",
+				"name": "Dewi Anggraini",
+				"slug": "dewi",
+				"type": "personal",
+				"role": "owner",
+				"limit_profile": {
+					"id": "01a23875-ac0c-7595-93b8-bca251989f29",
+					"name": "Pribadi"
+				},
+				"default_region": null,
+				"projects_count": 2,
+				"active_deployments_count": 0,
+				"classroom": null,
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23875-ab12-73a9-a73d-85b7398941a4",
+				"name": "Kelas singkat · Kursi 1",
+				"slug": "kelas-singkat-kursi-1",
+				"type": "class_seat",
+				"role": "owner",
+				"limit_profile": {
+					"id": "01a23875-aab9-7b43-b33d-d5861fa0918a",
+					"name": "Ruang peserta Informatika"
+				},
+				"default_region": null,
+				"projects_count": 1,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23875-aac9-7570-9761-14b1d4130caf",
+					"name": "Kelas singkat",
+					"status": "archived",
+					"ends_at": "2026-12-06T03:00:00+00:00",
+					"purge_at": "2027-01-05T03:00:00+00:00",
+					"seat_status": "active",
+					"seat_deletes_at": "2027-01-05T03:00:00+00:00"
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			},
+			{
+				"id": "01a23875-aad9-7706-bdfb-36b556d513ed",
+				"name": "Pemrograman Web A · Kursi 1",
+				"slug": "pemrograman-web-a-kursi-1",
+				"type": "class_seat",
+				"role": "owner",
+				"limit_profile": {
+					"id": "01a23875-aab9-7b43-b33d-d5861fa0918a",
+					"name": "Ruang peserta Informatika"
+				},
+				"default_region": null,
+				"projects_count": 1,
+				"active_deployments_count": 0,
+				"classroom": {
+					"id": "01a23875-aac3-7a87-8fe3-eec5cb82bb5f",
+					"name": "Pemrograman Web A",
+					"status": "active",
+					"ends_at": "2027-02-12T17:00:00+00:00",
+					"purge_at": null,
+					"seat_status": "active",
+					"seat_deletes_at": null
+				},
+				"created_at": "2026-12-01T03:00:00+00:00"
+			}
+		]
+	}
+}

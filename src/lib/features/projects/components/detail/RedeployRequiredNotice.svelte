@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Button from '$lib/components/ui/Button.svelte';
+	import { useSeatDeployClosed } from '$lib/features/learn/seat-deploy.svelte';
 	import { useProjectRedeploy } from '../../detail/use-project-redeploy.svelte';
 	import {
 		PENDING_CHANGES_COPY,
@@ -11,7 +12,7 @@
 
 	type Props = {
 		project: Pick<Project, 'id' | 'branch'> &
-			Partial<Pick<Project, 'auto_deploy_pause' | 'pending_changes'>>;
+			Partial<Pick<Project, 'auto_deploy_pause' | 'pending_changes' | 'workspace'>>;
 		/** The plain sentence, for an API or a live deployment that does not say what changed. */
 		message: string;
 	};
@@ -25,6 +26,8 @@
 	const rows = $derived(
 		summary && project.pending_changes ? pendingChangeRows(project.pending_changes) : []
 	);
+	// A class seat that closed refuses deploys; the seat's notice at the top of the page says why.
+	const seatDeploy = useSeatDeployClosed(() => project);
 </script>
 
 <div
@@ -77,7 +80,7 @@
 	<Button
 		variant={paused ? 'secondary' : 'primary'}
 		onclick={() => redeploy.trigger()}
-		disabled={redeploy.isProcessing}
+		disabled={redeploy.isProcessing || seatDeploy.closed}
 		class="shrink-0"
 	>
 		{redeploy.isProcessing ? REDEPLOY_REQUIRED_COPY.busy : REDEPLOY_REQUIRED_COPY.action}
