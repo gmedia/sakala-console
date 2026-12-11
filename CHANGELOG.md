@@ -4,6 +4,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-07
+
 ### Added
 
 - Leaving a project with unsaved changes on Pengaturan Umum or Build dan start now asks first (M-18): a link, Back, or Forward to a page outside the project opens "Simpan perubahan dulu?" with Simpan (saves, then goes on), Buang perubahan, and Tetap di sini; Simpan is left out while a field holds a value the API would refuse, and a failed save keeps the dialog open with the error. Closing the tab or reloading gets the browser's own prompt. Moving between the project's tabs and settings pages never asks, and nothing asks after a save. Switching workspace in the sidebar asks with the same dialog before the workspace changes. The Console's own moves (Redeploy, deleting the project, an ended session) are not asked about. The guard is a shared `LeaveGuard` component with one registry, so other forms can use it, and a control that leaves without a navigation calls `confirmLeave()`.
@@ -12,12 +14,10 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - Account settings get a "Kampus" tab (`/settings?tab=campus`): type the campus email (the account email is suggested when it already ends in `.ac.id`), "Kirim kode", then type the 6-digit code from the mail. The tab shows one badge and one sentence per state: Terverifikasi with the institution and the end date, Masa tenggang with the day the profile is released, Berakhir, and Dicabut with the admin's reason. "Verifikasi ulang" appears from 60 days before the end and during grace, "Ganti email" keeps the claim in force until the new code is confirmed, and "Lepas verifikasi" sits in the danger zone behind a confirmation. When an admin's limit profile wins, one sentence says so. Every refusal code has its own sentence, placed under the email or code field it is about, and a rate limit says the wait in minutes from `retry_after_seconds`. The rules (code valid 30 minutes, 12 months plus 30 days of grace, one address per account, databases locked but not deleted) sit behind one "Pelajari".
 - Admin: "Verifikasi kampus" in the menu (only with the flag on) opens two pages joined by a section navigation. "Klaim" (`/admin/institution-verifications`) lists every claim with account, address, institution, status, and the date that matters, filters by search, status, and "Berakhir > 90 hari", and revokes a claim or allows a revoked address again, each with a reason. "Domain institusi" (`/admin/institution-domains`) adds a domain with a display name and an optional block, renames, blocks with a note for other admins, and unblocks.
 - Admin user detail shows the account's campus claim and links to its claims.
-
 - Sakala Learn, first slice (ADR-026, requires gmedia/sakala-api#227 with `SAKALA_LEARN_ENABLED`). Nothing new shows, and no class endpoint is called, unless `pilot-limits` says `learn.enabled`.
 - "Kelas" in the menu for a team opened for classes: the list with the class quota as a badge, "Buat kelas" (`/kelas/baru`: name, end date, archive days 7 to 90 with 30 by default, ask for NIM), and a class page (`/kelas/{id}`) with status, participants against the limit, the class link (make, copy again after a reload, replace, revoke, valid until), and deleting an empty class. A class with participants explains why it stays (`CLASSROOM_NOT_EMPTY`). Mentors read the page without the link or deleting.
 - The class link page `/kelas/gabung/{token}` works without signing in: class, workspace, teachers, NIM, and how long the link runs. Signing in comes back to it without the token in the sign-in address; "Gabung" asks for the NIM when the class does, then opens the participant's class seat. Every refusal (`CLASSROOM_INVITE_INVALID`, `CLASSROOM_ARCHIVED`, `CLASSROOM_FULL`, `CLASSROOM_ALREADY_JOINED` with a way into the seat, `EMAIL_VERIFICATION_REQUIRED`) has its own title and sentence. The page and the image send `Referrer-Policy: no-referrer`.
 - Class seats (`class_seat`) get their own "Kelas" group in the workspace switcher and a "Kelas" badge with the class name in the header. Renaming, deleting, inviting, and leaving are not offered there, and the seat's limits come from its own `pilot-limits`. Seats a teacher reads as a viewer stay out of the switcher and open from the Kelas page.
-
 - Sakala Learn, staff and roster (ADR-026 slice C2, requires gmedia/sakala-api#228). A class now has three sections, Ringkasan, Peserta, and Pengaturan.
 - Peserta (`/kelas/{id}/peserta`): the class link card moves here, above a roster of every row with its status as a badge (Diundang, Aktif, Kedaluwarsa, Keluar), the CSV address on CSV rows only, the NIM when the class asks for it, and the account that accepted (name when it differs, username, GitHub username; never the account's email). Places show as one meter: active participants and live invitations against the limit. Teachers send an invitation again or revoke it per row; a daily email limit (`CLASSROOM_INVITE_RATE_LIMITED`) says that nothing went out and when to try again. A status filter and pages live in the address once the roster is longer than a page.
 - Unggah CSV (`/kelas/{id}/peserta/impor`): the accepted format in four facts (column headers, comma or semicolon, UTF-8, 200 rows and 256 KB) with a sample file to download, a drop zone or file button, then a preview split into ready, skipped, and with problems, numbered like the spreadsheet, with one sentence per issue (including `name_invalid` and the new meaning of `already_participant`) and the other line of a duplicate. Invisible characters in a name show as `⟨U+202E⟩`. "Undang N peserta" sends the same file again; it is held, with the reason, when nothing is ready or the rows do not fit, and a refused import explains `remaining`.
@@ -48,9 +48,11 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ### Fixed
 
+- **One scroll area in the app and admin shells (#191).** On long pages the document scrolled as well as the content, which showed two scrollbars and slid the shell up, leaving empty space under the sidebar: absolutely positioned content such as visually hidden labels used the viewport as its containing block. `<main>` is now `relative`, and the DOM audit flags a scrolling document on every page.
+- **The schedule form reads cron in natural Indonesian (#191).** Common shapes say "Setiap jam, pada menit ke-03", "Setiap hari pukul 02.03", or "Setiap Senin sampai Jumat pukul 09.00" instead of cronstrue's "Pada 3 menit melewati jam"; other shapes keep cronstrue. Preset labels match the preview, and the expression hint lists the field order.
 - Kampus tab under an admin's limit profile (`profile_source: admin`): grace says "Email ini tetap tercatat di akunmu sampai ...", renewal near the end says only "Berakhir ...", and releasing says the address stays 30 days and the admin's limits do not change, instead of the campus limits "tetap berlaku" (ADR-025 staging test, 30 November).
 - `CAMPUS_EMAIL_NOT_ELIGIBLE` with `reason: address` (quotes, brackets, or accented letters before the `@`) asks to write the address without them, instead of asking for an .ac.id ending it already has. Needs gmedia/sakala-api#224; an API without `reason` gets the .ac.id sentence as before.
-
+- Email addresses in tables (campus claims, admin users and user detail, workspace members, profile) break only after `@` or a dot and keep a minimum column width, instead of breaking mid-word (#182).
 - "Salin ringkasan error" no longer changes a line that is already redacted: `Authorization: [REDACTED]` from sakala-agent or the API became `Authorization: [[REDACTED]]`, and `Bearer [REDACTED]` became `Bearer [REDACTED]]`. The same fix as gmedia/sakala-api for the Authorization rule, including masking the credential sakala-agent leaves after `Authorization: [REDACTED]` for a Basic or Token header, and every line in the redaction tests is checked to redact to the same text twice with balanced brackets.
 
 ### Security
@@ -394,7 +396,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - `static/icons/load.svg`, whose origin is not recorded, the 1.26 MB `bg.png`, and unused logo files.
 - Dead code: `ApiStatusCard`, `ConfirmDialog`, `Select`, the system status resource, and `api/envelope.ts`.
 
-[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.14.0...HEAD
+[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/gmedia/sakala-console/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/gmedia/sakala-console/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/gmedia/sakala-console/compare/v0.12.1...v0.13.0
 [0.12.1]: https://github.com/gmedia/sakala-console/compare/v0.12.0...v0.12.1
