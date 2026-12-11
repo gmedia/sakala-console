@@ -18,6 +18,8 @@
 	import FilterSelect from '../FilterSelect.svelte';
 	import ListPagination from '../ListPagination.svelte';
 	import ReasonDialog from '../ReasonDialog.svelte';
+	import NodeCapacityMeters from '../NodeCapacityMeters.svelte';
+	import { CAPACITY_HELP, nodeCapacity } from '../../node-capacity';
 	import TokenOnceDialog from '../TokenOnceDialog.svelte';
 	import { publicConfig } from '$lib/config/public';
 	import {
@@ -110,6 +112,7 @@
 		}
 	}
 
+	const capacity = $derived(agent ? nodeCapacity(agent) : null);
 	const revoked = $derived(agent?.auth_status === 'revoked');
 	const steps = $derived(agent ? deriveAdminAgentSteps(agent) : []);
 	const dangerActions = $derived([
@@ -175,7 +178,6 @@
 					label: 'Keadaan yang diminta',
 					value: DESIRED_STATE[agent.desired_state] ?? agent.desired_state
 				},
-				{ label: 'Workload aktif', value: formatNumber(agent.active_workload_count ?? 0) },
 				{ label: 'Command terbuka', value: formatNumber(agent.open_commands_count ?? 0) },
 				{ label: 'Prefix token', value: agent.token_prefix, mono: true },
 				{ label: 'Terdaftar', value: formatWibDateTime(agent.registered_at) },
@@ -188,6 +190,40 @@
 				{ label: 'Deskripsi', value: agent.description }
 			]}
 		/>
+
+		{#if capacity}
+			<section aria-labelledby="node-capacity" class="flex flex-col gap-3">
+				<div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+					<h2 id="node-capacity" class="text-base">Kapasitas</h2>
+					<p class="text-xs text-muted">
+						{formatNumber(agent.active_workload_count ?? 0)} proyek dilayani
+						{#if capacity.reported && capacity.reportedAt}
+							<span aria-hidden="true">·</span> Diukur: {formatRelativeTime(capacity.reportedAt)}
+						{/if}
+					</p>
+				</div>
+				{#if !capacity.reported}
+					<p class="text-sm text-muted">
+						{agent.last_seen_at
+							? 'Belum ada data. Node tidak melaporkan kapasitasnya.'
+							: 'Belum ada data. Node belum mengirim heartbeat.'}
+					</p>
+				{:else}
+					{#if capacity.stale}
+						<p class="text-sm text-warning-dark">
+							Node offline. Angka ini dari heartbeat terakhir, {formatWibDateTime(
+								capacity.reportedAt
+							)}.
+						</p>
+					{/if}
+					<NodeCapacityMeters {capacity} />
+				{/if}
+				<LearnMore topic="kapasitas node">
+					<p>{CAPACITY_HELP.source}</p>
+					<p>{CAPACITY_HELP.thresholds}</p>
+				</LearnMore>
+			</section>
+		{/if}
 
 		<section aria-labelledby="command-history" class="flex flex-col gap-3">
 			<h2 id="command-history" class="text-base">Riwayat command</h2>
