@@ -23,6 +23,7 @@
 		feedbackStatus,
 		formatWibDateTime
 	} from '../../format';
+	import { surveyAnswerLabel } from '$lib/features/learn/lifecycle';
 
 	const SPEC = {
 		search: 'text',
@@ -123,7 +124,27 @@
 									{FEEDBACK_CATEGORIES[feedback.category] ?? feedback.category}
 								</p>
 								<!-- Written by the user: always text, never HTML. -->
-								<p class="mt-1 wrap-anywhere whitespace-pre-line">{feedback.message}</p>
+								{#if feedback.message}
+									<p class="mt-1 wrap-anywhere whitespace-pre-line">{feedback.message}</p>
+								{:else if feedback.survey}
+									<p class="mt-1 text-muted">Tanpa saran</p>
+								{/if}
+								{#if feedback.survey}
+									<dl class="mt-2 flex flex-col gap-1 text-xs" data-testid="feedback-survey">
+										<div class="flex flex-wrap gap-x-1">
+											<dt class="text-muted">Pakai lagi:</dt>
+											<dd class="font-medium">
+												{surveyAnswerLabel('reuse', feedback.survey.reuse)}
+											</dd>
+										</div>
+										<div class="flex flex-wrap gap-x-1">
+											<dt class="text-muted">Pertanyaan teknis:</dt>
+											<dd class="font-medium">
+												{surveyAnswerLabel('trend', feedback.survey.technical_questions)}
+											</dd>
+										</div>
+									</dl>
+								{/if}
 							</td>
 							<td class="px-4 py-3">
 								<a
@@ -136,7 +157,15 @@
 								</p>
 							</td>
 							<td class="px-4 py-3">
-								{#if feedback.project}
+								{#if feedback.survey}
+									{#if feedback.survey.classroom_id}
+										<a
+											href={resolve(`/admin/classrooms/${feedback.survey.classroom_id}`)}
+											class="inline-flex min-h-6 items-center underline underline-offset-2"
+											>{feedback.survey.classroom_name ?? 'Kelas'}</a
+										>
+									{:else}<span class="text-muted">Kelas dihapus</span>{/if}
+								{:else if feedback.project}
 									{#if feedback.project.deleted}{feedback.project.name} (dihapus){:else}
 										<a
 											href={resolve(`/admin/projects/${feedback.project.id}`)}

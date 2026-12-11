@@ -43,7 +43,12 @@ vi.mock('$lib/api/resources/admin/accounts', async (importOriginal) => ({
 	getLimitProfile: vi.fn(),
 	createLimitProfile: vi.fn(),
 	updateLimitProfile: vi.fn(),
-	getAdminWorkspace: vi.fn()
+	getAdminWorkspace: vi.fn(),
+	// The class seat profile select lists the other profiles; no request leaves the test.
+	listLimitProfiles: vi.fn().mockResolvedValue({
+		data: [],
+		meta: { current_page: 1, from: null, last_page: 1, per_page: 100, to: null, total: 0 }
+	})
 }));
 
 const created = parseLimitProfile(createdFixture.body);
@@ -140,7 +145,12 @@ describe('creating a limit profile', () => {
 			max_valkeys: null,
 			max_valkey_memory_mb: null,
 			max_custom_domains: null,
+			max_classrooms: null,
+			max_classroom_participants: null,
+			max_classroom_active_containers: null,
+			max_classroom_builds_per_hour: null,
 			default_region: null,
+			classroom_seat_limit_profile_id: null,
 			reason: 'Pilot magang'
 		});
 		await expect.poll(() => vi.mocked(goto).mock.calls[0]?.[0]).toBe('/admin/limit-profiles');
@@ -210,7 +220,12 @@ describe('creating a limit profile', () => {
 			max_valkeys: null,
 			max_valkey_memory_mb: null,
 			max_custom_domains: null,
+			max_classrooms: null,
+			max_classroom_participants: null,
+			max_classroom_active_containers: null,
+			max_classroom_builds_per_hour: null,
 			default_region: null,
+			classroom_seat_limit_profile_id: null,
 			reason: 'Pilot fakultas'
 		});
 		for (const key of [

@@ -1,0 +1,72 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a23875-ab12-7f99-a73d-85b73a3a9ac2",
+				"status": "ended",
+				"source": "link",
+				"invited_name": null,
+				"invited_email": null,
+				"student_number": null,
+				"account": null,
+				"seat_workspace_id": null,
+				"invited_at": null,
+				"invite_expires_at": null,
+				"joined_at": "2026-12-01T03:00:00+00:00",
+				"removed_at": null,
+				"seat_deletes_at": null
+			},
+			{
+				"id": "01a23875-ab18-7d78-8d2c-516dc848815c",
+				"status": "ended",
+				"source": "link",
+				"invited_name": null,
+				"invited_email": null,
+				"student_number": null,
+				"account": null,
+				"seat_workspace_id": null,
+				"invited_at": null,
+				"invite_expires_at": null,
+				"joined_at": "2026-12-01T03:00:00+00:00",
+				"removed_at": null,
+				"seat_deletes_at": null
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a23875-aac9-7570-9761-14b1d4130caf/participants?page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a23875-aac9-7570-9761-14b1d4130caf/participants?page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a23875-aac9-7570-9761-14b1d4130caf/participants?page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/app/classrooms/01a23875-aac9-7570-9761-14b1d4130caf/participants",
+			"per_page": 25,
+			"to": 2,
+			"total": 2
+		}
+	}
+}

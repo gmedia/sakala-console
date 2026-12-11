@@ -1,0 +1,10 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Proyek ini sedang di-deploy. Pindahkan setelah deployment-nya selesai.",
+		"code": "PROJECT_MOVE_BLOCKED",
+		"reason": "deployment_in_progress",
+		"resource_type": null,
+		"resource_name": null
+	}
+}

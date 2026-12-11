@@ -14,7 +14,12 @@
 	import Dialog from '$lib/components/ui/Dialog.svelte';
 	import Pagination from '$lib/components/ui/Pagination.svelte';
 	import { useActiveWorkspace } from '$lib/features/workspaces/access.svelte';
-	import { createResendInvitationMutation, createRevokeInvitationMutation } from '../mutations';
+	import {
+		createRemoveParticipantMutation,
+		createResendInvitationMutation,
+		createRevokeInvitationMutation
+	} from '../mutations';
+	import { REMOVE_COPY, removeErrorMessage } from '../lifecycle';
 	import { classroomPhase, isTeacher, learnErrorMessage } from '../presentation';
 	import { createClassroomParticipantsQuery } from '../queries';
 	import {
@@ -54,8 +59,45 @@
 	);
 	const rows = $derived(query.data?.data ?? []);
 	const meta = $derived(query.data?.meta);
-	// Filtering helps once the roster is longer than a page, or while a filter is on.
-	const showFilter = $derived(Boolean(status) || (meta?.total ?? 0) > PARTICIPANTS_PER_PAGE);
+	// Filtering helps once the roster is longer than a page, while a filter is on, or once someone
+	// was taken out, so the removed rows can be listed apart.
+	const showFilter = $derived(
+		Boolean(status) ||
+			(meta?.total ?? 0) > PARTICIPANTS_PER_PAGE ||
+			rows.some((row) => row.status === 'removed')
+	);
+	const canRemove = $derived(teacher && classroom.status !== 'purged');
+	const removeMutation = createRemoveParticipantMutation();
+	let removeTarget = $state<ClassroomParticipant | null>(null);
+	let removeOpen = $state(false);
+	let removeTrigger: HTMLElement | null = null;
+	let removeError = $state<string | null>(null);
+
+	function askRemove(row: ClassroomParticipant, trigger: HTMLElement) {
+		actionError = null;
+		removeError = null;
+		removeTarget = row;
+		removeTrigger = trigger;
+		removeOpen = true;
+	}
+
+	async function handleRemove() {
+		const row = removeTarget;
+		if (!row || busyId) return;
+		busyId = row.id;
+		removeError = null;
+		try {
+			await removeMutation.mutateAsync({ classroomId: classroom.id, enrollmentId: row.id });
+			// The row stays, now removed, without the button: focus goes to the list's heading.
+			removeTrigger = document.getElementById('roster-heading');
+			removeOpen = false;
+			toast.success(REMOVE_COPY.done(participantName(row)));
+		} catch (error) {
+			removeError = removeErrorMessage(error);
+		} finally {
+			busyId = null;
+		}
+	}
 
 	const resend = createResendInvitationMutation();
 	const revoke = createRevokeInvitationMutation();
@@ -223,6 +265,8 @@
 				onResend={handleResend}
 				onRevoke={askRevoke}
 				onOpenSeat={openSeat}
+				{canRemove}
+				onRemove={askRemove}
 			/>
 			{#if meta}
 				<Pagination
@@ -249,4 +293,27 @@
 		Tautan di email undangan langsung tidak berlaku dan tempatnya kosong lagi. Nama, email, dan NIM
 		dari CSV ikut dihapus.
 	</p>
+</Dialog>
+
+<Dialog
+	bind:open={removeOpen}
+	variant="destructive"
+	title={REMOVE_COPY.title(removeTarget ? participantName(removeTarget) : 'peserta ini')}
+	confirmLabel={removeMutation.isPending ? REMOVE_COPY.busy : REMOVE_COPY.action}
+	loading={removeMutation.isPending}
+	returnFocus={() => removeTrigger}
+	onConfirm={handleRemove}
+>
+	<div class="flex flex-col gap-3 text-sm text-foreground" data-testid="remove-participant-dialog">
+		<ul class="list-disc space-y-1 pl-5">
+			{#each REMOVE_COPY.consequences as line (line)}
+				<li>{line}</li>
+			{/each}
+		</ul>
+		{#if removeError}
+			<p role="alert" class="rounded-control border border-error/20 bg-error/10 px-3 py-2">
+				{removeError}
+			</p>
+		{/if}
+	</div>
 </Dialog>

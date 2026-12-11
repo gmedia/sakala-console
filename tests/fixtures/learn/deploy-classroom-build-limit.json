@@ -1,0 +1,13 @@
+{
+	"status": 429,
+	"body": {
+		"message": "Kelas ini sudah menjalankan 2 build dalam 60 menit terakhir, dan itu batas kelas. Coba deploy sekitar 40 menit lagi.",
+		"code": "CLASSROOM_BUILD_LIMIT",
+		"limit": 2,
+		"in_use": 2,
+		"retry_after": 2400
+	},
+	"headers": {
+		"retry-after": "2400"
+	}
+}

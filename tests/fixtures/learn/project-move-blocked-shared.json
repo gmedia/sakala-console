@@ -1,0 +1,10 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Database profil-db juga dipakai proyek lain di ruang ini, jadi tidak bisa ikut pindah. Lepaskan dari proyek lain itu dulu.",
+		"code": "PROJECT_MOVE_BLOCKED",
+		"reason": "resource_shared",
+		"resource_type": "database",
+		"resource_name": "profil-db"
+	}
+}
