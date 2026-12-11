@@ -10,6 +10,7 @@ import {
 describe('unsubscribe links', () => {
 	it('names the three email categories in Indonesian, and nothing else', () => {
 		expect(emailCategoryLabel('deployment_failure')).toBe('Deployment gagal');
+		expect(emailCategoryLabel('project_issue')).toMatch(/^Masalah proyek \(.*custom domain/);
 		expect(emailCategoryLabel('workspace')).toBeNull();
 		expect(emailCategoryLabel(null)).toBeNull();
 	});

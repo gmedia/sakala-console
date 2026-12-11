@@ -21,6 +21,11 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 - The admin limit profile form asks with the Console's dialog instead of the browser's `confirm()`, like every other form.
 
+### Fixed
+
+- The custom domain hint "Aplikasimu menolak domain baru?" names only settings that make a framework refuse an unknown `Host`: Vite `preview.allowedHosts` and `server.allowedHosts`, Django `ALLOWED_HOSTS`, and Rails `config.hosts`. Laravel `APP_URL` is gone from it, because Laravel does not refuse a host.
+- The "Masalah proyek" notification row and the unsubscribe page say the category also covers custom domain problems, which the API already sends under `project_issue`.
+
 ## [0.15.0] - 2026-12-07
 
 ### Added

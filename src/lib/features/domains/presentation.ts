@@ -104,10 +104,15 @@ export const DOMAIN_COPY = {
 	addFailed: 'Domain belum ditambahkan. Muat ulang halaman, lalu coba lagi.',
 	allowedHostsTitle: 'Aplikasimu menolak domain baru?',
 	allowedHostsBody: 'Tambahkan domainnya ke pengaturan host framework-mu:',
+	/**
+	 * Only frameworks that refuse a request whose `Host` they do not know. Laravel is not one:
+	 * `APP_URL` shapes the links it builds but never refuses a host.
+	 */
 	allowedHosts: [
-		{ framework: 'Vite', setting: 'preview.allowedHosts' },
+		{ framework: 'Vite preview', setting: 'preview.allowedHosts' },
+		{ framework: 'Vite dev server', setting: 'server.allowedHosts' },
 		{ framework: 'Django', setting: 'ALLOWED_HOSTS' },
-		{ framework: 'Laravel', setting: 'APP_URL' }
+		{ framework: 'Rails', setting: 'config.hosts' }
 	],
 	kindApex: 'Domain utama',
 	kindSubdomain: 'Subdomain'
