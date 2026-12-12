@@ -302,6 +302,12 @@ describe('the app block by state', () => {
 		expect(topology.summary).not.toMatch(/port|replika|tidur/);
 	});
 
+	it('never warns about replica health on a static site, even from a reported 0', () => {
+		const app = block(topologyOf({ serving_mode: 'files', replicas_ready: 0 }), 'app');
+		expect(app?.tone).toBe('live');
+		expect(app?.replicas).toBeNull();
+	});
+
 	it('dims the runtime and keeps the network awake while the app sleeps', () => {
 		const topology = topologyOf({ runtime_status: 'sleeping', replicas: 2 });
 		expect(topology.asleep).toBe(true);

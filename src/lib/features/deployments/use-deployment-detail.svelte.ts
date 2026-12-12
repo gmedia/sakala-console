@@ -12,6 +12,7 @@ import {
 } from './queries';
 import { normalizeDeploymentTimeline } from './deployment-normalization';
 import { getImageBuildState } from './image-reuse-presentation';
+import { servesFiles } from '$lib/features/projects/serving';
 import {
 	getBannerStatusFromDeploymentStatus,
 	deriveLiveInfoTimestamp,
@@ -125,8 +126,11 @@ export function useDeploymentDetail(projectId: () => string, deploymentId: () =>
 			return deploymentQuery.data?.servingUnconfirmed ? 'unconfirmed' : 'superseded';
 		}
 		if (project?.runtime_status === 'crashed') return 'crash_looping';
-		// Asleep is normal for a quiet project, not a deployment that stopped serving.
-		if (project?.runtime_status === 'sleeping' && project.status !== 'suspended') return 'sleeping';
+		// Asleep is normal for a quiet project, not a deployment that stopped serving. A static site
+		// served as files never sleeps, so a stale `sleeping` there reads as serving, as in the header.
+		if (project?.runtime_status === 'sleeping' && project.status !== 'suspended') {
+			return servesFiles(project) ? 'live' : 'sleeping';
+		}
 		return project && !isProjectServing(project) ? 'not_serving' : 'live';
 	});
 	const events = $derived(deploymentEventsQuery.data?.data ?? []);

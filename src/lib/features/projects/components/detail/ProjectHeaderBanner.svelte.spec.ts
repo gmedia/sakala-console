@@ -317,7 +317,7 @@ describe('ProjectHeaderBanner, the facts row', () => {
 
 		await page.getByTestId('redeploy-menu-trigger').click();
 		const item = page.getByTestId('restart-menu-item');
-		await expect.element(item).toHaveAttribute('data-disabled');
+		await expect.element(item).toHaveAttribute('aria-disabled', 'true');
 		await expect.element(item).toHaveTextContent(STATIC_FILES_COPY.restartUnavailable);
 	});
 
@@ -327,7 +327,7 @@ describe('ProjectHeaderBanner, the facts row', () => {
 
 		await page.getByTestId('redeploy-menu-trigger').click();
 		const item = page.getByTestId('restart-menu-item');
-		await expect.element(item).not.toHaveAttribute('data-disabled');
+		await expect.element(item).toHaveAttribute('aria-disabled', 'false');
 		await expect.element(item).not.toHaveTextContent(STATIC_FILES_COPY.restartUnavailable);
 	});
 

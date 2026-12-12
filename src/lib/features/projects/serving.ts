@@ -38,6 +38,8 @@ export const STATIC_FILES_COPY = {
 	restartUnavailable: 'Situs statis tidak punya container untuk di-restart.',
 	/** Under Replika in the settings. */
 	replicas: 'Tidak dipakai: situs statis disajikan langsung tanpa container.',
+	/** Replika as a fact, for a viewer of the settings. */
+	replicasValue: 'Tidak dipakai untuk situs statis',
 	metricsTitle: 'Situs statis tidak punya metrik',
 	metricsDescription:
 		'Situs ini disajikan langsung sebagai file, tanpa container, jadi memori, CPU, restart, dan uptime tidak diukur.',

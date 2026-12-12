@@ -41,7 +41,7 @@
 		type ProjectConfigLimits
 	} from '../../detail/projectDetailState.svelte';
 	import { maxReplicasOf, MIN_REPLICAS, REPLICAS_COPY, replicasOf } from '../../replicas';
-	import { servesFiles } from '../../serving';
+	import { servesFiles, STATIC_FILES_COPY } from '../../serving';
 	import BranchCombobox from '../create/BranchCombobox.svelte';
 	import ProjectReplicasField from './ProjectReplicasField.svelte';
 	import { PANEL_COPY } from '$lib/components/panel/panel';
@@ -324,7 +324,10 @@
 					['Build command', data.build_command || 'Dideteksi otomatis'],
 					['Start command', data.start_command || 'Dideteksi otomatis'],
 					[RELEASE_COMMAND_LABEL, data.release_command || 'Tidak ada'],
-					[REPLICAS_COPY.label, String(replicasOf(data))]
+					[
+						REPLICAS_COPY.label,
+						servesFiles(data) ? STATIC_FILES_COPY.replicasValue : String(replicasOf(data))
+					]
 				]}
 		<!-- A viewer gets the settings as facts, without a form that the API would refuse. -->
 		<section class="surface-card flex flex-col gap-4 p-4 sm:p-6" data-testid="settings-read-only">

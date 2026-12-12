@@ -69,9 +69,11 @@
 	// Every item but Restart makes a deployment, so none of them shows while deploys are closed.
 	const offerForceBuild = $derived(offerForceBuildProp && !deployClosed);
 	const chooseCommit = $derived(deployClosed ? undefined : onChooseCommit);
-	const hasMenu = $derived(offerForceBuild || restart !== null || chooseCommit !== undefined);
 	const hasDeployItems = $derived(offerForceBuild || chooseCommit !== undefined);
 	const restartUnavailable = $derived(restart?.unavailable ?? null);
+	// A Restart that only explains why it is off never opens a menu on its own: with nothing else in
+	// it, the menu would hold no action at all.
+	const hasMenu = $derived(hasDeployItems || (restart !== null && restartUnavailable === null));
 	const menuLabel = $derived(
 		restart && !restartUnavailable ? REDEPLOY_COPY.menuLabelWithRestart : REDEPLOY_COPY.menuLabel
 	);
@@ -199,33 +201,56 @@
 						{#if hasDeployItems}
 							<DropdownMenu.Separator class="my-1 h-px bg-border" />
 						{/if}
+						<!--
+							An unavailable Restart stays focusable, so arrow keys and a screen reader still reach
+							the reason. bits-ui writes aria-disabled from its own `disabled`, which would also take
+							the item out of the keyboard order, so the element is rendered here and says it is off
+							itself; selecting it does nothing and keeps the menu open.
+						-->
 						<DropdownMenu.Item
 							class={cn(
 								itemClass,
-								'data-disabled:cursor-not-allowed',
-								// The reason has to stay readable, so only a pending restart is dimmed.
-								restartUnavailable === null && 'data-disabled:opacity-60'
+								'data-disabled:cursor-not-allowed data-disabled:opacity-60',
+								restartUnavailable !== null && 'cursor-not-allowed'
 							)}
 							aria-labelledby={ids.restartLabel}
 							aria-describedby={ids.restartDescription}
-							disabled={restart.pending || restartUnavailable !== null}
-							onSelect={restart.onSelect}
+							disabled={restart.pending}
+							onSelect={restartUnavailable !== null
+								? (event: Event) => event.preventDefault()
+								: restart.onSelect}
 							data-testid="restart-menu-item"
 						>
-							<Power
-								size={16}
-								weight="bold"
-								class="mt-0.5 shrink-0 text-foreground"
-								aria-hidden="true"
-							/>
-							<span class="flex min-w-0 flex-col gap-0.5">
-								<span id={ids.restartLabel} class="text-sm font-semibold text-foreground"
-									>{restart.pending ? RESTART_COPY.pending : RESTART_COPY.action}</span
+							{#snippet child({ props })}
+								<div
+									{...props}
+									aria-disabled={restartUnavailable !== null
+										? 'true'
+										: (props['aria-disabled'] as 'true' | 'false')}
 								>
-								<span id={ids.restartDescription} class="text-xs text-muted"
-									>{restartUnavailable ?? RESTART_COPY.description}</span
-								>
-							</span>
+									<Power
+										size={16}
+										weight="bold"
+										class={cn(
+											'mt-0.5 shrink-0',
+											restartUnavailable !== null ? 'text-muted' : 'text-foreground'
+										)}
+										aria-hidden="true"
+									/>
+									<span class="flex min-w-0 flex-col gap-0.5">
+										<span
+											id={ids.restartLabel}
+											class={cn(
+												'text-sm font-semibold',
+												restartUnavailable !== null ? 'text-muted' : 'text-foreground'
+											)}>{restart.pending ? RESTART_COPY.pending : RESTART_COPY.action}</span
+										>
+										<span id={ids.restartDescription} class="text-xs text-muted"
+											>{restartUnavailable ?? RESTART_COPY.description}</span
+										>
+									</span>
+								</div>
+							{/snippet}
 						</DropdownMenu.Item>
 					{/if}
 				</DropdownMenu.Content>

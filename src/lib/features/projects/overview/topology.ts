@@ -501,7 +501,8 @@ export function deriveTopology(
 			? { label: header.activity.label, tone: header.activity.variant }
 			: null,
 		replicas: files ? null : cells,
-		tone: appTone(kind, cells, serving),
+		// A static site has no replicas, so their health never colours it.
+		tone: appTone(kind, files ? { ...cells, cells: [] } : cells, serving),
 		detail: {
 			body: (files
 				? [appExplanation(kind, beforeFirst), STATIC_FILES_COPY.topologyDetail]

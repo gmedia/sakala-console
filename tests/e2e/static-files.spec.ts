@@ -66,7 +66,7 @@ test.describe('a static site served as files', () => {
 		});
 	}
 
-	test('Restart stays in the menu, switched off with the reason, and the keyboard skips it', async ({
+	test('Restart stays in the menu, switched off with the reason, and the keyboard reaches it', async ({
 		page
 	}, testInfo) => {
 		await page.setViewportSize({ width: 1440, height: 900 });
@@ -80,8 +80,12 @@ test.describe('a static site served as files', () => {
 		await trigger.focus();
 		await page.keyboard.press('Enter');
 		const item = page.getByTestId('restart-menu-item');
-		await expect(item).toHaveAttribute('data-disabled', '');
+		await expect(item).toHaveAttribute('aria-disabled', 'true');
 		await expect(item).toContainText('Situs statis tidak punya container untuk di-restart.');
+		await page.keyboard.press('End');
+		await expect(item).toBeFocused();
+		await page.keyboard.press('Enter');
+		await expect(item).toBeVisible();
 		await shoot(page, testInfo, 'restart-menu-1440');
 		await page.keyboard.press('Escape');
 		await expect(trigger).toBeFocused();

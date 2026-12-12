@@ -153,6 +153,45 @@ describe('RedeployButton with Restart', () => {
 	});
 });
 
+describe('RedeployButton for a static site served as files', () => {
+	const reason = 'Situs statis tidak punya container untuk di-restart.';
+
+	it('keeps Restart reachable by keyboard with the reason, and selecting it does nothing', async () => {
+		const onSelect = vi.fn();
+		await render(RedeployButton, {
+			onRedeploy: vi.fn(),
+			offerForceBuild: true,
+			restart: { pending: false, onSelect, unavailable: reason }
+		});
+
+		// Nothing to restart, so the trigger is named for the build choices only.
+		const trigger = page.getByRole('button', { name: REDEPLOY_COPY.menuLabel });
+		(trigger.element() as HTMLElement).focus();
+		await userEvent.keyboard('{Enter}');
+		const item = page.getByRole('menuitem', { name: RESTART_COPY.action });
+		await expect.element(item).toHaveAttribute('aria-disabled', 'true');
+		await expect.element(item).toHaveAccessibleDescription(reason);
+		await userEvent.keyboard('{End}');
+		await expect.element(item).toHaveFocus();
+		await userEvent.keyboard('{Enter}');
+
+		expect(onSelect).not.toHaveBeenCalled();
+		await expect.element(item).toBeVisible();
+	});
+
+	it('opens no menu when that Restart would be all it holds, as in a closed class seat', async () => {
+		await render(RedeployButton, {
+			onRedeploy: vi.fn(),
+			offerForceBuild: true,
+			deployClosed: true,
+			restart: { pending: false, onSelect: vi.fn(), unavailable: reason }
+		});
+
+		await expect.element(page.getByRole('button', { name: 'Redeploy' })).toBeDisabled();
+		await expect.element(page.getByTestId('redeploy-menu-trigger')).not.toBeInTheDocument();
+	});
+});
+
 describe('RedeployButton when deploys are closed', () => {
 	it('drops the menu that only held ways to deploy, "Pilih commit" included', async () => {
 		await render(RedeployButton, {
