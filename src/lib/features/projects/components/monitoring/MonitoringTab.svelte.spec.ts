@@ -6,6 +6,7 @@ import { resetRateLimit } from '$lib/api/rate-limit';
 import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
 import { baseProject, PROJECT_ID } from '../../../../../../tests/e2e/fixtures/project-detail';
 import { MONITORING_COPY } from '../../monitoring/format';
+import { STATIC_FILES_COPY } from '../../serving';
 import { METRICS_POLL_MS } from '../../monitoring/ranges';
 import MonitoringTab from './MonitoringTab.svelte';
 
@@ -19,6 +20,7 @@ const DEPLOYMENTS_PATH = `/api/v1/app/projects/${PROJECT_ID}/deployments`;
 type Body = Record<string, unknown>;
 
 let runtimeStatus: string;
+let servingMode: string | null;
 let metricsBody: Body;
 let failMetrics: number;
 let metricsRequests: string[];
@@ -101,7 +103,12 @@ function answer(request: Request): Response {
 		});
 	}
 	return json(200, {
-		data: { ...baseProject, runtime_status: runtimeStatus, created_at: projectCreatedAt }
+		data: {
+			...baseProject,
+			runtime_status: runtimeStatus,
+			serving_mode: servingMode,
+			created_at: projectCreatedAt
+		}
 	});
 }
 
@@ -120,6 +127,7 @@ const card = (id: string) => page.getByTestId(`metric-${id}`);
 
 beforeEach(() => {
 	runtimeStatus = 'running';
+	servingMode = 'container';
 	metricsBody = series();
 	failMetrics = 0;
 	metricsRequests = [];
@@ -229,6 +237,18 @@ describe('MonitoringTab, states', () => {
 
 		await expect.element(card('cpu')).toBeVisible();
 		await expect.element(page.getByText(MONITORING_COPY.sleeping)).not.toBeInTheDocument();
+	});
+
+	it('says once why a static site served as files has no metrics, and asks for none', async () => {
+		servingMode = 'files';
+		await renderTab();
+
+		await expect.element(page.getByText(STATIC_FILES_COPY.metricsTitle)).toBeVisible();
+		await expect.element(page.getByText(STATIC_FILES_COPY.metricsDescription)).toBeVisible();
+		await expect.element(card('cpu')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('radiogroup')).not.toBeInTheDocument();
+		expect(metricsRequests).toEqual([]);
+		expect(deploymentRequests).toEqual([]);
 	});
 
 	it('shows an error with a retry that loads the charts', async () => {

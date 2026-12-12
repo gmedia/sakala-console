@@ -6,6 +6,8 @@ import {
 	SCHEDULE_RUN_STATUSES
 } from '$lib/api/resources/schedules';
 import { errorFromWorkloadFixture, getWorkloadFixture } from '$lib/testing/workload-fixtures';
+import { apiErrorFromResponse } from '$lib/api/errors';
+import { STATIC_FILES_COPY } from '$lib/features/projects/serving';
 import {
 	CRON_ERRORS,
 	CRON_PRESET_IDS,
@@ -215,6 +217,18 @@ describe('refusals', () => {
 			/Deploy proyek dulu/
 		);
 		expect(runNowRefusal(new Error('offline'))).toBeNull();
+	});
+
+	it('says a static site served as files has no container to run a job in', () => {
+		const refused = apiErrorFromResponse(409, {
+			code: 'SCHEDULE_RUN_REFUSED',
+			apiMessage: 'Proyek ini disajikan sebagai situs statis tanpa container.',
+			details: { reason: 'static_files' }
+		});
+		expect(runNowRefusal(refused)).toEqual({
+			reason: 'static_files',
+			message: STATIC_FILES_COPY.scheduleRefused
+		});
 	});
 
 	it('says what to do when the schedule limit is reached', () => {

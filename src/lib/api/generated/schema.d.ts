@@ -841,7 +841,7 @@ export interface paths {
         get: operations["v1.app.classrooms.show"];
         put?: never;
         post?: never;
-        /** Delete a class nobody takes part in, with its staff. Teachers only. Its team can then be deleted */
+        /** Delete a class nobody takes part in, with its staff and the empty seats of removed participants. Teachers only. Its team can then be deleted. A removed seat that still holds something keeps its `seat_deletes_at`, and the class waits for it */
         delete: operations["v1.app.classrooms.destroy"];
         options?: never;
         head?: never;
@@ -2632,7 +2632,9 @@ export interface paths {
          * Wake a sleeping project
          * @description Answers 202: the node starts the kept container, and `runtime_status`
          *     becomes `running` once it reports back. A wake that is already queued is
-         *     returned instead of a second one. Same rights as deploying.
+         *     returned instead of a second one. Same rights as deploying. A static site
+         *     the node serves without a container (`serving_mode: files`) never sleeps:
+         *     409 `STATIC_FILES_NEVER_SLEEP`.
          */
         post: operations["v1.app.projects.wake"];
         delete?: never;
@@ -2655,7 +2657,8 @@ export interface paths {
          * @description Answers 202 with the RestartProject command: the node restarts the containers of the active deployment without a
          *     build and without a new deployment; code and variables stay the same. While it is open, the project's `restart`
          *     is non-null. Same rights as deploying; a member of a suspended project gets 409 `PROJECT_SUSPENDED`. With the
-         *     same `Idempotency-Key` again, the same command.
+         *     same `Idempotency-Key` again, the same command. A static site the node serves without a container
+         *     (`serving_mode: files`) has nothing to restart: 409 `STATIC_FILES_NO_CONTAINER`.
          */
         post: operations["v1.app.projects.restart"];
         delete?: never;
@@ -2758,7 +2761,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Ask the serving node to reconcile the project's workload */
+        /**
+         * Ask the serving node to reconcile the project's workload
+         * @description A static site the node serves without a container (`serving_mode: files`) has no workload to reconcile:
+         *     409 `STATIC_FILES_NO_CONTAINER`, and nothing is queued. The other 409 answers (suspended project,
+         *     reconciliation or deployment in progress, no deployment to target, reused `Idempotency-Key`) carry only
+         *     `message`, without `code`.
+         */
         post: operations["projectControl.reconcile"];
         delete?: never;
         options?: never;
@@ -3015,11 +3024,13 @@ export interface paths {
         /**
          * Wake a sleeping project
          * @description Called without credentials by the page a sleeping project shows, as a
-         *     simple cross-origin POST that never reads the answer. Always `202` with an
-         *     empty body, also for a slug that does not exist, a project that is not
-         *     sleeping, or one that cannot be woken, so the answer tells nothing about a
-         *     project. A wake that is already queued is not queued twice. The only other
-         *     answers are `409` `PROJECT_WAKE_LIMIT_EXCEEDED` (without counts) and `429`.
+         *     simple cross-origin POST that never reads the answer, and by Sakala Edge
+         *     while it holds a visitor's navigation. Always `202` with an empty body,
+         *     also for a slug that does not exist, a project that is not sleeping, a
+         *     static site the node serves without a container (it never sleeps), or one
+         *     that cannot be woken, so the answer tells nothing about a project. A wake
+         *     that is already queued is not queued twice. The only other answers are
+         *     `409` `PROJECT_WAKE_LIMIT_EXCEEDED` (without counts) and `429`.
          */
         post: operations["v1.public.projects.wake"];
         delete?: never;
@@ -7226,6 +7237,14 @@ export interface components {
              */
             replicas_ready: number | null;
             /**
+             * @description How the node serves the active deployment: `files` when its router serves the static site without a
+             *     container, so the project never sleeps, counts no container, and has nothing to wake, restart, or run a
+             *     job in (no runtime logs, metrics, or uptime checks in v1); `container` otherwise. Null without an
+             *     active deployment.
+             * @enum {string|null}
+             */
+            serving_mode: "container" | "files" | null;
+            /**
              * @description Region the project runs in, one of `GET app/regions`; `null` follows the workspace's default region, or
              *     any region without one. Placement reads it only while the project has no workload on a node.
              */
@@ -7565,7 +7584,7 @@ export interface components {
         ReopenClassroomRequest: {
             /**
              * Format: date-time
-             * @description The new end of the class, ISO 8601 with an offset: in the future, at most 366 days ahead.
+             * @description The new end of the class, ISO 8601: in the future, at most 366 days ahead. Stored in UTC; without an offset the time is read as UTC.
              */
             ends_at: string;
             /** @description Why the admin is doing this. Stored in the audit event. */
@@ -7797,11 +7816,12 @@ export interface components {
          *     | `project_deleted` <br/>  |
          *     | `no_live_deployment` <br/> The project has no deployment on a node, so there is no image to run. |
          *     | `node_unsupported` <br/> The node of the live deployment does not advertise `scheduled-jobs`. |
+         *     | `static_files` <br/> The node serves the live deployment as a static site without a container (ServingMode::Files): there is no container to run a job in. |
          *     | `dispatcher_late` <br/> The dispatcher reached the slot after its start deadline, for example while the API was down. |
          *     | `not_started` <br/> The node did not claim the RunJob before the start deadline: offline or busy. |
          * @enum {string}
          */
-        ScheduleRunReason: "overlap" | "concurrency_limit" | "project_suspended" | "project_deleted" | "no_live_deployment" | "node_unsupported" | "dispatcher_late" | "not_started";
+        ScheduleRunReason: "overlap" | "concurrency_limit" | "project_suspended" | "project_deleted" | "no_live_deployment" | "node_unsupported" | "static_files" | "dispatcher_late" | "not_started";
         /** ScheduleRunResource */
         ScheduleRunResource: {
             id: string;
@@ -7839,7 +7859,7 @@ export interface components {
              * @description reason as a sentence for people, in Indonesian; `null` without a reason.
              * @enum {string|null}
              */
-            reason_message: "Dilewati karena run sebelumnya dari jadwal ini masih berjalan." | "Workspace ini sedang menjalankan job sebanyak batasnya, jadi run ini menunggu atau terlewat." | "Dilewati karena proyek ini sedang ditangguhkan." | "Dilewati karena proyek ini sudah dihapus." | "Dilewati karena proyek ini belum punya deployment yang berjalan. Deploy proyek dulu." | "Dilewati karena server yang menjalankan proyek ini belum mendukung jadwal. Tunggu operator memperbarui agent di server." | "Terlewat karena penjadwal Sakala tidak sempat memulainya sebelum batas mulai, misalnya saat Sakala sedang gangguan." | "Terlewat karena server proyek tidak memulainya sebelum batas mulai, misalnya karena sedang offline atau sibuk." | null;
+            reason_message: "Dilewati karena run sebelumnya dari jadwal ini masih berjalan." | "Workspace ini sedang menjalankan job sebanyak batasnya, jadi run ini menunggu atau terlewat." | "Dilewati karena proyek ini sedang ditangguhkan." | "Dilewati karena proyek ini sudah dihapus." | "Dilewati karena proyek ini belum punya deployment yang berjalan. Deploy proyek dulu." | "Dilewati karena server yang menjalankan proyek ini belum mendukung jadwal. Tunggu operator memperbarui agent di server." | "Dilewati karena proyek ini disajikan sebagai situs statis tanpa container, jadi tidak ada container untuk menjalankan job." | "Terlewat karena penjadwal Sakala tidak sempat memulainya sebelum batas mulai, misalnya saat Sakala sedang gangguan." | "Terlewat karena server proyek tidak memulainya sebelum batas mulai, misalnya karena sedang offline atau sibuk." | null;
             command: string;
             timeout_seconds: number;
             /** @description The command's exit code, from the node; `null` before it ended, after a timeout, or when it never ran. */
@@ -7899,6 +7919,16 @@ export interface components {
             status: string;
             api_version: string;
         };
+        /**
+         * ServingMode
+         * @description How a node serves a deployment (`deployments.serving_mode`), from the `serving` field of the agent's DeployProject result. Values match `sakala-agent-protocol::ServingMode` (protocol revision 4).
+         *     | |
+         *     |---|
+         *     | `container` <br/> Containers run the deployment, as every deployment did before static sites. |
+         *     | `files` <br/> The node's router serves the deployment's files from a folder; no container runs. Such a project never sleeps, holds 0 container slots, and has nothing to wake, restart, reconcile, or run a job in. |
+         * @enum {string}
+         */
+        ServingMode: "container" | "files";
         /** SkippedPushResource */
         SkippedPushResource: {
             /** @description The GitHub delivery (X-GitHub-Delivery) that was skipped; one record per delivery and project. */
@@ -7966,7 +7996,7 @@ export interface components {
             allows_late?: boolean;
             /**
              * Format: date-time
-             * @description When work is due, ISO 8601 with an offset: in the future, and not after the class's `ends_at`.
+             * @description When work is due, ISO 8601: in the future, and not after the class's `ends_at`. Stored in UTC; without an offset the time is read as UTC.
              */
             due_at: string;
         };
@@ -8004,7 +8034,7 @@ export interface components {
             name: string;
             /**
              * Format: date-time
-             * @description When the class ends, ISO 8601 with an offset: in the future, at most 366 days ahead.
+             * @description When the class ends, ISO 8601: in the future, at most 366 days ahead. Stored in UTC; without an offset the time is read as UTC.
              */
             ends_at: string;
             /** @description Days participant data is kept after the class ends, 7 to 90. Default 30. */
@@ -8448,7 +8478,7 @@ export interface components {
             allows_late?: boolean;
             /**
              * Format: date-time
-             * @description When work is due: in the future, and not after the class's `ends_at`. Submissions already made keep their `late`.
+             * @description When work is due, ISO 8601: in the future, and not after the class's `ends_at`. Stored in UTC; without an offset the time is read as UTC. Submissions already made keep their `late`.
              */
             due_at?: string;
         };
@@ -8469,7 +8499,7 @@ export interface components {
             name?: string;
             /**
              * Format: date-time
-             * @description When the class ends: in the future, at most 366 days ahead.
+             * @description When the class ends, ISO 8601: in the future, at most 366 days ahead. Stored in UTC; without an offset the time is read as UTC.
              */
             ends_at?: string;
             /** @description Days participant data is kept after the class ends, 7 to 90. */
@@ -8651,11 +8681,12 @@ export interface components {
          *     | `stopped` <br/> Stopped by its owner, crashed, failed, or never deployed: nothing runs to check. |
          *     | `deploying` <br/> A deployment of the project is in progress. |
          *     | `suspended` <br/>  |
+         *     | `static_files` <br/> The node serves the active deployment as a static site without a container (ServingMode::Files); probes cover containers only (v1). |
          *     | `node_unsupported` <br/> The node serving it does not advertise the `workload-probes` capability. |
          *     | `no_recent_checks` <br/> The node sent no check for UptimePolicy::staleAfterSeconds(). |
          * @enum {string}
          */
-        UptimeNotMonitoredReason: "sleeping" | "stopped" | "deploying" | "suspended" | "node_unsupported" | "no_recent_checks";
+        UptimeNotMonitoredReason: "sleeping" | "stopped" | "deploying" | "suspended" | "static_files" | "node_unsupported" | "no_recent_checks";
         /**
          * UptimeProbeOutcome
          * @description One uptime check: any replica answered below 500 (`up`), or none did (`down`).
@@ -9228,10 +9259,10 @@ export interface components {
                     /** @description Error overview, in Indonesian. */
                     message: string;
                     /**
-                     * @description `PROJECT_WAKE_LIMIT_EXCEEDED`: the replicas of the project would take the workspace past its limit of running containers. `PROJECT_NOT_SLEEPING`: only a sleeping project can be woken. `PROJECT_SUSPENDED`: an admin suspended the project. The public wake only answers `PROJECT_WAKE_LIMIT_EXCEEDED`.
+                     * @description `PROJECT_WAKE_LIMIT_EXCEEDED`: the replicas of the project would take the workspace past its limit of running containers. `PROJECT_NOT_SLEEPING`: only a sleeping project can be woken. `PROJECT_SUSPENDED`: an admin suspended the project. `STATIC_FILES_NEVER_SLEEP`: the node serves the active deployment as a static site without a container (`serving_mode: files`), which never sleeps. The public wake only answers `PROJECT_WAKE_LIMIT_EXCEEDED`.
                      * @enum {string}
                      */
-                    code: "PROJECT_WAKE_LIMIT_EXCEEDED" | "PROJECT_NOT_SLEEPING" | "PROJECT_SUSPENDED";
+                    code: "PROJECT_WAKE_LIMIT_EXCEEDED" | "PROJECT_NOT_SLEEPING" | "PROJECT_SUSPENDED" | "STATIC_FILES_NEVER_SLEEP";
                     /** @description The workspace limit of running containers. Only with `PROJECT_WAKE_LIMIT_EXCEEDED`, and never on the public wake. */
                     limit?: number;
                     /** @description Containers the other projects of the workspace run now, every replica counted. Same presence as `limit`. */
@@ -9262,6 +9293,23 @@ export interface components {
                 };
             };
         };
+        /** @description The node serves the active deployment as a static site without a container (`serving_mode: files`): there is nothing to restart or reconcile. */
+        StaticFilesNoContainerException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description The node serves the active deployment as a static site without a container (`serving_mode: files`): there is nothing to restart or reconcile.
+                     * @enum {string}
+                     */
+                    code: "STATIC_FILES_NO_CONTAINER";
+                };
+            };
+        };
         /** @description The run cannot be started or stopped */
         ScheduleRunConflict: {
             headers: {
@@ -9280,7 +9328,7 @@ export interface components {
                      * @description Only with `SCHEDULE_RUN_REFUSED`: why a slot would be skipped now.
                      * @enum {string}
                      */
-                    reason?: "overlap" | "concurrency_limit" | "project_suspended" | "project_deleted" | "no_live_deployment" | "node_unsupported" | "dispatcher_late" | "not_started";
+                    reason?: "overlap" | "concurrency_limit" | "project_suspended" | "project_deleted" | "no_live_deployment" | "node_unsupported" | "static_files" | "dispatcher_late" | "not_started";
                 };
             };
         };
@@ -9336,24 +9384,6 @@ export interface components {
                      */
                     code: "DATABASE_NOT_READY";
                     status: string;
-                };
-            };
-        };
-        /** @description The class still has `participants` active participants, each with a class seat. Counted under the class row lock. Ending a class with participants arrives with the end-of-class cycle. */
-        ClassroomNotEmptyException: {
-            headers: {
-                [name: string]: unknown;
-            };
-            content: {
-                "application/json": {
-                    /** @description Error overview, in Indonesian. */
-                    message: string;
-                    /**
-                     * @description The class still has `participants` active participants, each with a class seat. Counted under the class row lock. Ending a class with participants arrives with the end-of-class cycle.
-                     * @enum {string}
-                     */
-                    code: "CLASSROOM_NOT_EMPTY";
-                    participants: number;
                 };
             };
         };
@@ -12099,7 +12129,38 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
-            409: components["responses"]["ClassroomNotEmptyException"];
+            /**
+             * @description The class still has `participants` active participants, each with a class seat. Counted under the class row lock. Ending a class with participants arrives with the end-of-class cycle.
+             *
+             *     The class has no active participant, but `seats` removed participants still keep projects, databases, buckets, or Valkey stores in their class seats. Those seats go at their `seat_deletes_at`, or sooner once emptied; `deletes_at` (ISO 8601) is the latest of them; the sweep deletes a seat within an hour after it (later while SAKALA_CLASSROOM_PURGE_PAUSED is on, which also keeps empty removed seats), and then the class can be deleted. The class is not deleted.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class still has `participants` active participants, each with a class seat. Counted under the class row lock. Ending a class with participants arrives with the end-of-class cycle.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_NOT_EMPTY";
+                        participants: number;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The class has no active participant, but `seats` removed participants still keep projects, databases, buckets, or Valkey stores in their class seats. Those seats go at their `seat_deletes_at`, or sooner once emptied; `deletes_at` (ISO 8601) is the latest of them; the sweep deletes a seat within an hour after it (later while SAKALA_CLASSROOM_PURGE_PAUSED is on, which also keeps empty removed seats), and then the class can be deleted. The class is not deleted.
+                         * @enum {string}
+                         */
+                        code: "CLASSROOM_REMOVED_SEATS_PENDING";
+                        seats: number;
+                        deletes_at: string | null;
+                    };
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {
@@ -18765,6 +18826,8 @@ export interface operations {
              *
              *     A deployment of the project is queued or running, or a restart, stop, sleep, or wake has not finished.
              *
+             *     The node serves the active deployment as a static site without a container (`serving_mode: files`): there is nothing to restart or reconcile.
+             *
              *     The project cannot be woken now
              */
             409: {
@@ -18797,10 +18860,18 @@ export interface operations {
                         /** @description Error overview, in Indonesian. */
                         message: string;
                         /**
-                         * @description `PROJECT_WAKE_LIMIT_EXCEEDED`: the replicas of the project would take the workspace past its limit of running containers. `PROJECT_NOT_SLEEPING`: only a sleeping project can be woken. `PROJECT_SUSPENDED`: an admin suspended the project. The public wake only answers `PROJECT_WAKE_LIMIT_EXCEEDED`.
+                         * @description The node serves the active deployment as a static site without a container (`serving_mode: files`): there is nothing to restart or reconcile.
                          * @enum {string}
                          */
-                        code: "PROJECT_WAKE_LIMIT_EXCEEDED" | "PROJECT_NOT_SLEEPING" | "PROJECT_SUSPENDED";
+                        code: "STATIC_FILES_NO_CONTAINER";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description `PROJECT_WAKE_LIMIT_EXCEEDED`: the replicas of the project would take the workspace past its limit of running containers. `PROJECT_NOT_SLEEPING`: only a sleeping project can be woken. `PROJECT_SUSPENDED`: an admin suspended the project. `STATIC_FILES_NEVER_SLEEP`: the node serves the active deployment as a static site without a container (`serving_mode: files`), which never sleeps. The public wake only answers `PROJECT_WAKE_LIMIT_EXCEEDED`.
+                         * @enum {string}
+                         */
+                        code: "PROJECT_WAKE_LIMIT_EXCEEDED" | "PROJECT_NOT_SLEEPING" | "PROJECT_SUSPENDED" | "STATIC_FILES_NEVER_SLEEP";
                         /** @description The workspace limit of running containers. Only with `PROJECT_WAKE_LIMIT_EXCEEDED`, and never on the public wake. */
                         limit?: number;
                         /** @description Containers the other projects of the workspace run now, every replica counted. Same presence as `limit`. */
@@ -19130,6 +19201,7 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["StaticFilesNoContainerException"];
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {

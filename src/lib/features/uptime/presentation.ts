@@ -2,6 +2,7 @@ import { ApiError } from '$lib/api/errors';
 import type { PilotLimits } from '$lib/api/resources/pilot-limits';
 import type { ProjectUptime, UptimeIncident } from '$lib/api/resources/uptime';
 import type { BadgeTone } from '$lib/components/ui/Badge.svelte';
+import { STATIC_FILES_COPY } from '$lib/features/projects/serving';
 import { formatDuration } from '$lib/utils/date';
 
 /**
@@ -86,6 +87,7 @@ const NOT_MONITORED_SENTENCES: Record<string, string> = {
 	stopped: 'Aplikasi tidak berjalan, jadi tidak ada yang diperiksa.',
 	deploying: 'Deployment sedang berjalan. Pemeriksaan lanjut setelah selesai.',
 	suspended: 'Proyek ini ditangguhkan, jadi tidak diperiksa.',
+	static_files: STATIC_FILES_COPY.uptimeNotMonitored,
 	node_unsupported: 'Server yang menjalankan aplikasi ini belum bisa memeriksa uptime.',
 	no_recent_checks: 'Hasil pemeriksaan terbaru belum masuk dari server.'
 };

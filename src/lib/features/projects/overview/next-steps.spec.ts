@@ -99,6 +99,11 @@ describe('next steps', () => {
 		expect(ids(quiet({ max_replicas: 3, replicas: 2 }))).toEqual([]);
 	});
 
+	it('never suggests replicas for a static site served as files', () => {
+		expect(ids(quiet({ max_replicas: 3, serving_mode: 'files' }))).toEqual([]);
+		expect(ids(quiet({ max_replicas: 3, serving_mode: 'container' }))).toEqual(['replicas']);
+	});
+
 	it('labels every step in four words at most, as the panel card asks', () => {
 		const everything = quiet({ inspection, stack: laravel, auto_deploy: false, max_replicas: 3 });
 		const all = deriveNextSteps(everything, { ...context, variablesCount: 0 }, new Set(['x']));

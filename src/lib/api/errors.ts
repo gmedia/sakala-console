@@ -68,6 +68,16 @@ export const PROJECT_RELEASE_COMMAND_UNSUPPORTED = 'PROJECT_RELEASE_COMMAND_UNSU
 export const DEPLOYMENT_NOT_ROLLBACK_TARGET = 'DEPLOYMENT_NOT_ROLLBACK_TARGET';
 /** A 409 on restart: nothing runs to restart. Carries `runtime_status`. */
 export const PROJECT_NOT_RUNNING = 'PROJECT_NOT_RUNNING';
+/**
+ * A 409 on wake: the node serves the project as static files without a container
+ * (`serving_mode: files`), which never sleeps.
+ */
+export const STATIC_FILES_NEVER_SLEEP = 'STATIC_FILES_NEVER_SLEEP';
+/**
+ * A 409 on restart (and on an admin reconcile): the node serves the project as static files, so no
+ * container runs to restart.
+ */
+export const STATIC_FILES_NO_CONTAINER = 'STATIC_FILES_NO_CONTAINER';
 /** A 409 on restart: a deployment, or a restart, stop, sleep, or wake, of the project is still open. */
 export const PROJECT_RUNTIME_BUSY = 'PROJECT_RUNTIME_BUSY';
 /**

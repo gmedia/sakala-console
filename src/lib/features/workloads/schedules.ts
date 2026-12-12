@@ -16,6 +16,7 @@ import {
 } from '$lib/api/resources/workload-refusals';
 import type { BadgeTone } from '$lib/components/ui/Badge.svelte';
 import { LARAVEL_FRAMEWORK } from '$lib/features/projects/build-help';
+import { STATIC_FILES_COPY } from '$lib/features/projects/serving';
 import { formatDuration } from '$lib/utils/date';
 import { checkCronExpression, describeCron, shortestCronGapMinutes } from './cron';
 import { commandError, parseWholeNumber, SCHEDULE_RULES } from './rules';
@@ -496,7 +497,8 @@ export const RUN_REFUSAL_MESSAGES: Record<ScheduleRunRefusalReason, string> = {
 	[SCHEDULE_RUN_REFUSAL_REASONS.noLiveDeployment]:
 		'Proyek ini belum punya deployment yang live, jadi belum ada image untuk dijalankan. Deploy proyek dulu, lalu jalankan jadwal ini lagi.',
 	[SCHEDULE_RUN_REFUSAL_REASONS.nodeUnsupported]:
-		'Server yang menjalankan proyek ini belum mendukung jadwal. Coba lagi setelah operator memperbarui agent di server.'
+		'Server yang menjalankan proyek ini belum mendukung jadwal. Coba lagi setelah operator memperbarui agent di server.',
+	[SCHEDULE_RUN_REFUSAL_REASONS.staticFiles]: STATIC_FILES_COPY.scheduleRefused
 };
 
 export type RunNowRefusal = { reason: ScheduleRunRefusalReason | null; message: string };

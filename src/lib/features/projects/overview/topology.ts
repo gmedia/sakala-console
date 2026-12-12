@@ -14,6 +14,7 @@ import {
 	WAKE_ESTIMATE
 } from '../presentation';
 import { MIN_REPLICAS, replicasOf } from '../replicas';
+import { servesFiles, STATIC_FILES_COPY } from '../serving';
 import type { Project, ProjectDatabase } from '../type';
 
 /** Where a block's details lead. The component turns these into routes. */
@@ -433,6 +434,8 @@ export function deriveTopology(
 	const domain = customDomain ?? defaultDomain;
 	const port = getPortDisplay(project).current;
 	const cells = deriveReplicaCells(project, serving);
+	// The node's router serves a static site's files itself: no container, port, or replicas.
+	const files = servesFiles(project);
 	const command = project.release_command?.trim() || null;
 	// A project uses one database at a time; the API sends a list of at most one.
 	const attachedDatabase = project.databases?.[0] ?? null;
@@ -491,20 +494,24 @@ export function deriveTopology(
 	const app: TopologyBlock = {
 		id: 'app',
 		name: TOPOLOGY_COPY.app,
-		fact: `port ${port}`,
+		fact: files ? STATIC_FILES_COPY.topologyFact : `port ${port}`,
 		mono: false,
 		badge: { label: header.badge.label, tone: header.badge.variant },
 		activity: header.activity
 			? { label: header.activity.label, tone: header.activity.variant }
 			: null,
-		replicas: cells,
-		tone: appTone(kind, cells, serving),
+		replicas: files ? null : cells,
+		// A static site has no replicas, so their health never colours it.
+		tone: appTone(kind, files ? { ...cells, cells: [] } : cells, serving),
 		detail: {
-			body: [
-				appExplanation(kind, beforeFirst),
-				replicaExplanation(cells),
-				`Aplikasimu harus mendengarkan di port ${port}, yang juga ada di environment variable PORT.`
-			].filter((line): line is string => line !== null),
+			body: (files
+				? [appExplanation(kind, beforeFirst), STATIC_FILES_COPY.topologyDetail]
+				: [
+						appExplanation(kind, beforeFirst),
+						replicaExplanation(cells),
+						`Aplikasimu harus mendengarkan di port ${port}, yang juga ada di environment variable PORT.`
+					]
+			).filter((line): line is string => line !== null),
 			value: null,
 			link: { label: TOPOLOGY_COPY.links.deployments, target: 'deployments' }
 		}
@@ -536,7 +543,8 @@ export function deriveTopology(
 			edge: options.edge,
 			region: project.region,
 			port,
-			replicas: serving ? sentenceReplicas(cells) : null
+			replicas: serving && !files ? sentenceReplicas(cells) : null,
+			files
 		})} ${attachedSentence(
 			variables,
 			command,
@@ -558,6 +566,8 @@ type SentenceFacts = {
 	port: number;
 	/** `2 dari 3 replika sehat`, only while a version serves. */
 	replicas: string | null;
+	/** The node's router serves the static site's files itself, without a container. */
+	files: boolean;
 };
 
 /** The path in words, in the order of the blocks. */
@@ -566,9 +576,11 @@ function pathSentence(kind: ProjectHeaderKind, beforeFirst: boolean, facts: Sent
 		? `Sakala Edge meneruskannya ke node di ${regionPhrase(facts.region)}`
 		: `pengunjung diteruskan ke node di ${regionPhrase(facts.region)}`;
 	const visit = `Pengunjung membuka ${facts.domain}, lalu ${forward}`;
-	const running = facts.replicas
-		? `tempat aplikasi berjalan dengan ${facts.replicas} di port ${facts.port}`
-		: `tempat aplikasi berjalan di port ${facts.port}`;
+	const running = facts.files
+		? 'tempat file situsnya disajikan langsung tanpa container'
+		: facts.replicas
+			? `tempat aplikasi berjalan dengan ${facts.replicas} di port ${facts.port}`
+			: `tempat aplikasi berjalan di port ${facts.port}`;
 
 	if (kind === 'suspended') {
 		return `Proyek ini ditangguhkan, jadi pengunjung yang membuka ${facts.domain} tidak diteruskan ke aplikasi.`;

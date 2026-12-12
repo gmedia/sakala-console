@@ -25,13 +25,16 @@
 		type MiniChartId
 	} from '../../overview/metrics-summary';
 	import type { ChartSeries } from '../monitoring/TimeSeriesChart.svelte';
+	import { STATIC_FILES_COPY } from '../../serving';
 
 	type Props = {
 		projectId: string;
 		runtimeStatus: string;
+		/** The node serves the project as static files: no container, so nothing is measured. */
+		servedAsFiles?: boolean;
 	};
 
-	let { projectId, runtimeStatus }: Props = $props();
+	let { projectId, runtimeStatus, servedAsFiles = false }: Props = $props();
 
 	const monitoringPath = $derived(
 		resolveRoute('/(app)/projects/[id]/monitoring', { id: projectId })
@@ -43,11 +46,12 @@
 
 	// A project that never ran has no samples, so the overview does not spend a request finding out.
 	const hasRun = $derived(runtimeStatus !== NOT_DEPLOYED);
+	const measured = $derived(hasRun && !servedAsFiles);
 	const metricsQuery = createProjectMetricsQuery(
 		() => projectId,
 		() => OVERVIEW_METRICS_RANGE,
 		() => runtimeStatus,
-		() => ({ enabled: hasRun })
+		() => ({ enabled: measured })
 	);
 
 	const rangeOption = metricsRangeOption(OVERVIEW_METRICS_RANGE);
@@ -111,22 +115,29 @@
 				<p class="text-xs text-muted">{freshness}</p>
 			{/if}
 		</div>
-		<a
-			href={monitoringPath}
-			class="inline-flex min-h-6 items-center text-sm font-medium text-primary-dark underline underline-offset-2"
-		>
-			{OVERVIEW_METRICS_COPY.link}
-		</a>
+		{#if !servedAsFiles}
+			<a
+				href={monitoringPath}
+				class="inline-flex min-h-6 items-center text-sm font-medium text-primary-dark underline underline-offset-2"
+			>
+				{OVERVIEW_METRICS_COPY.link}
+			</a>
+		{/if}
 	</div>
 
-	{#if runtimeStatus === SLEEPING && hasRun}
+	{#if runtimeStatus === SLEEPING && measured}
 		<p class="flex items-start gap-2 text-sm text-foreground">
 			<Moon size={20} class="mt-px shrink-0 text-muted" aria-hidden="true" />
 			{MONITORING_COPY.sleeping}
 		</p>
 	{/if}
 
-	{#if !hasRun}
+	{#if servedAsFiles}
+		<div class="flex flex-col gap-1" data-testid="overview-metrics-static-files">
+			<p class="text-sm font-medium text-foreground">{STATIC_FILES_COPY.metricsTitle}.</p>
+			<p class="text-sm text-muted">{STATIC_FILES_COPY.metricsDescription}</p>
+		</div>
+	{:else if !hasRun}
 		<p class="text-sm text-muted">{OVERVIEW_METRICS_COPY.notRunning}</p>
 	{:else if metricsQuery.isPending}
 		<div class="grid gap-4 sm:grid-cols-3" role="status">

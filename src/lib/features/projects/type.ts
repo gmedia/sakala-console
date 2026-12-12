@@ -87,6 +87,12 @@ type ProjectReleaseFields = Partial<
 type ProjectPlacementFields = Partial<Pick<components['schemas']['ProjectResource'], 'region'>>;
 
 /**
+ * How the node serves the active deployment (`container`, `files`, or `null` without one). Added
+ * with static sites (sakala-api #257), so an older API leaves it out. Read through `servesFiles()`.
+ */
+type ProjectServingFields = Partial<Pick<components['schemas']['ProjectResource'], 'serving_mode'>>;
+
+/**
  * Added by the API with managed databases, so an older one leaves it out. At most one item: a
  * project uses one database at a time.
  */
@@ -211,6 +217,7 @@ export interface Project
 		ProjectReplicaFields,
 		ProjectReleaseFields,
 		ProjectPlacementFields,
+		ProjectServingFields,
 		ProjectDatabaseFields,
 		ProjectBucketFields,
 		ProjectValkeyFields,
