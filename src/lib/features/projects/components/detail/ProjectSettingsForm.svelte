@@ -41,6 +41,7 @@
 		type ProjectConfigLimits
 	} from '../../detail/projectDetailState.svelte';
 	import { maxReplicasOf, MIN_REPLICAS, REPLICAS_COPY, replicasOf } from '../../replicas';
+	import { servesFiles } from '../../serving';
 	import BranchCombobox from '../create/BranchCombobox.svelte';
 	import ProjectReplicasField from './ProjectReplicasField.svelte';
 	import { PANEL_COPY } from '$lib/components/panel/panel';
@@ -491,6 +492,7 @@
 							<ProjectReplicasField
 								value={config.replicas}
 								maxReplicas={configLimits.maxReplicas}
+								servedAsFiles={servesFiles(projectQuery.data ?? {})}
 								error={configErrors.replicas}
 								onValueChange={(value) => updateConfig({ replicas: value })}
 							/>

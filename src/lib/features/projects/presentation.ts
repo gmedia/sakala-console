@@ -10,6 +10,7 @@ import {
 	PROJECT_REPLICAS_UNSUPPORTED,
 	PROJECT_SUSPENDED,
 	PROJECT_WAKE_LIMIT_EXCEEDED,
+	STATIC_FILES_NEVER_SLEEP,
 	WORKLOAD_ERROR_CODES
 } from '$lib/api/errors';
 import type { RuntimeStatus } from '$lib/api/resources/projects';
@@ -23,6 +24,7 @@ import { CONNECTION_ERROR_COPY } from '$lib/components/feedback/connection-copy'
 import { formatRelativeTime } from '$lib/utils/date';
 import { RELEASE_COMMAND_LABEL } from './build-help';
 import { getReplicaHealth, MIN_REPLICAS, REPLICAS_COPY, type ReplicaHealth } from './replicas';
+import { servesFiles, STATIC_FILES_COPY } from './serving';
 import { ACTIVE_DEPLOYMENT_STATUSES, type Deployment, type Project } from './type';
 import { VARIABLE_BUILD_REASONS, type VariableBuildDecision } from './variable-build';
 import { valkeyDeployRefusalMessage } from '$lib/features/valkeys/deploy-refusals';
@@ -237,7 +239,8 @@ type HeaderClaims = Omit<ProjectHeaderState, 'replicaHealth'>;
 type HeaderProject = Pick<
 	Project,
 	'status' | 'runtime_status' | 'active_deployment_id' | 'serving_replicas' | 'replicas_ready'
->;
+> &
+	Partial<Pick<Project, 'serving_mode'>>;
 
 type HeaderDeployment = Pick<
 	Deployment,
@@ -298,6 +301,7 @@ export function getProjectWakeErrorMessage(error: unknown): string | null {
 	if (error instanceof ApiError) {
 		if (error.code === PROJECT_NOT_SLEEPING) return null;
 		if (error.code === PROJECT_SUSPENDED) return PROJECT_WAKE_COPY.suspended;
+		if (error.code === STATIC_FILES_NEVER_SLEEP) return STATIC_FILES_COPY.neverSleeps;
 		if (error.code === PROJECT_WAKE_LIMIT_EXCEEDED) {
 			const usage = parseWakeLimitDetails(error.details);
 			if (usage && (usage.requested ?? MIN_REPLICAS) > MIN_REPLICAS) {
@@ -473,8 +477,12 @@ export function deriveProjectHeaderState(
 	options: ProjectHeaderOptions = {}
 ): ProjectHeaderState {
 	const claims = deriveHeaderClaims(project, recentDeployments, options);
-	// Replica counts describe the deployment that serves, so they only show while it does.
-	return { ...claims, replicaHealth: claims.serving ? getReplicaHealth(project) : null };
+	// Replica counts describe the deployment that serves, so they only show while it does. A static
+	// site served as files runs no replicas at all.
+	return {
+		...claims,
+		replicaHealth: claims.serving && !servesFiles(project) ? getReplicaHealth(project) : null
+	};
 }
 
 function deriveHeaderClaims(
@@ -488,7 +496,10 @@ function deriveHeaderClaims(
 		null
 	);
 	const running = latest && ACTIVE_DEPLOYMENT_STATUSES.includes(latest.status) ? latest : null;
-	const runtimeStatus = toRuntimeStatus(project.runtime_status);
+	// A static site served as files never sleeps, so a stale `sleeping` reads as live: no sleeping
+	// notice and no Bangunkan the API would refuse (`STATIC_FILES_NEVER_SLEEP`).
+	const reported = toRuntimeStatus(project.runtime_status);
+	const runtimeStatus = reported === 'sleeping' && servesFiles(project) ? 'running' : reported;
 	const serving = isProjectServing(project);
 
 	const base = {
@@ -760,18 +771,6 @@ export function formatPilotRuntime(limits: Pick<PilotLimits, 'runtime_defaults' 
 	const { memory_mb: memory, cpu_millis: cpu } = limits.runtime_defaults;
 	const buildMinutes = decimal.format(limits.timeouts.build_timeout_seconds / 60);
 	return `Selama pilot, aplikasi berjalan dengan memori ${formatMegabytes(memory)} dan CPU ${decimal.format(cpu / 1000)} vCPU, dan build dibatasi ${buildMinutes} menit.`;
-}
-
-/**
- * Whether Sakala serves the project as files, without a process of its own listening on a port: the
- * API's verdict (`variable_changes.reason`), or a monorepo package served from its output folder.
- * Such a project's port is Sakala's file server, so it is not shown as the app's.
- */
-export function servesStaticFiles(project: Pick<Project, 'variable_changes' | 'stack'>): boolean {
-	return (
-		project.variable_changes?.reason === VARIABLE_BUILD_REASONS.staticSite ||
-		Boolean(project.stack?.monorepo?.static_output_directory)
-	);
 }
 
 /**

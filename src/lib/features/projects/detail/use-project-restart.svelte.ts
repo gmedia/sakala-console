@@ -18,7 +18,7 @@ export const RESTART_REFRESH_MS = 5_000;
 export const RESTART_REFRESH_LIMIT_MS = 2 * 60_000;
 
 type RestartProject = Pick<Project, 'id' | 'runtime_status' | 'status'> &
-	Partial<Pick<Project, 'restart' | 'active_deployment_id'>>;
+	Partial<Pick<Project, 'restart' | 'active_deployment_id' | 'serving_mode'>>;
 
 /**
  * Restart from the project header: a confirmation, the request, then the project's `restart` until

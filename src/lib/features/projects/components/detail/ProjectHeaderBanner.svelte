@@ -31,9 +31,9 @@
 		getPublicUrlLabel,
 		lastDeployTime,
 		PROJECT_WAKE_COPY,
-		REDEPLOY_COPY,
-		servesStaticFiles
+		REDEPLOY_COPY
 	} from '$lib/features/projects/presentation';
+	import { servesFiles, STATIC_FILES_COPY } from '$lib/features/projects/serving';
 	import { useProjectAccess } from '$lib/features/workspaces/access.svelte';
 	import { useSeatDeployClosed } from '$lib/features/learn/seat-deploy.svelte';
 	import {
@@ -82,8 +82,9 @@
 		customDomains.serving && defaultUrl ? `https://${customDomains.serving}` : defaultUrl
 	);
 	const port = $derived(getPortDisplay(project));
-	// A static site has no port of its own: the number would be Sakala's file server.
-	const showPort = $derived(!servesStaticFiles(project));
+	// The node's report for the active deployment: a static site served as files has no port of
+	// its own (the number would be the node's router) and never sleeps, so the header says that.
+	const filesServed = $derived(servesFiles(project));
 	const lastDeploy = $derived(lastDeployTime(project));
 	const showUrl = $derived(header.serving || header.showUrl === true);
 	const isBusy = $derived(redeploy.isProcessing || deployCommit.isPending || header.redeployBusy);
@@ -100,11 +101,18 @@
 					? REDEPLOY_COPY.pausedAction
 					: REDEPLOY_COPY.action
 	);
-	// In the Redeploy menu while it runs or crash-loops, and while a restart waits for its node.
+	// In the Redeploy menu while it runs or crash-loops, and while a restart waits for its node. A
+	// static site served as files keeps the item, switched off with the reason, so it is not a mystery.
 	const restartOption = $derived(
 		restart.available || restart.pending
 			? { pending: restart.pending, onSelect: restart.openDialog }
-			: null
+			: filesServed && hasFacts
+				? {
+						pending: false,
+						onSelect: restart.openDialog,
+						unavailable: STATIC_FILES_COPY.restartUnavailable
+					}
+				: null
 	);
 	// A full build is only a choice next to a live image; without one, every redeploy builds.
 	const canForceBuild = $derived(
@@ -115,8 +123,8 @@
 	const offerCommitChoice = $derived(header.kind !== 'not_deployed');
 
 	const suspensionReason = $derived(project.suspension?.reason ?? null);
-	// A static site keeps no files of its own, so the clause would only worry its owner.
-	const showSleepingFileNote = $derived(header.kind === 'sleeping' && !servesStaticFiles(project));
+	// A static site served as files never reads as sleeping, so this note never reaches one.
+	const showSleepingFileNote = $derived(header.kind === 'sleeping');
 	// Beside that note, a way out when the workspace is opened for buckets and the project has none.
 	const bucketLimitsQuery = createWorkspaceLimitsQuery(
 		() => limitsWorkspaceId(project.workspace),
@@ -237,7 +245,12 @@
 					</div>
 				{/if}
 				{#if hasFacts}
-					{#if showPort}
+					{#if filesServed}
+						<div class="flex min-w-0 items-baseline gap-1.5" data-testid="project-header-serving">
+							<dt class="sr-only">{STATIC_FILES_COPY.headerLabel}</dt>
+							<dd class="min-w-0 text-foreground">{STATIC_FILES_COPY.headerFact}</dd>
+						</div>
+					{:else}
 						<div class="flex items-baseline gap-1.5" data-testid="project-header-port">
 							<dt>Port</dt>
 							<dd class="text-foreground tabular-nums">

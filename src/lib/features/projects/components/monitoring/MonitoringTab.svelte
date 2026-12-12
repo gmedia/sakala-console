@@ -12,6 +12,7 @@
 		type ProjectMetricsRange
 	} from '$lib/api/resources/project-metrics';
 	import { createProjectQuery } from '../../queries';
+	import { servesFiles, STATIC_FILES_COPY } from '../../serving';
 	import {
 		createDeploymentMarkersQuery,
 		createProjectMetricsQuery
@@ -82,6 +83,9 @@
 
 	const projectQuery = createProjectQuery(() => projectId);
 	const runtimeStatus = $derived(projectQuery.data?.runtime_status);
+	// A static site served as files runs no container: nothing to chart and no uptime checks, so
+	// the tab says why once instead of asking for empty series.
+	const filesServed = $derived(servesFiles(projectQuery.data ?? {}));
 	// The workspace's limits, already read by the project layout, say whether uptime is checked.
 	const availability = useWorkloadAvailability(() => projectQuery.data);
 	const showUptime = $derived(uptimeEnabled(availability.limits));
@@ -96,13 +100,13 @@
 		() => projectId,
 		() => currentRange,
 		() => runtimeStatus,
-		() => ({ enabled: rangeKnown })
+		() => ({ enabled: rangeKnown && !filesServed })
 	);
 	const markersQuery = createDeploymentMarkersQuery(
 		() => projectId,
 		() => currentRange,
 		() => runtimeStatus,
-		() => ({ enabled: rangeKnown })
+		() => ({ enabled: rangeKnown && !filesServed })
 	);
 
 	const rangeOption = $derived(metricsRangeOption(currentRange));
@@ -199,192 +203,206 @@
 	</RadioGroup.Root>
 {/snippet}
 
-<!-- The list template: the charts across the full width, under one toolbar. -->
-<ListPageLayout {toolbar}>
-	{#if showUptime}
-		<UptimeCard {projectId} />
-	{/if}
-
-	{#if sleeping}
-		<p
-			class="flex items-start gap-2 rounded-control border border-border bg-surface px-4 py-3 text-sm text-foreground"
-		>
-			<Moon size={20} class="mt-px shrink-0 text-muted" aria-hidden="true" />
-			{MONITORING_COPY.sleeping}
-		</p>
-	{/if}
-
-	{#if metricsQuery.isPending}
-		<div class="grid gap-4 md:grid-cols-2" role="status">
-			<span class="sr-only">{MONITORING_COPY.loading}</span>
-			{#each [1, 2, 3, 4] as item (item)}
-				<div class="surface-card flex flex-col gap-3 p-4" aria-hidden="true">
-					<div class="skeleton h-5 w-24"></div>
-					<div class="skeleton h-4 w-3/4"></div>
-					<div class="skeleton h-40 w-full"></div>
-				</div>
-			{/each}
-		</div>
-	{:else if metricsQuery.isError}
-		<div
-			role="alert"
-			class="flex flex-wrap items-center gap-3 rounded-card border border-error/20 bg-error/5 p-4 text-error"
-		>
-			<WarningCircle size={24} weight="fill" aria-hidden="true" />
-			<p class="min-w-0 flex-1 text-sm font-medium">{MONITORING_COPY.error}</p>
-			<Button
-				variant="secondary"
-				onclick={() => metricsQuery.refetch()}
-				disabled={metricsQuery.isFetching}
-			>
-				{metricsQuery.isFetching ? MONITORING_COPY.retrying : MONITORING_COPY.retry}
-			</Button>
-		</div>
-	{:else if metrics && hasNoMetrics(metrics)}
+{#if filesServed}
+	<ListPageLayout>
 		<EmptyState
 			icon={ChartLine}
 			tone="muted"
-			title={emptyTitle(rangeOption)}
-			description={MONITORING_COPY.empty.description}
-		>
-			{#snippet action()}
-				{#if canWiden}
-					<Button variant="secondary" onclick={() => pickRange(LONGEST_RANGE.value)}>
-						{widenRangeLabel(LONGEST_RANGE)}
-					</Button>
-				{/if}
-			{/snippet}
-		</EmptyState>
-	{:else if cpu && memory && replicas && restarts}
-		{#if dataStart !== null}
-			<p class="text-sm text-foreground" data-testid="metrics-data-start">
-				{dataStartNote(dataStart)}
+			title={STATIC_FILES_COPY.metricsTitle}
+			description={STATIC_FILES_COPY.metricsDescription}
+		/>
+	</ListPageLayout>
+{:else}
+	<!-- The list template: the charts across the full width, under one toolbar. -->
+	<ListPageLayout {toolbar}>
+		{#if showUptime}
+			<UptimeCard {projectId} />
+		{/if}
+
+		{#if sleeping}
+			<p
+				class="flex items-start gap-2 rounded-control border border-border bg-surface px-4 py-3 text-sm text-foreground"
+			>
+				<Moon size={20} class="mt-px shrink-0 text-muted" aria-hidden="true" />
+				{MONITORING_COPY.sleeping}
 			</p>
 		{/if}
-		<div class="grid gap-4 md:grid-cols-2">
-			<MetricCard
-				id="memory"
-				title={MONITORING_COPY.titles.memory}
-				summary={memorySummary(memory, rangeOption)}
-				note={memoryLimitNote(memory)}
-				hasData={hasPoints(memory.columns)}
+
+		{#if metricsQuery.isPending}
+			<div class="grid gap-4 md:grid-cols-2" role="status">
+				<span class="sr-only">{MONITORING_COPY.loading}</span>
+				{#each [1, 2, 3, 4] as item (item)}
+					<div class="surface-card flex flex-col gap-3 p-4" aria-hidden="true">
+						<div class="skeleton h-5 w-24"></div>
+						<div class="skeleton h-4 w-3/4"></div>
+						<div class="skeleton h-40 w-full"></div>
+					</div>
+				{/each}
+			</div>
+		{:else if metricsQuery.isError}
+			<div
+				role="alert"
+				class="flex flex-wrap items-center gap-3 rounded-card border border-error/20 bg-error/5 p-4 text-error"
 			>
-				{#snippet chart()}
-					<TimeSeriesChart
-						columns={memory.columns}
-						series={MEMORY_SERIES}
-						band={STAT_BAND}
-						{xRange}
-						formatValue={formatBytes}
-						increments={BYTE_AXIS_STEPS}
-						formatAxisTime={axisTime}
-						{formatPointTime}
-						markers={chartMarkers}
-					/>
+				<WarningCircle size={24} weight="fill" aria-hidden="true" />
+				<p class="min-w-0 flex-1 text-sm font-medium">{MONITORING_COPY.error}</p>
+				<Button
+					variant="secondary"
+					onclick={() => metricsQuery.refetch()}
+					disabled={metricsQuery.isFetching}
+				>
+					{metricsQuery.isFetching ? MONITORING_COPY.retrying : MONITORING_COPY.retry}
+				</Button>
+			</div>
+		{:else if metrics && hasNoMetrics(metrics)}
+			<EmptyState
+				icon={ChartLine}
+				tone="muted"
+				title={emptyTitle(rangeOption)}
+				description={MONITORING_COPY.empty.description}
+			>
+				{#snippet action()}
+					{#if canWiden}
+						<Button variant="secondary" onclick={() => pickRange(LONGEST_RANGE.value)}>
+							{widenRangeLabel(LONGEST_RANGE)}
+						</Button>
+					{/if}
 				{/snippet}
-			</MetricCard>
-			<MetricCard
-				id="cpu"
-				title={MONITORING_COPY.titles.cpu}
-				summary={cpuSummary(cpu, rangeOption)}
-				learnMore={MONITORING_COPY.cpuNote}
-				hasData={hasPoints(cpu.columns)}
-			>
-				{#snippet chart()}
-					<TimeSeriesChart
-						columns={cpu.columns}
-						series={CPU_SERIES}
-						band={STAT_BAND}
-						{xRange}
-						formatValue={formatPercent}
-						formatAxisTime={axisTime}
-						{formatPointTime}
-						markers={chartMarkers}
-					/>
-				{/snippet}
-			</MetricCard>
-			<MetricCard
-				id="restarts"
-				title={MONITORING_COPY.titles.restarts}
-				summary={restartsSummary(restarts, rangeOption)}
-				learnMore={MONITORING_COPY.restartsNote}
-				hasData={hasPoints(restarts.columns)}
-			>
-				{#snippet chart()}
-					<TimeSeriesChart
-						columns={restarts.columns}
-						series={RESTARTS_SERIES}
-						increments={COUNT_AXIS_STEPS}
-						{xRange}
-						formatValue={formatCount}
-						formatAxisTime={axisTime}
-						{formatPointTime}
-						markers={chartMarkers}
-					/>
-				{/snippet}
-			</MetricCard>
-			<MetricCard
-				id="replicas"
-				title={MONITORING_COPY.titles.replicas}
-				summary={replicasSummary(replicas, rangeOption)}
-				hasData={hasPoints(replicas.columns)}
-			>
-				{#snippet chart()}
-					<TimeSeriesChart
-						columns={replicas.columns}
-						series={REPLICAS_SERIES}
-						increments={COUNT_AXIS_STEPS}
-						{xRange}
-						formatValue={formatCount}
-						formatAxisTime={axisTime}
-						{formatPointTime}
-						markers={chartMarkers}
-					/>
-				{/snippet}
-			</MetricCard>
-		</div>
-		{#if markers.length > 0}
-			<!-- The markers as text: the canvas says nothing to a screen reader or a keyboard. -->
-			<section
-				aria-labelledby="deployment-markers-title"
-				class="surface-card flex min-w-0 flex-col gap-2 p-4"
-				data-testid="deployment-markers"
-			>
-				<h2 id="deployment-markers-title" class="font-sans text-base font-semibold text-foreground">
-					{MONITORING_COPY.markers.title}
-				</h2>
-				<p class="flex items-center gap-2 text-xs text-muted">
-					<span class="h-3 w-px shrink-0 bg-muted" aria-hidden="true"></span>
-					{MONITORING_COPY.markers.key}
+			</EmptyState>
+		{:else if cpu && memory && replicas && restarts}
+			{#if dataStart !== null}
+				<p class="text-sm text-foreground" data-testid="metrics-data-start">
+					{dataStartNote(dataStart)}
 				</p>
-				<ul class="flex flex-col">
-					{#each markers.toReversed() as marker (marker.deploymentId)}
-						<li class="flex min-w-0 flex-wrap items-baseline gap-x-2 py-1 text-sm">
-							<a
-								href={resolveRoute('/(app)/projects/[id]/deployments/[deploymentId]', {
-									id: projectId,
-									deploymentId: marker.deploymentId
-								})}
-								class="inline-flex min-h-6 items-center font-medium text-primary-dark underline underline-offset-2"
-							>
-								{marker.chart.title}
-							</a>
-							<span class="text-xs whitespace-nowrap text-muted">{marker.chart.time}</span>
-							<span
-								class="min-w-0 basis-full truncate text-foreground sm:flex-1 sm:basis-auto"
-								title={marker.chart.detail}
-							>
-								{marker.chart.detail}
-							</span>
-						</li>
-					{/each}
-				</ul>
-				{#if markersPartial}
-					<p class="text-xs text-muted">
-						{MONITORING_COPY.markers.partial(MARKER_MAX_PAGES * MARKER_PAGE_SIZE)}
+			{/if}
+			<div class="grid gap-4 md:grid-cols-2">
+				<MetricCard
+					id="memory"
+					title={MONITORING_COPY.titles.memory}
+					summary={memorySummary(memory, rangeOption)}
+					note={memoryLimitNote(memory)}
+					hasData={hasPoints(memory.columns)}
+				>
+					{#snippet chart()}
+						<TimeSeriesChart
+							columns={memory.columns}
+							series={MEMORY_SERIES}
+							band={STAT_BAND}
+							{xRange}
+							formatValue={formatBytes}
+							increments={BYTE_AXIS_STEPS}
+							formatAxisTime={axisTime}
+							{formatPointTime}
+							markers={chartMarkers}
+						/>
+					{/snippet}
+				</MetricCard>
+				<MetricCard
+					id="cpu"
+					title={MONITORING_COPY.titles.cpu}
+					summary={cpuSummary(cpu, rangeOption)}
+					learnMore={MONITORING_COPY.cpuNote}
+					hasData={hasPoints(cpu.columns)}
+				>
+					{#snippet chart()}
+						<TimeSeriesChart
+							columns={cpu.columns}
+							series={CPU_SERIES}
+							band={STAT_BAND}
+							{xRange}
+							formatValue={formatPercent}
+							formatAxisTime={axisTime}
+							{formatPointTime}
+							markers={chartMarkers}
+						/>
+					{/snippet}
+				</MetricCard>
+				<MetricCard
+					id="restarts"
+					title={MONITORING_COPY.titles.restarts}
+					summary={restartsSummary(restarts, rangeOption)}
+					learnMore={MONITORING_COPY.restartsNote}
+					hasData={hasPoints(restarts.columns)}
+				>
+					{#snippet chart()}
+						<TimeSeriesChart
+							columns={restarts.columns}
+							series={RESTARTS_SERIES}
+							increments={COUNT_AXIS_STEPS}
+							{xRange}
+							formatValue={formatCount}
+							formatAxisTime={axisTime}
+							{formatPointTime}
+							markers={chartMarkers}
+						/>
+					{/snippet}
+				</MetricCard>
+				<MetricCard
+					id="replicas"
+					title={MONITORING_COPY.titles.replicas}
+					summary={replicasSummary(replicas, rangeOption)}
+					hasData={hasPoints(replicas.columns)}
+				>
+					{#snippet chart()}
+						<TimeSeriesChart
+							columns={replicas.columns}
+							series={REPLICAS_SERIES}
+							increments={COUNT_AXIS_STEPS}
+							{xRange}
+							formatValue={formatCount}
+							formatAxisTime={axisTime}
+							{formatPointTime}
+							markers={chartMarkers}
+						/>
+					{/snippet}
+				</MetricCard>
+			</div>
+			{#if markers.length > 0}
+				<!-- The markers as text: the canvas says nothing to a screen reader or a keyboard. -->
+				<section
+					aria-labelledby="deployment-markers-title"
+					class="surface-card flex min-w-0 flex-col gap-2 p-4"
+					data-testid="deployment-markers"
+				>
+					<h2
+						id="deployment-markers-title"
+						class="font-sans text-base font-semibold text-foreground"
+					>
+						{MONITORING_COPY.markers.title}
+					</h2>
+					<p class="flex items-center gap-2 text-xs text-muted">
+						<span class="h-3 w-px shrink-0 bg-muted" aria-hidden="true"></span>
+						{MONITORING_COPY.markers.key}
 					</p>
-				{/if}
-			</section>
+					<ul class="flex flex-col">
+						{#each markers.toReversed() as marker (marker.deploymentId)}
+							<li class="flex min-w-0 flex-wrap items-baseline gap-x-2 py-1 text-sm">
+								<a
+									href={resolveRoute('/(app)/projects/[id]/deployments/[deploymentId]', {
+										id: projectId,
+										deploymentId: marker.deploymentId
+									})}
+									class="inline-flex min-h-6 items-center font-medium text-primary-dark underline underline-offset-2"
+								>
+									{marker.chart.title}
+								</a>
+								<span class="text-xs whitespace-nowrap text-muted">{marker.chart.time}</span>
+								<span
+									class="min-w-0 basis-full truncate text-foreground sm:flex-1 sm:basis-auto"
+									title={marker.chart.detail}
+								>
+									{marker.chart.detail}
+								</span>
+							</li>
+						{/each}
+					</ul>
+					{#if markersPartial}
+						<p class="text-xs text-muted">
+							{MONITORING_COPY.markers.partial(MARKER_MAX_PAGES * MARKER_PAGE_SIZE)}
+						</p>
+					{/if}
+				</section>
+			{/if}
 		{/if}
-	{/if}
-</ListPageLayout>
+	</ListPageLayout>
+{/if}

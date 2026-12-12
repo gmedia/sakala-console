@@ -11,6 +11,7 @@
 	} from '../../queries';
 	import { deriveProjectHeaderState, getProjectPublicUrl } from '../../presentation';
 	import { deriveNextSteps, hiddenNextStepCount } from '../../overview/next-steps';
+	import { servesFiles } from '../../serving';
 	import {
 		deriveTopology,
 		getAddressAvailability,
@@ -83,7 +84,11 @@
 			<div class="@container">
 				<div class="grid gap-4 @4xl:grid-cols-3">
 					<div class="flex min-w-0 flex-col gap-4 @4xl:col-span-2">
-						<OverviewMetricsCard {projectId} runtimeStatus={project.runtime_status} />
+						<OverviewMetricsCard
+							{projectId}
+							runtimeStatus={project.runtime_status}
+							servedAsFiles={servesFiles(project)}
+						/>
 						<RecentDeploymentsCard {projectId} />
 					</div>
 					<div class="flex min-w-0 flex-col gap-4">

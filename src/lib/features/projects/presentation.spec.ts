@@ -33,8 +33,10 @@ import {
 	PROJECT_RELEASE_COMMAND_UNSUPPORTED,
 	PROJECT_REPLICAS_UNSUPPORTED,
 	PROJECT_SUSPENDED,
-	PROJECT_WAKE_LIMIT_EXCEEDED
+	PROJECT_WAKE_LIMIT_EXCEEDED,
+	STATIC_FILES_NEVER_SLEEP
 } from '$lib/api/errors';
+import { STATIC_FILES_COPY } from './serving';
 
 describe('runtimeStatusPresentation', () => {
 	it.each([
@@ -653,6 +655,12 @@ describe('getProjectWakeErrorMessage', () => {
 		).toBeNull();
 	});
 
+	it('says a static site served as files never sleeps', () => {
+		expect(getProjectWakeErrorMessage(conflict(STATIC_FILES_NEVER_SLEEP))).toBe(
+			STATIC_FILES_COPY.neverSleeps
+		);
+	});
+
 	it('says a suspended project cannot be woken, instead of the deploy wording', () => {
 		expect(getProjectWakeErrorMessage(conflict(PROJECT_SUSPENDED))).toBe(
 			PROJECT_WAKE_COPY.suspended
@@ -699,6 +707,47 @@ describe('replicas in the project header', () => {
 				replicas_ready: 3
 			}).replicaHealth
 		).toBeNull();
+	});
+});
+
+describe('a static site served as files', () => {
+	const files = {
+		status: 'active',
+		runtime_status: 'running',
+		active_deployment_id: 'dep_1',
+		serving_mode: 'files'
+	} as const;
+
+	it('reads Live, with no replica count', () => {
+		const state = deriveProjectHeaderState({ ...files, serving_replicas: 3, replicas_ready: null });
+		expect(state.kind).toBe('live');
+		expect(state.badge.label).toBe('Live');
+		expect(state.replicaHealth).toBeNull();
+	});
+
+	it('never shows the sleeping notice or Bangunkan, even from a stale sleeping status', () => {
+		const state = deriveProjectHeaderState({ ...files, runtime_status: 'sleeping' });
+		expect(state.kind).toBe('live');
+		expect(state.showWake).toBe(false);
+		expect(state.notice).toBeNull();
+	});
+
+	it('still shows a container project asleep', () => {
+		const state = deriveProjectHeaderState({
+			...files,
+			runtime_status: 'sleeping',
+			serving_mode: 'container'
+		});
+		expect(state.kind).toBe('sleeping');
+		expect(state.showWake).toBe(true);
+	});
+
+	it('keeps a deploy over it, a suspension, and a stop as they are', () => {
+		expect(deriveProjectHeaderState({ ...files, runtime_status: 'deploying' }).kind).toBe(
+			'deploying'
+		);
+		expect(deriveProjectHeaderState({ ...files, status: 'suspended' }).kind).toBe('suspended');
+		expect(deriveProjectHeaderState({ ...files, runtime_status: 'stopped' }).kind).toBe('stopped');
 	});
 });
 

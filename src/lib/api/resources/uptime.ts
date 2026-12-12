@@ -22,6 +22,7 @@ export const UPTIME_NOT_MONITORED_REASONS = [
 	'stopped',
 	'deploying',
 	'suspended',
+	'static_files',
 	'node_unsupported',
 	'no_recent_checks'
 ] as const satisfies readonly components['schemas']['UptimeNotMonitoredReason'][];

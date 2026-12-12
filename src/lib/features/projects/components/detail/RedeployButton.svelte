@@ -30,9 +30,10 @@
 		offerForceBuild?: boolean;
 		/**
 		 * Restart in the same menu, for a project that runs or crash-loops. `pending` while a restart
-		 * waits for its node.
+		 * waits for its node. `unavailable` keeps the item but switches it off, with that sentence as
+		 * its description: a static site served as files has no container to restart.
 		 */
-		restart?: { pending: boolean; onSelect: () => void } | null;
+		restart?: { pending: boolean; onSelect: () => void; unavailable?: string } | null;
 		/** "Pilih commit": opens the dialog that deploys one commit of the branch instead of its head. */
 		onChooseCommit?: () => void;
 		iconSize?: number;
@@ -70,8 +71,9 @@
 	const chooseCommit = $derived(deployClosed ? undefined : onChooseCommit);
 	const hasMenu = $derived(offerForceBuild || restart !== null || chooseCommit !== undefined);
 	const hasDeployItems = $derived(offerForceBuild || chooseCommit !== undefined);
+	const restartUnavailable = $derived(restart?.unavailable ?? null);
 	const menuLabel = $derived(
-		restart ? REDEPLOY_COPY.menuLabelWithRestart : REDEPLOY_COPY.menuLabel
+		restart && !restartUnavailable ? REDEPLOY_COPY.menuLabelWithRestart : REDEPLOY_COPY.menuLabel
 	);
 
 	const itemClass =
@@ -198,10 +200,15 @@
 							<DropdownMenu.Separator class="my-1 h-px bg-border" />
 						{/if}
 						<DropdownMenu.Item
-							class={cn(itemClass, 'data-disabled:cursor-not-allowed data-disabled:opacity-60')}
+							class={cn(
+								itemClass,
+								'data-disabled:cursor-not-allowed',
+								// The reason has to stay readable, so only a pending restart is dimmed.
+								restartUnavailable === null && 'data-disabled:opacity-60'
+							)}
 							aria-labelledby={ids.restartLabel}
 							aria-describedby={ids.restartDescription}
-							disabled={restart.pending}
+							disabled={restart.pending || restartUnavailable !== null}
 							onSelect={restart.onSelect}
 							data-testid="restart-menu-item"
 						>
@@ -216,7 +223,7 @@
 									>{restart.pending ? RESTART_COPY.pending : RESTART_COPY.action}</span
 								>
 								<span id={ids.restartDescription} class="text-xs text-muted"
-									>{RESTART_COPY.description}</span
+									>{restartUnavailable ?? RESTART_COPY.description}</span
 								>
 							</span>
 						</DropdownMenu.Item>

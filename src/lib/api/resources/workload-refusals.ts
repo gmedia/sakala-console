@@ -12,7 +12,8 @@ export const SCHEDULE_RUN_REFUSAL_REASONS = {
 	overlap: 'overlap',
 	projectSuspended: 'project_suspended',
 	noLiveDeployment: 'no_live_deployment',
-	nodeUnsupported: 'node_unsupported'
+	nodeUnsupported: 'node_unsupported',
+	staticFiles: 'static_files'
 } as const satisfies Record<string, components['schemas']['ScheduleRunReason']>;
 
 export type ScheduleRunRefusalReason =

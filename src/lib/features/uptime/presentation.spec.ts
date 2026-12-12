@@ -49,6 +49,7 @@ describe('uptimeStatusView', () => {
 			stopped: 'Aplikasi tidak berjalan',
 			deploying: 'Deployment sedang berjalan',
 			suspended: 'Proyek ini ditangguhkan',
+			static_files: 'Situs statis disajikan langsung tanpa container',
 			node_unsupported: 'belum bisa memeriksa uptime',
 			no_recent_checks: 'Hasil pemeriksaan terbaru belum masuk'
 		};

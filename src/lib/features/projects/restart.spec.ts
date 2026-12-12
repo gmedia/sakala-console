@@ -7,6 +7,7 @@ import {
 	parseRestartOutcome,
 	RESTART_COPY
 } from './restart';
+import { STATIC_FILES_COPY } from './serving';
 
 const pending = { requested_at: '2026-11-23T03:00:00Z', status: 'pending' } as const;
 
@@ -21,6 +22,15 @@ describe('canRestart', () => {
 			expect(canRestart({ status: 'active', runtime_status } as never)).toBe(false);
 		}
 		expect(canRestart({ status: 'suspended', runtime_status: 'running' })).toBe(false);
+	});
+
+	it('does not offer it for a static site served as files, which has no container', () => {
+		expect(canRestart({ status: 'active', runtime_status: 'running', serving_mode: 'files' })).toBe(
+			false
+		);
+		expect(
+			canRestart({ status: 'active', runtime_status: 'running', serving_mode: 'container' })
+		).toBe(true);
 	});
 
 	it('does not offer a second restart while one waits for its node', () => {
@@ -64,5 +74,8 @@ describe('getRestartErrorMessage', () => {
 		expect(getRestartErrorMessage(refusal('PROJECT_NOT_RUNNING'))).toBe(RESTART_COPY.notRunning);
 		expect(getRestartErrorMessage(refusal('PROJECT_RUNTIME_BUSY'))).toBe(RESTART_COPY.busy);
 		expect(getRestartErrorMessage(refusal('PROJECT_SUSPENDED'))).toBe(RESTART_COPY.suspended);
+		expect(getRestartErrorMessage(refusal('STATIC_FILES_NO_CONTAINER'))).toBe(
+			STATIC_FILES_COPY.noContainer
+		);
 	});
 });

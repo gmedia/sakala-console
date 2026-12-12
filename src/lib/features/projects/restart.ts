@@ -3,9 +3,11 @@ import {
 	getErrorMessage,
 	PROJECT_NOT_RUNNING,
 	PROJECT_RUNTIME_BUSY,
-	PROJECT_SUSPENDED
+	PROJECT_SUSPENDED,
+	STATIC_FILES_NO_CONTAINER
 } from '$lib/api/errors';
 import type { components } from '$lib/api/generated/schema';
+import { servesFiles, STATIC_FILES_COPY } from './serving';
 import type { Project } from './type';
 
 type ProjectRestartState = components['schemas']['ProjectRestartState'];
@@ -35,17 +37,21 @@ export const RESTART_COPY = {
 } as const;
 
 type RestartProject = Pick<Project, 'runtime_status' | 'status'> &
-	Partial<Pick<Project, 'restart' | 'active_deployment_id'>>;
+	Partial<Pick<Project, 'restart' | 'active_deployment_id' | 'serving_mode'>>;
 
 /** A restart is waiting for its node. An API from before user restart never says so. */
 export function isRestartPending(project: Partial<Pick<Project, 'restart'>>): boolean {
 	return project.restart != null;
 }
 
-/** Whether Restart is offered: something runs or crash-loops, and no restart is open yet. */
+/**
+ * Whether Restart is offered: a container runs or crash-loops, and no restart is open yet. A static
+ * site served as files has no container, so the API refuses it (`STATIC_FILES_NO_CONTAINER`).
+ */
 export function canRestart(project: RestartProject): boolean {
 	return (
 		project.status !== 'suspended' &&
+		!servesFiles(project) &&
 		RESTARTABLE_RUNTIME_STATUSES.includes(project.runtime_status) &&
 		!isRestartPending(project)
 	);
@@ -57,6 +63,7 @@ export function getRestartErrorMessage(error: unknown): string {
 		if (error.code === PROJECT_NOT_RUNNING) return RESTART_COPY.notRunning;
 		if (error.code === PROJECT_RUNTIME_BUSY) return RESTART_COPY.busy;
 		if (error.code === PROJECT_SUSPENDED) return RESTART_COPY.suspended;
+		if (error.code === STATIC_FILES_NO_CONTAINER) return STATIC_FILES_COPY.noContainer;
 	}
 	return getErrorMessage(error, RESTART_COPY.failed);
 }

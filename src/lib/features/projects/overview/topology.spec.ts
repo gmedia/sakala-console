@@ -11,6 +11,7 @@ import {
 	type TopologyBlockId,
 	type VariablesState
 } from './topology';
+import { STATIC_FILES_COPY } from '../serving';
 
 const project = (overrides: Partial<Project> = {}) =>
 	({ ...baseProject, ...overrides }) as unknown as Project;
@@ -282,6 +283,23 @@ describe('the app block by state', () => {
 			'2 replika belum lolos health check. Pengunjung dilayani replika yang sehat.'
 		);
 		expect(topology.summary).toContain('1 dari 3 replika sehat');
+	});
+
+	it('names a static site served as files, without port, replicas, or sleep', () => {
+		const topology = topologyOf({
+			serving_mode: 'files',
+			runtime_status: 'sleeping',
+			serving_replicas: 1,
+			replicas_ready: null
+		});
+		const app = block(topology, 'app');
+		expect(app?.fact).toBe(STATIC_FILES_COPY.topologyFact);
+		expect(app?.replicas).toBeNull();
+		expect(app?.tone).toBe('live');
+		expect(app?.detail.body).toEqual([STATIC_FILES_COPY.topologyDetail]);
+		expect(topology.asleep).toBe(false);
+		expect(topology.summary).toContain('tempat file situsnya disajikan langsung tanpa container');
+		expect(topology.summary).not.toMatch(/port|replika|tidur/);
 	});
 
 	it('dims the runtime and keeps the network awake while the app sleeps', () => {

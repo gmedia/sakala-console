@@ -7,6 +7,7 @@ import { resetRateLimit } from '$lib/api/rate-limit';
 import { realtimeState } from '$lib/realtime/connection-state.svelte';
 import { FILE_STORAGE_GUIDE_URL } from '$lib/config/project';
 import { FILE_STORAGE_COPY } from '$lib/features/projects/file-storage';
+import { STATIC_FILES_COPY } from '$lib/features/projects/serving';
 import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
 import {
 	baseProject,
@@ -155,9 +156,24 @@ describe('ProjectHeaderBanner, a sleeping project', () => {
 			.toHaveAttribute('href', `${FILE_STORAGE_GUIDE_URL}#laravel`);
 	});
 
-	it('leaves the file clause out for a static site, which keeps no files of its own', async () => {
+	it('a static site served as files never shows the sleeping notice or Bangunkan', async () => {
+		// A stale `sleeping` from before the node's report: the node says files, which never sleep.
+		project = { ...sleepingProject, serving_mode: 'files' };
+		await renderBanner();
+
+		await expect.element(page.getByText('Live', { exact: true })).toBeVisible();
+		await expect
+			.element(page.getByTestId('project-header-serving'))
+			.toHaveTextContent(STATIC_FILES_COPY.headerFact);
+		await expect.element(page.getByText('Tidur', { exact: true })).not.toBeInTheDocument();
+		await expect.element(page.getByTestId('sleeping-file-note')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Bangunkan' })).not.toBeInTheDocument();
+	});
+
+	it('the inspection guess alone no longer decides: a container that sleeps says so', async () => {
 		project = {
 			...sleepingProject,
+			serving_mode: 'container',
 			variable_changes: {
 				requires_build: true,
 				reason: 'static_site',
@@ -168,7 +184,7 @@ describe('ProjectHeaderBanner, a sleeping project', () => {
 		await renderBanner();
 
 		await expect.element(page.getByText('Tidur', { exact: true })).toBeVisible();
-		await expect.element(page.getByTestId('sleeping-file-note')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('button', { name: 'Bangunkan' })).toBeVisible();
 	});
 
 	it('Bangunkan asks the API once, says so, and shows Live when the node reports', async () => {
@@ -284,20 +300,35 @@ describe('ProjectHeaderBanner, the facts row', () => {
 		await expect.element(page.getByTestId('project-header-port')).toBeVisible();
 	});
 
-	it('leaves the port out for a static site, which has none of its own', async () => {
-		project = {
-			...live,
-			variable_changes: {
-				requires_build: true,
-				reason: 'static_site',
-				build_time_prefixes: [],
-				build_time_keys: []
-			}
-		};
+	it('says a static site served as files never sleeps, in place of a port it does not have', async () => {
+		project = { ...live, serving_mode: 'files' };
 		await renderBanner();
 
 		await expect.element(page.getByText('Deploy terakhir')).toBeVisible();
 		await expect.element(page.getByTestId('project-header-port')).not.toBeInTheDocument();
+		await expect
+			.element(page.getByTestId('project-header-serving'))
+			.toHaveTextContent(STATIC_FILES_COPY.headerFact);
+	});
+
+	it('keeps Restart in the menu for a static site, switched off with the reason', async () => {
+		project = { ...live, serving_mode: 'files' };
+		await renderBanner();
+
+		await page.getByTestId('redeploy-menu-trigger').click();
+		const item = page.getByTestId('restart-menu-item');
+		await expect.element(item).toHaveAttribute('data-disabled');
+		await expect.element(item).toHaveTextContent(STATIC_FILES_COPY.restartUnavailable);
+	});
+
+	it('offers Restart for a container that runs', async () => {
+		project = { ...live, serving_mode: 'container' };
+		await renderBanner();
+
+		await page.getByTestId('redeploy-menu-trigger').click();
+		const item = page.getByTestId('restart-menu-item');
+		await expect.element(item).not.toHaveAttribute('data-disabled');
+		await expect.element(item).not.toHaveTextContent(STATIC_FILES_COPY.restartUnavailable);
 	});
 
 	it('names the last deploy with the time the project list shows', async () => {

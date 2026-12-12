@@ -13,6 +13,7 @@ import {
 } from '../../../../../../tests/e2e/fixtures/project-detail';
 import { dismissalStorageKey } from '../../overview/next-steps';
 import ProjectOverview from './ProjectOverview.svelte';
+import { STATIC_FILES_COPY } from '../../serving';
 
 vi.mock('$lib/config/public', () => ({ publicConfig: { apiUrl: 'http://api.test' } }));
 
@@ -276,6 +277,29 @@ describe('ProjectOverview, states', () => {
 			.toHaveTextContent('Belum ada deployment.');
 		await expect.element(page.getByTestId('overview-next-steps-release-command')).toBeVisible();
 		await expect.element(page.getByTestId('overview-next-steps-auto-deploy')).toBeVisible();
+		expect(requests).not.toContain(`${BASE}/metrics`);
+	});
+
+	it('static site served as files: no port, replicas, sleep, or metrics request', async () => {
+		project = { ...baseProject, serving_mode: 'files', replicas_ready: null };
+		await renderOverview();
+
+		await expect.element(appBlock()).toHaveTextContent('Live');
+		await expect.element(appBlock()).toHaveTextContent(STATIC_FILES_COPY.topologyFact);
+		await expect.element(appBlock()).not.toHaveTextContent('port');
+		await expect.element(appBlock().getByRole('img')).not.toBeInTheDocument();
+		await expect
+			.element(summary())
+			.toHaveTextContent('tempat file situsnya disajikan langsung tanpa container');
+		await userEvent.click(appBlock());
+		await expect.element(appDetail()).toHaveTextContent(STATIC_FILES_COPY.topologyDetail);
+		await userEvent.keyboard('{Escape}');
+		await expect
+			.element(page.getByTestId('overview-metrics-static-files'))
+			.toHaveTextContent(STATIC_FILES_COPY.metricsDescription);
+		await expect
+			.element(page.getByTestId('overview-metrics').getByRole('link', { name: 'Lihat di Metrik' }))
+			.not.toBeInTheDocument();
 		expect(requests).not.toContain(`${BASE}/metrics`);
 	});
 

@@ -3,6 +3,7 @@ import { isLaravelStack, RELEASE_COMMAND_LABEL } from '../build-help';
 import { SUGGESTION_COPY } from '../env-suggestions/presentation';
 import { SETTINGS_ANCHORS, VARIABLES_ANCHORS } from '../settings-anchors';
 import { maxReplicasOf, replicasOf, MIN_REPLICAS } from '../replicas';
+import { servesFiles } from '../serving';
 import type { Project } from '../type';
 import type { TopologyTarget } from './topology';
 
@@ -44,7 +45,8 @@ type NextStepProject = Pick<
 	| 'inspection'
 	| 'replicas'
 	| 'max_replicas'
->;
+> &
+	Partial<Pick<Project, 'serving_mode'>>;
 
 export type NextStepContext = {
 	/** `null` until the list is read; a step about variables waits for it. */
@@ -87,8 +89,11 @@ const RULES: ((project: NextStepProject, context: NextStepContext) => NextStep |
 					action: { target: 'settings', anchor: SETTINGS_ANCHORS.autoDeploy }
 				}
 			: null,
+	// A static site served as files runs no container, so more replicas would change nothing.
 	(project) =>
-		replicasOf(project) === MIN_REPLICAS && maxReplicasOf(project) > MIN_REPLICAS
+		!servesFiles(project) &&
+		replicasOf(project) === MIN_REPLICAS &&
+		maxReplicasOf(project) > MIN_REPLICAS
 			? {
 					id: 'replicas',
 					label: NEXT_STEP_LABELS.replicas,
