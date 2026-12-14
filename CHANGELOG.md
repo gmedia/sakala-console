@@ -4,6 +4,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-14
+
 ### Added
 
 - Static sites served without a container (requires gmedia/sakala-api#257, types exported from sakala-api main f462a00). Console reads the node's verdict, `serving_mode`, wherever it decides a project is a static site; the inspection guess (`variable_changes.reason: static_site`) now only explains why a variable change needs a build. While `serving_mode` is `files`, the project header says "Disajikan sebagai file statis, tidak pernah tidur" where the port was and never shows the sleeping notice or Bangunkan, even from a stale `sleeping`; Restart stays in the Redeploy menu, switched off with the reason; Replika in the settings, Metrik, Log, and the Ringkasan metrics card each say in one sentence why they do not apply, and ask the API for nothing; the Ringkasan canvas shows the app as "File statis" without port or replicas, and "Tambah replika" is no longer suggested. `STATIC_FILES_NEVER_SLEEP` (wake), `STATIC_FILES_NO_CONTAINER` (restart), the schedule refusal `static_files`, and the uptime reason `static_files` each have a sentence. A container that runs a static build shows its port and sleeps like any other app. An API without `serving_mode` reads as a container.
@@ -425,7 +427,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - `static/icons/load.svg`, whose origin is not recorded, the 1.26 MB `bg.png`, and unused logo files.
 - Dead code: `ApiStatusCard`, `ConfirmDialog`, `Select`, the system status resource, and `api/envelope.ts`.
 
-[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/gmedia/sakala-console/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/gmedia/sakala-console/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/gmedia/sakala-console/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/gmedia/sakala-console/compare/v0.12.1...v0.13.0
