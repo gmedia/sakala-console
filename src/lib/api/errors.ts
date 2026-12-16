@@ -293,6 +293,17 @@ export const LEARN_ERROR_CODES = {
 	projectMoved: 'PROJECT_MOVED'
 } as const;
 
+/**
+ * Refusals of the Console's token management (`app/api-tokens`, sakala-api #260). Their extra fields
+ * are read through `parseApiTokenRefusal()` in `api/resources/api-tokens.ts`.
+ */
+export const API_TOKEN_ERROR_CODES = {
+	/** 422 with `scopes` (the refused ones) and `role`: the role in the workspace is too low. */
+	scopeNotAllowed: 'API_TOKEN_SCOPE_NOT_ALLOWED',
+	/** 422 with `limit` and `current`: the account holds as many unexpired tokens as it may. */
+	limitExceeded: 'API_TOKEN_LIMIT_EXCEEDED'
+} as const;
+
 export type ValidationErrors = Record<string, string[]>;
 
 export type ApiErrorMeta = {

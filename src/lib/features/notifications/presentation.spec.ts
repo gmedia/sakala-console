@@ -2,6 +2,25 @@ import { describe, expect, it } from 'vitest';
 import { notificationHref } from './presentation';
 
 describe('notificationHref', () => {
+	it('opens the Token API tab for the notice of a new token, and nothing for other account notices', () => {
+		expect(
+			notificationHref({
+				category: 'account_security',
+				title: 'Token API baru dibuat',
+				project_id: null,
+				deployment_id: null
+			})
+		).toBe('/settings?tab=api-tokens');
+		expect(
+			notificationHref({
+				category: 'account_security',
+				title: 'Kata sandi diganti',
+				project_id: null,
+				deployment_id: null
+			})
+		).toBeNull();
+	});
+
 	it('leads to the deployment, then the project, and otherwise nowhere', () => {
 		expect(notificationHref({ project_id: 'p', deployment_id: 'd' })).toBe(
 			'/projects/p/deployments/d'

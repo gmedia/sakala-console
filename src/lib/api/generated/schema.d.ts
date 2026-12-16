@@ -437,6 +437,65 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/app/api-tokens": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The account's tokens, newest first, expired ones included until they are pruned 30 days after expiry */
+        get: operations["v1.app.api-tokens.index"];
+        put?: never;
+        /**
+         * Create a token bound to one workspace. The response carries the plaintext once; it cannot be read again. The
+         *     account is told in-app, and by email while email delivery is on
+         */
+        post: operations["v1.app.api-tokens.store"];
+        /** Revoke every token of the account, in every workspace */
+        delete: operations["v1.app.api-tokens.destroy-all"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/api-tokens/{apiToken}/regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Give the token a new plaintext; the old one stops working at once. Name, scopes, and workspace stay, and the
+         *     expiry restarts from now. The response carries the new plaintext once
+         */
+        post: operations["v1.app.api-tokens.regenerate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/api-tokens/{apiToken}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Revoke the token; whatever uses it is refused from the next request on */
+        delete: operations["v1.app.api-tokens.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/app/classrooms/{classroom}/assignments": {
         parameters: {
             query?: never;
@@ -3862,6 +3921,22 @@ export interface components {
                 read_at: string | null;
                 created_at: string | null;
             }[];
+            /**
+             * @description Personal access tokens of the account (api #130), newest first: what they are and where they were last
+             *     used from. Never the token or its hash.
+             */
+            api_tokens: {
+                id: number;
+                name: string;
+                workspace_id: string | null;
+                workspace_name: string | null;
+                scopes: string[];
+                created_at: string | null;
+                expires_at: string | null;
+                last_used_at: string | null;
+                last_used_ip: string | null;
+                last_used_user_agent: string | null;
+            }[];
             feedback: {
                 id: string;
                 /** @enum {string} */
@@ -4073,6 +4148,11 @@ export interface components {
             } | null;
             /** @description The token is public in DNS; admins see who added the claim instead. */
             created_by: number | null;
+            /**
+             * @description Set while the claim's latest checks were all inconclusive (`dns_error` only: Sakala could not ask DNS):
+             *     the first of them. Such checks never count toward failing or disabling the domain.
+             */
+            dns_unknown_since: string | null;
         };
         /** AdminDeploymentResource */
         AdminDeploymentResource: {
@@ -4856,6 +4936,63 @@ export interface components {
             created_at: string;
             updated_at: string;
         };
+        /** ApiTokenCollectionResource */
+        ApiTokenCollectionResource: {
+            data: components["schemas"]["ApiTokenResource"][];
+            meta: {
+                /** @description Unexpired tokens the account may hold (`SAKALA_API_TOKENS_MAX_PER_USER`). */
+                limit: number;
+                /** @description Unexpired tokens it holds; creating one more answers `422 API_TOKEN_LIMIT_EXCEEDED` once this reaches `limit`. */
+                unexpired_count: number;
+            };
+        };
+        /** ApiTokenResource */
+        ApiTokenResource: {
+            id: number;
+            name: string;
+            /**
+             * @description The workspace the token opens, and the owner's current role there (null once they are no longer a
+             *     member; such a token is refused). Null only for a token issued without one, which is always refused.
+             */
+            workspace: {
+                id: string;
+                name: string;
+                slug: string;
+                role: components["schemas"]["WorkspaceRole"] | null;
+            } | null;
+            scopes: components["schemas"]["ApiTokenScope"][];
+            /**
+             * @description Scopes the owner's current role no longer allows, for example `deploy` after a demotion to viewer:
+             *     the token keeps them, but every request that needs them is refused. Every scope when the owner is no
+             *     longer a member.
+             */
+            inactive_scopes: components["schemas"]["ApiTokenScope"][];
+            /** @description When the token stops working; never null for a token issued by Sakala. */
+            expires_at: string | null;
+            /** @description Whether the token has expired; it is listed until 30 days after `expires_at`, then pruned. */
+            expired: boolean;
+            /** @description The last request the token authenticated, at most a minute stale; null when never used (or since regenerated). */
+            last_used_at: string | null;
+            /** @description The IP address of that request. */
+            last_used_ip: string | null;
+            /** @description The `User-Agent` of that request, at most 255 characters. */
+            last_used_user_agent: string | null;
+            /** @description When the token was created, or last regenerated. */
+            created_at: string | null;
+        };
+        /**
+         * ApiTokenScope
+         * @description What a personal access token may do (api #130), stored in Sanctum's `abilities` column. A token never does more than its user's role in the token's workspace allows: creating one with a scope above that role is refused, and policies read the role again on every request, so a demotion takes effect at once. No scope reads a secret value, manages tokens, or carries admin powers.
+         *     | |
+         *     |---|
+         *     | `projects:read` <br/> List and show projects, deployments, deployment events, and uptime. |
+         *     | `logs:read` <br/> Build logs and runtime log search. Kept apart: log redaction is imperfect. |
+         *     | `deploy` <br/> Deploy or redeploy, roll back, and cancel. |
+         *     | `variables:read` <br/> Variable names, `is_secret`, and non-secret values. |
+         *     | `variables:write` <br/> Create, update, and delete variables; a secret can be written, never read back. |
+         * @enum {string}
+         */
+        ApiTokenScope: "projects:read" | "logs:read" | "deploy" | "variables:read" | "variables:write";
         /**
          * AppointClassroomTeacherRequest
          * @description An admin makes a member of the host a teacher of the class (ADR-026, slice A6).
@@ -6656,6 +6793,15 @@ export interface components {
             email: string;
             password: string;
         };
+        /** NewApiTokenResource */
+        NewApiTokenResource: {
+            /**
+             * @description The token to send as `Authorization: Bearer <token>`: `skl_pat_` + 40 letters and digits + 8 lowercase
+             *     hexadecimal characters (pattern `skl_pat_[A-Za-z0-9]{40}[0-9a-f]{8}`). Shown only in this response.
+             */
+            plain_text_token: string;
+            token: components["schemas"]["ApiTokenResource"];
+        };
         /** NotificationPreferenceResource */
         NotificationPreferenceResource: {
             deployment_success: boolean;
@@ -6986,6 +7132,30 @@ export interface components {
                 failures_before_alert: number;
                 successes_before_recovery: number;
             };
+            /**
+             * @description Personal access tokens for the CLI, CI, and AI agents (api #130). `enabled` follows
+             *     `SAKALA_API_TOKENS_ENABLED`; while it is false `app/api-tokens` answers 404, every bearer token is
+             *     refused, and the Console hides the Token API tab. Not about this workspace: a token belongs to the
+             *     account and is bound to one workspace chosen when it is made. `max_per_user` is how many unexpired
+             *     tokens one account may hold, `expiry_days` the lifetimes offered (at most `SAKALA_API_TOKEN_MAX_DAYS`),
+             *     `default_expiry_days` the one used without `expires_in_days`. `scopes` lists every scope with the lowest
+             *     workspace role that may hold it; `presets` the Console's shortcuts (`read_only`, `ci_deploy`, `full`).
+             */
+            api_tokens: {
+                enabled: boolean;
+                max_per_user: number;
+                expiry_days: number[];
+                default_expiry_days: number;
+                scopes: {
+                    scope: components["schemas"]["ApiTokenScope"];
+                    minimum_role: components["schemas"]["WorkspaceRole"];
+                }[];
+                presets: {
+                    read_only: components["schemas"]["ApiTokenScope"][];
+                    ci_deploy: components["schemas"]["ApiTokenScope"][];
+                    full: components["schemas"]["ApiTokenScope"][];
+                };
+            };
         };
         /** PilotValidationMetricsResource */
         PilotValidationMetricsResource: {
@@ -7028,7 +7198,8 @@ export interface components {
             /**
              * @description `pending` until TXT, pointing, and CAA pass together; `verified` routes; `failed` when a pending claim
              *     did not pass in 72 hours; `disabled` after 72 hours of failing checks or by an admin; `released` when
-             *     another project verified the name of this disabled claim.
+             *     another project verified the name of this disabled claim. A check that only found `dns_error` (Sakala
+             *     could not ask DNS) never counts: it neither fails, warns, nor disables.
              * @enum {string}
              */
             status: "pending" | "verified" | "failed" | "disabled" | "released";
@@ -7063,9 +7234,15 @@ export interface components {
             /** @description When the next automatic check runs; null when none is planned (failed, released, admin-disabled, or past 30 days disabled). */
             next_check_at: string | null;
             verified_at: string | null;
-            /** @description Set while a verified domain fails its checks: the first failing check since the last pass. */
+            /**
+             * @description Set while a verified domain fails its checks: the first failing check since the last pass, moved later
+             *     by any time its checks were inconclusive (`dns_error` only), which does not count.
+             */
             failing_since: string | null;
-            /** @description When a failing verified domain is disabled if its DNS is not fixed; null otherwise. */
+            /**
+             * @description When a failing verified domain is disabled if its DNS is not fixed; null otherwise. While the checks are
+             *     inconclusive (`dns_error` only) the clock stands still, so this moves later as time passes.
+             */
             disable_at: string | null;
             failed_at: string | null;
             disabled_at: string | null;
@@ -7552,6 +7729,17 @@ export interface components {
          * @enum {string}
          */
         ReconcileWorkloadAction: "restart_log_follower" | "cleanup_failed_candidate" | "restore_route";
+        /**
+         * RegenerateApiTokenRequest
+         * @description Regenerating a personal access token (api #130); the body may be empty.
+         */
+        RegenerateApiTokenRequest: {
+            /**
+             * @description Days until the new token expires: 7, 30, or 90, at most `SAKALA_API_TOKEN_MAX_DAYS`. Absent keeps the token's lifetime.
+             * @enum {integer|null}
+             */
+            expires_in_days?: "7" | "30" | "90" | null;
+        };
         /** RegionResource */
         RegionResource: {
             /** @description The value a project's `region` or a profile's `default_region` takes, for example `jkt`. */
@@ -7975,6 +8163,28 @@ export interface components {
         StoreAgentRequest: {
             name: string;
             description?: string | null;
+        };
+        /**
+         * StoreApiTokenRequest
+         * @description A personal access token to create (api #130). Membership of the workspace
+         *     and the scopes allowed by the role there are checked by
+         *     CreateApiTokenAction under its locks.
+         */
+        StoreApiTokenRequest: {
+            /** @description For the user to recognise the token, for example `laptop-kampus` or `github-actions`. No control characters. */
+            name: string;
+            /**
+             * Format: uuid
+             * @description The workspace whose projects the token may open; the user must be a member.
+             */
+            workspace_id: string;
+            /** @description At least one scope. A scope above the user's role in the workspace answers `422 API_TOKEN_SCOPE_NOT_ALLOWED`. */
+            scopes: components["schemas"]["ApiTokenScope"][];
+            /**
+             * @description Days until the token expires: 7, 30, or 90, at most `SAKALA_API_TOKEN_MAX_DAYS`. 30 when absent (or the longest allowed below it).
+             * @enum {integer|null}
+             */
+            expires_in_days?: "7" | "30" | "90" | null;
         };
         /** StoreAssignmentRequest */
         StoreAssignmentRequest: {
@@ -10432,6 +10642,259 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+        };
+    };
+    "v1.app.api-tokens.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ApiTokenCollectionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiTokenCollectionResource"];
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.api-tokens.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StoreApiTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description `NewApiTokenResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NewApiTokenResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            /**
+             * @description A requested scope needs a higher role in the workspace than the account has now: `scopes` lists the refused ones, `role` is the current role (`owner`, `member`, or `viewer`).
+             *
+             *     The account holds as many unexpired API tokens as it may (`limit`, `current`), across every workspace. Expired tokens do not count; revoking one makes room.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description A requested scope needs a higher role in the workspace than the account has now: `scopes` lists the refused ones, `role` is the current role (`owner`, `member`, or `viewer`).
+                         * @enum {string}
+                         */
+                        code: "API_TOKEN_SCOPE_NOT_ALLOWED";
+                        scopes: string[];
+                        role: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The account holds as many unexpired API tokens as it may (`limit`, `current`), across every workspace. Expired tokens do not count; revoking one makes room.
+                         * @enum {string}
+                         */
+                        code: "API_TOKEN_LIMIT_EXCEEDED";
+                        limit: number;
+                        current: number;
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.api-tokens.destroy-all": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.api-tokens.regenerate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                apiToken: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["RegenerateApiTokenRequest"];
+            };
+        };
+        responses: {
+            /** @description `NewApiTokenResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["NewApiTokenResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The account holds as many unexpired API tokens as it may (`limit`, `current`), across every workspace. Expired tokens do not count; revoking one makes room.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The account holds as many unexpired API tokens as it may (`limit`, `current`), across every workspace. Expired tokens do not count; revoking one makes room.
+                         * @enum {string}
+                         */
+                        code: "API_TOKEN_LIMIT_EXCEEDED";
+                        limit: number;
+                        current: number;
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.api-tokens.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                apiToken: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
         };
     };
     "v1.app.classrooms.assignments.index": {
@@ -13788,6 +14251,8 @@ export interface operations {
                 workspace_id?: string;
                 /** @description `true` for verified domains whose checks are failing (`failing_since` set), `false` to leave them out. */
                 failing?: boolean;
+                /** @description `true` for domains whose latest checks were all inconclusive (`dns_unknown_since` set: Sakala could not ask DNS), `false` to leave them out. */
+                dns_unknown?: boolean;
             };
             header?: never;
             path?: never;

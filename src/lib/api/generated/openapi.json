@@ -1864,6 +1864,425 @@
                 }
             }
         },
+        "/v1/app/api-tokens": {
+            "get": {
+                "operationId": "v1.app.api-tokens.index",
+                "summary": "The account's tokens, newest first, expired ones included until they are pruned 30 days after expiry",
+                "tags": [
+                    "ApiToken"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ApiTokenCollectionResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/ApiTokenCollectionResource"
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.app.api-tokens.store",
+                "summary": "Create a token bound to one workspace. The response carries the plaintext once; it cannot be read again. The\naccount is told in-app, and by email while email delivery is on",
+                "tags": [
+                    "ApiToken"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/StoreApiTokenRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "201": {
+                        "description": "`NewApiTokenResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/NewApiTokenResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "A requested scope needs a higher role in the workspace than the account has now: `scopes` lists the refused ones, `role` is the current role (`owner`, `member`, or `viewer`).\n\nThe account holds as many unexpired API tokens as it may (`limit`, `current`), across every workspace. Expired tokens do not count; revoking one makes room.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "A requested scope needs a higher role in the workspace than the account has now: `scopes` lists the refused ones, `role` is the current role (`owner`, `member`, or `viewer`).",
+                                                    "enum": [
+                                                        "API_TOKEN_SCOPE_NOT_ALLOWED"
+                                                    ]
+                                                },
+                                                "scopes": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "role": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "scopes",
+                                                "role"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The account holds as many unexpired API tokens as it may (`limit`, `current`), across every workspace. Expired tokens do not count; revoking one makes room.",
+                                                    "enum": [
+                                                        "API_TOKEN_LIMIT_EXCEEDED"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                },
+                                                "current": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "limit",
+                                                "current"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.app.api-tokens.destroy-all",
+                "summary": "Revoke every token of the account, in every workspace",
+                "tags": [
+                    "ApiToken"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/api-tokens/{apiToken}/regenerate": {
+            "post": {
+                "operationId": "v1.app.api-tokens.regenerate",
+                "summary": "Give the token a new plaintext; the old one stops working at once. Name, scopes, and workspace stay, and the\nexpiry restarts from now. The response carries the new plaintext once",
+                "tags": [
+                    "ApiToken"
+                ],
+                "parameters": [
+                    {
+                        "name": "apiToken",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/RegenerateApiTokenRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`NewApiTokenResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/NewApiTokenResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The account holds as many unexpired API tokens as it may (`limit`, `current`), across every workspace. Expired tokens do not count; revoking one makes room.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The account holds as many unexpired API tokens as it may (`limit`, `current`), across every workspace. Expired tokens do not count; revoking one makes room.",
+                                                    "enum": [
+                                                        "API_TOKEN_LIMIT_EXCEEDED"
+                                                    ]
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                },
+                                                "current": {
+                                                    "type": "integer"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "limit",
+                                                "current"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/api-tokens/{apiToken}": {
+            "delete": {
+                "operationId": "v1.app.api-tokens.destroy",
+                "summary": "Revoke the token; whatever uses it is refused from the next request on",
+                "tags": [
+                    "ApiToken"
+                ],
+                "parameters": [
+                    {
+                        "name": "apiToken",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/app/classrooms/{classroom}/assignments": {
             "get": {
                 "operationId": "v1.app.classrooms.assignments.index",
@@ -8519,6 +8938,14 @@
                         "name": "failing",
                         "in": "query",
                         "description": "`true` for verified domains whose checks are failing (`failing_since` set), `false` to leave them out.",
+                        "schema": {
+                            "type": "boolean"
+                        }
+                    },
+                    {
+                        "name": "dns_unknown",
+                        "in": "query",
+                        "description": "`true` for domains whose latest checks were all inconclusive (`dns_unknown_since` set: Sakala could not ask DNS), `false` to leave them out.",
                         "schema": {
                             "type": "boolean"
                         }
@@ -26805,6 +27232,81 @@
                             ]
                         }
                     },
+                    "api_tokens": {
+                        "type": "array",
+                        "description": "Personal access tokens of the account (api #130), newest first: what they are and where they were last\nused from. Never the token or its hash.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "integer"
+                                },
+                                "name": {
+                                    "type": "string"
+                                },
+                                "workspace_id": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "workspace_name": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "scopes": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                "created_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "expires_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "last_used_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "last_used_ip": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "last_used_user_agent": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "name",
+                                "workspace_id",
+                                "workspace_name",
+                                "scopes",
+                                "created_at",
+                                "expires_at",
+                                "last_used_at",
+                                "last_used_ip",
+                                "last_used_user_agent"
+                            ]
+                        }
+                    },
                     "feedback": {
                         "type": "array",
                         "items": {
@@ -26906,6 +27408,7 @@
                     "deployments",
                     "environment_variables",
                     "notifications",
+                    "api_tokens",
                     "feedback"
                 ],
                 "title": "AccountExportResource"
@@ -27601,12 +28104,20 @@
                             "null"
                         ],
                         "description": "The token is public in DNS; admins see who added the claim instead."
+                    },
+                    "dns_unknown_since": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Set while the claim's latest checks were all inconclusive (`dns_error` only: Sakala could not ask DNS):\nthe first of them. Such checks never count toward failing or disabling the domain."
                     }
                 },
                 "required": [
                     "domain",
                     "project",
-                    "created_by"
+                    "created_by",
+                    "dns_unknown_since"
                 ],
                 "title": "AdminCustomDomainResource"
             },
@@ -30477,6 +30988,162 @@
                     "updated_at"
                 ],
                 "title": "AgentResource"
+            },
+            "ApiTokenCollectionResource": {
+                "type": "object",
+                "properties": {
+                    "data": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ApiTokenResource"
+                        }
+                    },
+                    "meta": {
+                        "type": "object",
+                        "properties": {
+                            "limit": {
+                                "type": "integer",
+                                "description": "Unexpired tokens the account may hold (`SAKALA_API_TOKENS_MAX_PER_USER`)."
+                            },
+                            "unexpired_count": {
+                                "type": "integer",
+                                "description": "Unexpired tokens it holds; creating one more answers `422 API_TOKEN_LIMIT_EXCEEDED` once this reaches `limit`."
+                            }
+                        },
+                        "required": [
+                            "limit",
+                            "unexpired_count"
+                        ]
+                    }
+                },
+                "required": [
+                    "data",
+                    "meta"
+                ],
+                "title": "ApiTokenCollectionResource"
+            },
+            "ApiTokenResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "name": {
+                        "type": "string"
+                    },
+                    "workspace": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The workspace the token opens, and the owner's current role there (null once they are no longer a\nmember; such a token is refused). Null only for a token issued without one, which is always refused.",
+                        "properties": {
+                            "id": {
+                                "type": "string"
+                            },
+                            "name": {
+                                "type": "string"
+                            },
+                            "slug": {
+                                "type": "string"
+                            },
+                            "role": {
+                                "anyOf": [
+                                    {
+                                        "$ref": "#/components/schemas/WorkspaceRole"
+                                    },
+                                    {
+                                        "type": "null"
+                                    }
+                                ]
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name",
+                            "slug",
+                            "role"
+                        ]
+                    },
+                    "scopes": {
+                        "type": "array",
+                        "items": {
+                            "$ref": "#/components/schemas/ApiTokenScope"
+                        }
+                    },
+                    "inactive_scopes": {
+                        "type": "array",
+                        "description": "Scopes the owner's current role no longer allows, for example `deploy` after a demotion to viewer:\nthe token keeps them, but every request that needs them is refused. Every scope when the owner is no\nlonger a member.",
+                        "items": {
+                            "$ref": "#/components/schemas/ApiTokenScope"
+                        }
+                    },
+                    "expires_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the token stops working; never null for a token issued by Sakala."
+                    },
+                    "expired": {
+                        "type": "boolean",
+                        "description": "Whether the token has expired; it is listed until 30 days after `expires_at`, then pruned."
+                    },
+                    "last_used_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The last request the token authenticated, at most a minute stale; null when never used (or since regenerated)."
+                    },
+                    "last_used_ip": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The IP address of that request."
+                    },
+                    "last_used_user_agent": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The `User-Agent` of that request, at most 255 characters."
+                    },
+                    "created_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the token was created, or last regenerated."
+                    }
+                },
+                "required": [
+                    "id",
+                    "name",
+                    "workspace",
+                    "scopes",
+                    "inactive_scopes",
+                    "expires_at",
+                    "expired",
+                    "last_used_at",
+                    "last_used_ip",
+                    "last_used_user_agent",
+                    "created_at"
+                ],
+                "title": "ApiTokenResource"
+            },
+            "ApiTokenScope": {
+                "type": "string",
+                "description": "What a personal access token may do (api #130), stored in Sanctum's `abilities` column. A token never does more than its user's role in the token's workspace allows: creating one with a scope above that role is refused, and policies read the role again on every request, so a demotion takes effect at once. No scope reads a secret value, manages tokens, or carries admin powers.\n| |\n|---|\n| `projects:read` <br/> List and show projects, deployments, deployment events, and uptime. |\n| `logs:read` <br/> Build logs and runtime log search. Kept apart: log redaction is imperfect. |\n| `deploy` <br/> Deploy or redeploy, roll back, and cancel. |\n| `variables:read` <br/> Variable names, `is_secret`, and non-secret values. |\n| `variables:write` <br/> Create, update, and delete variables; a secret can be written, never read back. |",
+                "enum": [
+                    "projects:read",
+                    "logs:read",
+                    "deploy",
+                    "variables:read",
+                    "variables:write"
+                ],
+                "title": "ApiTokenScope"
             },
             "AppointClassroomTeacherRequest": {
                 "type": "object",
@@ -35624,6 +36291,23 @@
                 ],
                 "title": "LoginRequest"
             },
+            "NewApiTokenResource": {
+                "type": "object",
+                "properties": {
+                    "plain_text_token": {
+                        "type": "string",
+                        "description": "The token to send as `Authorization: Bearer <token>`: `skl_pat_` + 40 letters and digits + 8 lowercase\nhexadecimal characters (pattern `skl_pat_[A-Za-z0-9]{40}[0-9a-f]{8}`). Shown only in this response."
+                    },
+                    "token": {
+                        "$ref": "#/components/schemas/ApiTokenResource"
+                    }
+                },
+                "required": [
+                    "plain_text_token",
+                    "token"
+                ],
+                "title": "NewApiTokenResource"
+            },
             "NotificationPreferenceResource": {
                 "type": "object",
                 "properties": {
@@ -36331,6 +37015,81 @@
                             "failures_before_alert",
                             "successes_before_recovery"
                         ]
+                    },
+                    "api_tokens": {
+                        "type": "object",
+                        "description": "Personal access tokens for the CLI, CI, and AI agents (api #130). `enabled` follows\n`SAKALA_API_TOKENS_ENABLED`; while it is false `app/api-tokens` answers 404, every bearer token is\nrefused, and the Console hides the Token API tab. Not about this workspace: a token belongs to the\naccount and is bound to one workspace chosen when it is made. `max_per_user` is how many unexpired\ntokens one account may hold, `expiry_days` the lifetimes offered (at most `SAKALA_API_TOKEN_MAX_DAYS`),\n`default_expiry_days` the one used without `expires_in_days`. `scopes` lists every scope with the lowest\nworkspace role that may hold it; `presets` the Console's shortcuts (`read_only`, `ci_deploy`, `full`).",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean"
+                            },
+                            "max_per_user": {
+                                "type": "integer"
+                            },
+                            "expiry_days": {
+                                "type": "array",
+                                "items": {
+                                    "type": "integer"
+                                }
+                            },
+                            "default_expiry_days": {
+                                "type": "integer"
+                            },
+                            "scopes": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "scope": {
+                                            "$ref": "#/components/schemas/ApiTokenScope"
+                                        },
+                                        "minimum_role": {
+                                            "$ref": "#/components/schemas/WorkspaceRole"
+                                        }
+                                    },
+                                    "required": [
+                                        "scope",
+                                        "minimum_role"
+                                    ]
+                                }
+                            },
+                            "presets": {
+                                "type": "object",
+                                "properties": {
+                                    "read_only": {
+                                        "type": "array",
+                                        "items": {
+                                            "$ref": "#/components/schemas/ApiTokenScope"
+                                        }
+                                    },
+                                    "ci_deploy": {
+                                        "type": "array",
+                                        "items": {
+                                            "$ref": "#/components/schemas/ApiTokenScope"
+                                        }
+                                    },
+                                    "full": {
+                                        "type": "array",
+                                        "items": {
+                                            "$ref": "#/components/schemas/ApiTokenScope"
+                                        }
+                                    }
+                                },
+                                "required": [
+                                    "read_only",
+                                    "ci_deploy",
+                                    "full"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "enabled",
+                            "max_per_user",
+                            "expiry_days",
+                            "default_expiry_days",
+                            "scopes",
+                            "presets"
+                        ]
                     }
                 },
                 "required": [
@@ -36352,7 +37111,8 @@
                     "campus_verification",
                     "learn",
                     "runtime_log_search",
-                    "uptime"
+                    "uptime",
+                    "api_tokens"
                 ],
                 "title": "PilotLimitsResource"
             },
@@ -36520,7 +37280,7 @@
                     },
                     "status": {
                         "type": "string",
-                        "description": "`pending` until TXT, pointing, and CAA pass together; `verified` routes; `failed` when a pending claim\ndid not pass in 72 hours; `disabled` after 72 hours of failing checks or by an admin; `released` when\nanother project verified the name of this disabled claim.",
+                        "description": "`pending` until TXT, pointing, and CAA pass together; `verified` routes; `failed` when a pending claim\ndid not pass in 72 hours; `disabled` after 72 hours of failing checks or by an admin; `released` when\nanother project verified the name of this disabled claim. A check that only found `dns_error` (Sakala\ncould not ask DNS) never counts: it neither fails, warns, nor disables.",
                         "enum": [
                             "pending",
                             "verified",
@@ -36625,14 +37385,14 @@
                             "string",
                             "null"
                         ],
-                        "description": "Set while a verified domain fails its checks: the first failing check since the last pass."
+                        "description": "Set while a verified domain fails its checks: the first failing check since the last pass, moved later\nby any time its checks were inconclusive (`dns_error` only), which does not count."
                     },
                     "disable_at": {
                         "type": [
                             "string",
                             "null"
                         ],
-                        "description": "When a failing verified domain is disabled if its DNS is not fixed; null otherwise."
+                        "description": "When a failing verified domain is disabled if its DNS is not fixed; null otherwise. While the checks are\ninconclusive (`dns_error` only) the clock stands still, so this moves later as time passes."
                     },
                     "failed_at": {
                         "type": [
@@ -38317,6 +39077,26 @@
                 ],
                 "title": "ReconcileWorkloadAction"
             },
+            "RegenerateApiTokenRequest": {
+                "type": "object",
+                "description": "Regenerating a personal access token (api #130); the body may be empty.",
+                "properties": {
+                    "expires_in_days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Days until the new token expires: 7, 30, or 90, at most `SAKALA_API_TOKEN_MAX_DAYS`. Absent keeps the token's lifetime.",
+                        "enum": [
+                            "7",
+                            "30",
+                            "90",
+                            null
+                        ]
+                    }
+                },
+                "title": "RegenerateApiTokenRequest"
+            },
             "RegionResource": {
                 "type": "object",
                 "properties": {
@@ -39269,6 +40049,52 @@
                     "name"
                 ],
                 "title": "StoreAgentRequest"
+            },
+            "StoreApiTokenRequest": {
+                "type": "object",
+                "description": "A personal access token to create (api #130). Membership of the workspace\nand the scopes allowed by the role there are checked by\nCreateApiTokenAction under its locks.",
+                "properties": {
+                    "name": {
+                        "type": "string",
+                        "description": "For the user to recognise the token, for example `laptop-kampus` or `github-actions`. No control characters.",
+                        "pattern": "^[^\\p{C}]+$",
+                        "maxLength": 100
+                    },
+                    "workspace_id": {
+                        "type": "string",
+                        "format": "uuid",
+                        "description": "The workspace whose projects the token may open; the user must be a member."
+                    },
+                    "scopes": {
+                        "type": "array",
+                        "description": "At least one scope. A scope above the user's role in the workspace answers `422 API_TOKEN_SCOPE_NOT_ALLOWED`.",
+                        "items": {
+                            "$ref": "#/components/schemas/ApiTokenScope"
+                        },
+                        "minItems": 1,
+                        "maxItems": 5,
+                        "uniqueItems": true
+                    },
+                    "expires_in_days": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Days until the token expires: 7, 30, or 90, at most `SAKALA_API_TOKEN_MAX_DAYS`. 30 when absent (or the longest allowed below it).",
+                        "enum": [
+                            "7",
+                            "30",
+                            "90",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "name",
+                    "workspace_id",
+                    "scopes"
+                ],
+                "title": "StoreApiTokenRequest"
             },
             "StoreAssignmentRequest": {
                 "type": "object",

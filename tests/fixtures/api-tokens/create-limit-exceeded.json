@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kamu sudah punya 2 token aktif. Cabut yang tidak dipakai dulu.",
+		"code": "API_TOKEN_LIMIT_EXCEEDED",
+		"limit": 2,
+		"current": 2
+	}
+}
