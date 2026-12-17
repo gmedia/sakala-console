@@ -80,15 +80,15 @@
 
 		<dt class="text-xs font-medium text-muted sm:text-sm">{COPY.columns.scopes}</dt>
 		<dd class="min-w-0 text-foreground">
-			<ul class="flex flex-wrap gap-x-1">
+			<!-- Inline, so the separators are real text: copied or read, it says "a, b, c". -->
+			<ul class="inline">
 				{#each scopes as scope, index (scope)}
 					{@const inactive = token.inactive_scopes.includes(scope)}
-					<li class={inactive ? 'text-muted' : undefined}>
+					<li class={inactive ? 'inline text-muted' : 'inline'}>
 						{SCOPE_LABELS[
 							scope
-						]}{#if inactive}&nbsp;({COPY.inactiveMark}){/if}{#if index < scopes.length - 1}<span
-								aria-hidden="true">,</span
-							>{/if}
+						]}{#if inactive}&nbsp;({COPY.inactiveMark}){/if}{#if index < scopes.length - 1},
+						{/if}
 					</li>
 				{/each}
 			</ul>
