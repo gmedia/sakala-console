@@ -230,14 +230,14 @@
 						<!-- The whole row is the label, so the target is the row, not the 24 px box. -->
 						<label
 							class={cn(
-								'flex items-start gap-3 rounded-control px-2 py-2',
+								'flex items-start gap-3 rounded-control px-2 py-2 max-lg:py-2.5',
 								reason ? 'cursor-not-allowed' : 'cursor-pointer hover:bg-background-soft'
 							)}
 						>
 							<input
 								id="api-token-scope-{scope}"
 								type="checkbox"
-								class="size-6 shrink-0 cursor-pointer accent-primary disabled:cursor-not-allowed"
+								class="size-6 shrink-0 cursor-pointer disabled:cursor-not-allowed disabled:bg-background-soft"
 								checked={selected.includes(scope)}
 								disabled={Boolean(reason)}
 								aria-describedby={hint ? `api-token-scope-${scope}-hint` : undefined}
@@ -284,7 +284,7 @@
 							name="api-token-expiry"
 							value={days}
 							bind:group={expiryDays}
-							class="size-4 accent-primary"
+							class="size-4 text-primary"
 						/>
 						{COPY.expiryOption(days)}
 					</label>

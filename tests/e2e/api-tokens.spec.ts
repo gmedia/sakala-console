@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
 import { mockEveryRoute } from './fixtures/all-routes';
+import { auditDom } from './fixtures/dom-audit';
 import { MOCK_PLAINTEXT, mockApiTokensApi } from './fixtures/api-tokens';
 
 /*
@@ -44,6 +45,8 @@ test('creates a token, copies it once, lists it, and revokes it', async ({ page,
 	const panel = page.getByTestId('new-api-token');
 	await expect(page.getByRole('heading', { name: 'Salin token sekarang' })).toBeFocused();
 	await expect(panel.getByTestId('new-api-token-value')).toHaveText(MOCK_PLAINTEXT);
+	// Another token would replace this one before it is saved.
+	await expect(page.getByRole('button', { name: 'Buat token', exact: true })).toHaveCount(0);
 	expect(calls.find((call) => call.method === 'POST')).toMatchObject({
 		path: 'api-tokens',
 		body: {
@@ -89,3 +92,35 @@ test('creates a token, copies it once, lists it, and revokes it', async ({ page,
 	).toBeVisible();
 	await expect(page.getByTestId('api-tokens-danger-zone')).toHaveCount(0);
 });
+
+for (const width of [320, 1280]) {
+	test(`keeps the accessibility floor in every state at ${width} px`, async ({ page }) => {
+		await page.setViewportSize({ width, height: 900 });
+		await page.emulateMedia({ reducedMotion: 'reduce' });
+		await mockEveryRoute(page);
+		// A viewer: three scopes and two presets are switched off.
+		const workspaces = [{ ...PERSONAL, role: 'viewer' }];
+		await mockApiTokensApi(page, workspaces);
+		await page.route(/\/api\/v1\/app\/workspaces(\?.*)?$/, (route) =>
+			route.fulfill({ status: 200, contentType: 'application/json', json: { data: workspaces } })
+		);
+
+		async function expectFloor(state: string) {
+			const audit = await auditDom(page, 24, width < 768 ? 44 : 24);
+			for (const rule of ['overflow', 'contrast', 'controls', 'targets', 'primaryTargets'] as const)
+				expect.soft(audit[rule], `${state}: ${rule}`).toEqual([]);
+		}
+
+		await page.goto('/settings?tab=api-tokens');
+		await page.getByRole('button', { name: 'Buat token', exact: true }).click();
+		await expect(page.getByRole('checkbox', { name: 'Deploy dan rollback' })).toBeDisabled();
+		await expect(page.getByRole('button', { name: 'Deploy dari CI' })).toBeDisabled();
+		await expectFloor('form');
+
+		await page.getByLabel('Nama token').fill('nama-token-panjang-'.repeat(5));
+		await page.getByRole('button', { name: 'Buat token', exact: true }).click();
+		await expect(page.getByTestId('new-api-token')).toBeVisible();
+		await expect(page.getByTestId('api-token-row')).toHaveCount(1);
+		await expectFloor('new token and list');
+	});
+}

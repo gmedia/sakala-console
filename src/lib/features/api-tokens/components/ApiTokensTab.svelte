@@ -168,7 +168,8 @@
 					</Badge>
 				{/if}
 			</div>
-			{#if tokens.isSuccess && list.length > 0 && !formOpen}
+			<!-- Not beside a new token: a second one would replace a plaintext nobody saved yet. -->
+			{#if tokens.isSuccess && list.length > 0 && !formOpen && !shown}
 				<Button
 					disabled={atLimit}
 					aria-describedby={atLimit ? 'api-tokens-at-limit' : undefined}
