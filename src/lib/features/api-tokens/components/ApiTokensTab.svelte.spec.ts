@@ -17,6 +17,7 @@ import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
 import created from '../../../../../tests/fixtures/api-tokens/create.json';
 import limitRefusal from '../../../../../tests/fixtures/api-tokens/create-limit-exceeded.json';
 import scopeRefusal from '../../../../../tests/fixtures/api-tokens/create-scope-not-allowed.json';
+import validationRefusal from '../../../../../tests/fixtures/api-tokens/create-validation.json';
 import listAtLimit from '../../../../../tests/fixtures/api-tokens/list-at-limit.json';
 import listDemoted from '../../../../../tests/fixtures/api-tokens/list-demoted.json';
 import listEmpty from '../../../../../tests/fixtures/api-tokens/list-empty.json';
@@ -259,6 +260,22 @@ describe('ApiTokensTab', () => {
 		await expect.element(page.getByTestId('new-api-token')).not.toBeInTheDocument();
 	});
 
+	it('puts a 422 validation answer on the fields it names', async () => {
+		const { message, errors } = validationRefusal.body;
+		vi.mocked(createApiToken).mockRejectedValue(
+			apiErrorFromResponse(422, { apiMessage: message, errors })
+		);
+		await openForm();
+		await page.getByLabelText('Nama token').fill('ci');
+		await button('Buat token').click();
+
+		await expect.element(page.getByText('Kolom nama wajib diisi.')).toBeVisible();
+		// Laravel's "Kolom scopes" becomes the form's own word for the field.
+		await expect.element(page.getByText('Pilih paling tidak satu izin.')).toBeVisible();
+		await expect.element(page.getByLabelText('Nama token')).toHaveFocus();
+		await expect.element(page.getByTestId('new-api-token')).not.toBeInTheDocument();
+	});
+
 	it('says the limit when the API answers API_TOKEN_LIMIT_EXCEEDED', async () => {
 		const { message, code, ...details } = limitRefusal.body;
 		vi.mocked(createApiToken).mockRejectedValue(
@@ -304,6 +321,12 @@ describe('ApiTokensTab', () => {
 			.element(ci.getByTestId('api-token-inactive-note'))
 			.toHaveTextContent('Sebagian izin tidak berlaku lagi karena peranmu berubah.');
 		await expect.element(ci.getByText('Deploy dan rollback (tidak berlaku)')).toBeVisible();
+		// The scopes read as one list, a comma and a space between each.
+		await expect
+			.element(ci)
+			.toHaveTextContent(
+				/Lihat proyek dan status, Baca log, Deploy dan rollback\s\(tidak berlaku\)/
+			);
 		await expect.element(old.getByText('Sudah berakhir')).toBeVisible();
 		for (const column of ['Workspace', 'Izin', 'Terakhir dipakai', 'Berakhir']) {
 			await expect.element(ci.getByText(column, { exact: true })).toBeVisible();

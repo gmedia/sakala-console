@@ -25,6 +25,9 @@
 
 	let { token, settings, workspaceName, now, onRegenerate, onRevoke }: Props = $props();
 
+	/** Between two scopes; the mark of an inactive scope stays on its line with a no-break space. */
+	const SCOPE_SEPARATOR = ', ';
+
 	let regenerateButton = $state<HTMLElement | null>(null);
 	let revokeButton = $state<HTMLElement | null>(null);
 
@@ -80,15 +83,16 @@
 
 		<dt class="text-xs font-medium text-muted sm:text-sm">{COPY.columns.scopes}</dt>
 		<dd class="min-w-0 text-foreground">
-			<!-- Inline, so the separators are real text: copied or read, it says "a, b, c". -->
+			<!-- Inline, so the separators are real text: copied or read, it says "a, b, c". The
+			     separator is an expression, because Svelte drops whitespace at the end of a block. -->
 			<ul class="inline">
 				{#each scopes as scope, index (scope)}
 					{@const inactive = token.inactive_scopes.includes(scope)}
+					{@const label = inactive
+						? `${SCOPE_LABELS[scope]}\u00a0(${COPY.inactiveMark})`
+						: SCOPE_LABELS[scope]}
 					<li class={inactive ? 'inline text-muted' : 'inline'}>
-						{SCOPE_LABELS[
-							scope
-						]}{#if inactive}&nbsp;({COPY.inactiveMark}){/if}{#if index < scopes.length - 1},
-						{/if}
+						{label}{index < scopes.length - 1 ? SCOPE_SEPARATOR : ''}
 					</li>
 				{/each}
 			</ul>

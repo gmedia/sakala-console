@@ -295,7 +295,7 @@ export const LEARN_ERROR_CODES = {
 
 /**
  * Refusals of the Console's token management (`app/api-tokens`, sakala-api #260). Their extra fields
- * are read through `parseApiTokenRefusal()` in `api/resources/api-tokens.ts`.
+ * are read through `parseScopeRefusal()` and `parseLimitRefusal()` in `api/resources/api-tokens.ts`.
  */
 export const API_TOKEN_ERROR_CODES = {
 	/** 422 with `scopes` (the refused ones) and `role`: the role in the workspace is too low. */

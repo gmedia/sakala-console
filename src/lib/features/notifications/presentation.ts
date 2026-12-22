@@ -1,6 +1,9 @@
 import { API_TOKEN_CREATED_NOTIFICATION_TITLE } from '$lib/features/api-tokens/copy';
 import type { Notification } from '$lib/api/resources/notifications';
 
+/** The Token API tab; the same address sakala-api's token email links to. */
+const API_TOKEN_SETTINGS_PATH = '/settings?tab=api-tokens';
+
 /**
  * Where a notification leads. Account notifications have no page of their own, except the notice
  * of a new API token, which asks to revoke it if it was not you: it opens the Token API tab. An uptime
@@ -8,9 +11,6 @@ import type { Notification } from '$lib/api/resources/notifications';
  * notification opens its invitation, or else its team; older invitation notices carry neither ID,
  * so they open the list of invitations.
  */
-/** The Token API tab; the same address sakala-api's token email links to. */
-const API_TOKEN_SETTINGS_PATH = '/settings?tab=api-tokens';
-
 export function notificationHref(
 	notification: Pick<Notification, 'project_id' | 'deployment_id'> &
 		Partial<Pick<Notification, 'category' | 'title' | 'invitation_id' | 'workspace_id'>>
