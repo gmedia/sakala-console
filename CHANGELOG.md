@@ -4,6 +4,12 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-23
+
+### Added
+
+- Token API tab on Pengaturan (#209, requires gmedia/sakala-api#260 with `SAKALA_API_TOKENS_ENABLED`; hidden while it is off): create a token for one workspace with presets, scopes, and an expiry, copy it once, see when and from where it was last used, regenerate it, and revoke one or all.
+
 ## [0.16.0] - 2026-12-14
 
 ### Added
@@ -427,7 +433,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - `static/icons/load.svg`, whose origin is not recorded, the 1.26 MB `bg.png`, and unused logo files.
 - Dead code: `ApiStatusCard`, `ConfirmDialog`, `Select`, the system status resource, and `api/envelope.ts`.
 
-[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.16.0...HEAD
+[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/gmedia/sakala-console/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/gmedia/sakala-console/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/gmedia/sakala-console/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/gmedia/sakala-console/compare/v0.13.0...v0.14.0
