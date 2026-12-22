@@ -198,6 +198,11 @@ export function workspaceOptionLabel(workspace: Pick<Workspace, 'name' | 'type' 
 	return `${workspaceLabel(workspace)} (${ROLE_LABELS[workspace.role]})`;
 }
 
+/** The API answers 404 to regenerating a token whose workspace is gone or was left. */
+export function canRegenerate(token: Pick<ApiToken, 'workspace'>): boolean {
+	return Boolean(token.workspace?.role);
+}
+
 export type InactiveNote = { sentence: string; scopes: ApiTokenScope[] } | null;
 
 /** After a demotion some scopes stop working; after leaving, all of them. */

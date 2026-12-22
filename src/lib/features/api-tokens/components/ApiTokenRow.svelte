@@ -6,6 +6,7 @@
 	import { formatShortDateTime } from '$lib/utils/date';
 	import { API_TOKEN_COPY as COPY, SCOPE_LABELS } from '../copy';
 	import {
+		canRegenerate,
 		expiryBadge,
 		expiryState,
 		inactiveNote,
@@ -54,16 +55,18 @@
 			<Badge tone={badge.tone}>{badge.label}</Badge>
 		</div>
 		<div class="flex flex-wrap gap-2">
-			<Button
-				variant="secondary"
-				size="sm"
-				bind:ref={regenerateButton}
-				aria-label={COPY.regenerateLabel(token.name)}
-				onclick={() => onRegenerate(token, regenerateButton)}
-			>
-				<RotateCredentialIcon size={16} aria-hidden="true" />
-				{COPY.regenerate}
-			</Button>
+			{#if canRegenerate(token)}
+				<Button
+					variant="secondary"
+					size="sm"
+					bind:ref={regenerateButton}
+					aria-label={COPY.regenerateLabel(token.name)}
+					onclick={() => onRegenerate(token, regenerateButton)}
+				>
+					<RotateCredentialIcon size={16} aria-hidden="true" />
+					{COPY.regenerate}
+				</Button>
+			{/if}
 			<Button
 				variant="ghost"
 				size="sm"

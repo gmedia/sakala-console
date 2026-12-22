@@ -276,6 +276,29 @@ describe('ApiTokensTab', () => {
 		await expect.element(page.getByTestId('new-api-token')).not.toBeInTheDocument();
 	});
 
+	it('offers only revoking for a token whose workspace the owner left', async () => {
+		const [token] = listDemoted.body.data;
+		vi.mocked(listApiTokens).mockResolvedValue(
+			parseApiTokenList({
+				...listDemoted.body,
+				data: [
+					{
+						...token,
+						workspace: { ...token.workspace, role: null },
+						inactive_scopes: token.scopes
+					}
+				]
+			})
+		);
+		await renderTab();
+
+		await expect.element(button('Cabut token laptop-kampus')).toBeVisible();
+		await expect.element(button('Buat ulang token laptop-kampus')).not.toBeInTheDocument();
+		await expect
+			.element(page.getByTestId('api-token-inactive-note'))
+			.toHaveTextContent('Token ini tidak berlaku lagi karena kamu bukan anggota workspace ini.');
+	});
+
 	it('says the limit when the API answers API_TOKEN_LIMIT_EXCEEDED', async () => {
 		const { message, code, ...details } = limitRefusal.body;
 		vi.mocked(createApiToken).mockRejectedValue(

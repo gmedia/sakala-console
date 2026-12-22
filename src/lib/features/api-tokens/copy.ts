@@ -9,7 +9,6 @@ export const API_TOKEN_COPY = {
 	title: 'Token API',
 	intro:
 		'Token API dipakai CLI Sakala, CI, atau agent AI untuk membuka proyekmu tanpa Console. Perlakukan token seperti kata sandi.',
-	emptyTitle: 'Belum ada token',
 	emptyBody: 'Belum ada token. Buat satu kalau kamu ingin deploy atau membaca log dari terminal.',
 	create: 'Buat token',
 	creating: 'Membuat token...',
