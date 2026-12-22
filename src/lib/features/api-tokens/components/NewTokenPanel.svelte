@@ -2,7 +2,9 @@
 	import Check from 'phosphor-svelte/lib/Check';
 	import Copy from 'phosphor-svelte/lib/Copy';
 	import WarningIcon from 'phosphor-svelte/lib/WarningIcon';
+	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import { staysOnSettingsTab } from '$lib/features/settings/tabs';
 	import { copyWithToast } from '$lib/utils/clipboard';
 	import { API_TOKEN_COPY as COPY } from '../copy';
 
@@ -22,6 +24,8 @@
 
 	let heading = $state<HTMLElement | null>(null);
 	let copied = $state(false);
+	/** Copied at least once, so leaving loses nothing. */
+	let everCopied = $state(false);
 	let resetTimer: ReturnType<typeof setTimeout> | undefined;
 
 	// The panel replaces the form or appears after a dialog: its heading takes focus, so a screen
@@ -35,10 +39,13 @@
 		const ok = await copyWithToast(token, { success: COPY.copySuccess, failure: COPY.copyFailure });
 		if (!ok) return;
 		copied = true;
+		everCopied = true;
 		clearTimeout(resetTimer);
 		resetTimer = setTimeout(() => (copied = false), COPIED_FEEDBACK_MS);
 	}
 </script>
+
+<LeaveGuard dirty={!everCopied} keepsInput={staysOnSettingsTab} description={COPY.leaveUnsaved} />
 
 <section
 	aria-labelledby="new-api-token-title"

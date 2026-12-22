@@ -4,8 +4,10 @@
 	import { queryKeys } from '$lib/api/query-keys';
 	import type { ApiTokenScope } from '$lib/api/resources/api-tokens';
 	import type { Workspace } from '$lib/api/resources/workspaces';
+	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import FormField from '$lib/components/ui/FormField.svelte';
+	import { staysOnSettingsTab } from '$lib/features/settings/tabs';
 	import { cn } from '$lib/utils/cn';
 	import { formatDate } from '$lib/utils/date';
 	import {
@@ -67,12 +69,14 @@
 	});
 	let name = $state('');
 	let workspaceId = $state(initial.workspaceId);
-	let selected = $state<ApiTokenScope[]>(initial.scopes);
+	let chosen = $state<ApiTokenScope[]>(initial.scopes);
 	let expiryDays = $state(initial.expiryDays);
 	let errors = $state<CreateErrorView>({ refresh: null });
 
 	const workspace = $derived(workspaces.find((item) => item.id === workspaceId) ?? null);
 	const disabled = $derived(workspace ? disabledScopes(settings, workspace.role) : {});
+	// The role can drop while the form is open; a scope it lost must not stay checked and be sent.
+	const selected = $derived(allowedSelection(chosen, disabled));
 	const activePreset = $derived(matchingPreset(settings, selected));
 	const expiryDate = $derived(formatDate(new Date(Date.now() + expiryDays * DAY_MS).toISOString()));
 	const busy = $derived(createMutation.isPending);
@@ -84,18 +88,18 @@
 
 	function changeWorkspace() {
 		errors = { ...errors, workspace: undefined, scopes: undefined };
-		const kept = allowedSelection(selected, disabled);
-		selected = kept.length > 0 ? kept : allowedSelection(presetScopes(DEFAULT_PRESET), disabled);
+		chosen =
+			selected.length > 0 ? selected : allowedSelection(presetScopes(DEFAULT_PRESET), disabled);
 	}
 
 	function choosePreset(id: ApiTokenPresetId) {
 		errors = { ...errors, scopes: undefined };
-		selected = presetScopes(id);
+		chosen = presetScopes(id);
 	}
 
 	function toggleScope(scope: ApiTokenScope, checked: boolean) {
 		errors = { ...errors, scopes: undefined };
-		selected = checked ? [...selected, scope] : selected.filter((item) => item !== scope);
+		chosen = checked ? [...selected, scope] : selected.filter((item) => item !== scope);
 	}
 
 	function presetDisabled(id: ApiTokenPresetId): boolean {
@@ -110,9 +114,11 @@
 				? 'api-token-workspace'
 				: view.scopes
 					? `api-token-scope-${settings.scopes.find(({ scope }) => !disabled[scope])?.scope ?? ''}`
-					: view.form
-						? 'api-token-form-error'
-						: null;
+					: view.expiry
+						? `api-token-expiry-${expiryDays}`
+						: view.form
+							? 'api-token-form-error'
+							: null;
 		if (target) document.getElementById(target)?.focus();
 	}
 
@@ -150,6 +156,8 @@
 		}
 	}
 </script>
+
+<LeaveGuard dirty={name.trim() !== ''} keepsInput={staysOnSettingsTab} />
 
 <section
 	aria-labelledby="api-token-form-title"
@@ -280,6 +288,7 @@
 						)}
 					>
 						<input
+							id="api-token-expiry-{days}"
 							type="radio"
 							name="api-token-expiry"
 							value={days}

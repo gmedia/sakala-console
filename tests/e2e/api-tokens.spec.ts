@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { mockEveryRoute } from './fixtures/all-routes';
 import { auditDom } from './fixtures/dom-audit';
 import { MOCK_PLAINTEXT, mockApiTokensApi } from './fixtures/api-tokens';
@@ -91,6 +91,67 @@ test('creates a token, copies it once, lists it, and revokes it', async ({ page,
 		)
 	).toBeVisible();
 	await expect(page.getByTestId('api-tokens-danger-zone')).toHaveCount(0);
+});
+
+async function createToken(page: Page, name: string) {
+	await page.getByRole('button', { name: 'Buat token', exact: true }).click();
+	await page.getByLabel('Nama token').fill(name);
+	await page.getByRole('button', { name: 'Buat token', exact: true }).click();
+	await expect(page.getByTestId('new-api-token')).toBeVisible();
+}
+
+test('asks before leaving a token that was not copied', async ({ page }) => {
+	await mockEveryRoute(page);
+	await mockApiTokensApi(page, [PERSONAL]);
+	await page.goto('/settings?tab=api-tokens');
+	await createToken(page, 'ci');
+
+	const other = page.getByTestId('account-settings-sections').getByRole('link', {
+		name: 'Notifikasi'
+	});
+	await other.click();
+	const dialog = page.getByRole('dialog');
+	await expect(dialog).toContainText('Token ini belum disalin');
+	await dialog.getByRole('button', { name: 'Tetap di sini' }).click();
+	await expect(page.getByTestId('new-api-token-value')).toHaveText(MOCK_PLAINTEXT);
+
+	await other.click();
+	await dialog.getByRole('button', { name: 'Buang perubahan' }).click();
+	await expect(page).toHaveURL(/tab=notifications/);
+	await page.goBack();
+	await expect(page.getByTestId('api-token-row')).toHaveCount(1);
+	await expect(page.getByText(MOCK_PLAINTEXT)).toHaveCount(0);
+});
+
+test('reads the tokens again after a new password revoked them', async ({ page }) => {
+	await mockEveryRoute(page);
+	const calls = await mockApiTokensApi(page, [PERSONAL]);
+	let user: unknown;
+	page.on('response', async (response) => {
+		if (response.url().endsWith('/api/v1/auth/user')) user = await response.json();
+	});
+	await page.route('**/api/v1/auth/password', (route) =>
+		route.fulfill({ status: 200, json: user })
+	);
+	await page.goto('/settings?tab=api-tokens');
+	await createToken(page, 'ci');
+	await page.getByRole('button', { name: 'Sudah kusimpan' }).click();
+
+	await page.getByRole('link', { name: 'Akun dan keamanan' }).click();
+	await page.locator('button[aria-controls=password-form]').click();
+	const current = page.locator('#current-password');
+	if (await current.count()) await current.fill('Lama-1234567');
+	await page.locator('#new-password').fill('Baru-Kata-98765');
+	await page.locator('#confirm-password').fill('Baru-Kata-98765');
+	const changed = page.waitForResponse('**/api/v1/auth/password');
+	await page.locator('#password-form button[type=submit]').click();
+	await changed;
+	await expect(page.locator('#new-password')).toHaveCount(0);
+
+	const reads = () => calls.filter((call) => call.method === 'GET').length;
+	const before = reads();
+	await page.getByRole('link', { name: 'Token API', exact: true }).click();
+	await expect.poll(reads).toBeGreaterThan(before);
 });
 
 for (const width of [320, 1280]) {

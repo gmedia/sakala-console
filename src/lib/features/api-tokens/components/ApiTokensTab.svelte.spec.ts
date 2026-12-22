@@ -45,6 +45,11 @@ vi.mock('$lib/api/resources/auth', () => ({
 	getAuthOptions: vi.fn(),
 	getCurrentUser: vi.fn()
 }));
+vi.mock('$app/navigation', () => ({
+	goto: vi.fn(),
+	beforeNavigate: vi.fn(),
+	afterNavigate: vi.fn()
+}));
 vi.mock('$lib/config/public', () => ({ publicConfig: { apiUrl: 'http://api.test' } }));
 
 const PLAINTEXT = created.body.data.plain_text_token;
@@ -260,6 +265,63 @@ describe('ApiTokensTab', () => {
 		await expect.element(page.getByTestId('new-api-token')).not.toBeInTheDocument();
 	});
 
+	async function refusedAfterDemotion() {
+		const { message, code, ...details } = scopeRefusal.body;
+		vi.mocked(createApiToken).mockRejectedValue(
+			apiErrorFromResponse(422, { apiMessage: message, code, details })
+		);
+		await openForm();
+		await page.getByLabelText('Nama token').fill('ci');
+		await button('Deploy dari CI').click();
+	}
+
+	it('unchecks a scope the role lost while the form was open, and does not send it again', async () => {
+		await refusedAfterDemotion();
+		vi.mocked(listWorkspaces).mockResolvedValue([
+			{ ...WORKSPACES[0], role: 'viewer' },
+			...WORKSPACES.slice(1)
+		]);
+		await button('Buat token').click();
+
+		const deploy = page.getByRole('checkbox', { name: 'Deploy dan rollback' });
+		await expect.element(deploy).toBeDisabled();
+		await expect.element(deploy).not.toBeChecked();
+		await button('Buat token').click();
+		await vi.waitFor(() => expect(createApiToken).toHaveBeenCalledTimes(2));
+		expect(vi.mocked(createApiToken).mock.calls.map(([input]) => input.scopes)).toEqual([
+			['projects:read', 'logs:read', 'deploy'],
+			['projects:read', 'logs:read']
+		]);
+	});
+
+	it('keeps the form and its input when reading the workspaces again fails', async () => {
+		await refusedAfterDemotion();
+		const reads = vi.mocked(listWorkspaces).mock.calls.length;
+		vi.mocked(listWorkspaces).mockRejectedValue(apiErrorFromResponse(500));
+		await button('Buat token').click();
+
+		await vi.waitFor(() =>
+			expect(vi.mocked(listWorkspaces).mock.calls.length).toBeGreaterThan(reads)
+		);
+		await new Promise((resolve) => setTimeout(resolve, 100));
+		await expect.element(page.getByLabelText('Nama token')).toHaveValue('ci');
+	});
+
+	it('focuses the lifetime when only that is refused', async () => {
+		vi.mocked(createApiToken).mockRejectedValue(
+			apiErrorFromResponse(422, {
+				apiMessage: 'Masa berlaku token tidak tersedia.',
+				errors: { expires_in_days: ['Masa berlaku token tidak tersedia.'] }
+			})
+		);
+		await openForm();
+		await page.getByLabelText('Nama token').fill('ci');
+		await button('Buat token').click();
+
+		await expect.element(page.getByText('Masa berlaku token tidak tersedia.')).toBeVisible();
+		await expect.element(page.getByRole('radio', { name: '30 hari' })).toHaveFocus();
+	});
+
 	it('puts a 422 validation answer on the fields it names', async () => {
 		const { message, errors } = validationRefusal.body;
 		vi.mocked(createApiToken).mockRejectedValue(
@@ -404,6 +466,8 @@ describe('ApiTokensTab', () => {
 		expect(regenerateApiToken).toHaveBeenCalledWith(2);
 		await expect.element(page.getByTestId('new-api-token')).toBeVisible();
 		await expect.element(page.getByText('Token github-actions', { exact: true })).toBeVisible();
+		// Regenerating another would replace this plaintext before it is saved.
+		await expect.element(button('Buat ulang token laptop-kampus')).toBeDisabled();
 		await expect.element(page.getByTestId('new-api-token-value')).toHaveTextContent(PLAINTEXT);
 	});
 

@@ -15,6 +15,10 @@
 
 	const count = $derived(tokens.data?.data.length ?? 0);
 	let open = $state(false);
+	/** As the dialog opened, so it does not count down to 0 while closing. */
+	let asked = $state(0);
+	/** Whether the dialog closed because the tokens are gone, which decides where focus goes. */
+	let done = false;
 	let error = $state('');
 	let trigger = $state<HTMLElement | null>(null);
 
@@ -23,6 +27,7 @@
 		error = '';
 		try {
 			await revokeAll.mutateAsync();
+			done = true;
 			open = false;
 			toast.success(COPY.revokedAll);
 		} catch (caught) {
@@ -49,6 +54,8 @@
 			bind:ref={trigger}
 			onclick={() => {
 				error = '';
+				asked = count;
+				done = false;
 				open = true;
 			}}
 		>
@@ -60,12 +67,12 @@
 <Dialog
 	bind:open
 	title={COPY.revokeAllDialogTitle}
-	description={COPY.revokeAllBody(count)}
+	description={COPY.revokeAllBody(asked)}
 	confirmLabel={COPY.revokeAll}
 	cancelLabel={COPY.cancel}
 	variant="destructive"
 	loading={revokeAll.isPending}
-	returnFocus={() => document.getElementById('api-tokens-title') ?? trigger}
+	returnFocus={() => (done ? document.getElementById('api-tokens-title') : trigger)}
 	onConfirm={confirm}
 >
 	{#if error}

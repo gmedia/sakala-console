@@ -7,11 +7,10 @@
 	import { API_TOKEN_COPY as COPY, SCOPE_LABELS } from '../copy';
 	import {
 		canRegenerate,
-		expiryBadge,
-		expiryState,
 		inactiveNote,
 		lastUsedText,
 		orderScopes,
+		tokenBadge,
 		type ApiTokenSettings
 	} from '../presentation';
 
@@ -20,11 +19,13 @@
 		settings: ApiTokenSettings | null;
 		workspaceName: string;
 		now: number;
+		/** The ID of what must be finished before a new plaintext may show, if anything. */
+		busyWithId?: string;
 		onRegenerate: (token: ApiToken, trigger: HTMLElement | null) => void;
 		onRevoke: (token: ApiToken, trigger: HTMLElement | null) => void;
 	};
 
-	let { token, settings, workspaceName, now, onRegenerate, onRevoke }: Props = $props();
+	let { token, settings, workspaceName, now, busyWithId, onRegenerate, onRevoke }: Props = $props();
 
 	/** Between two scopes; the mark of an inactive scope stays on its line with a no-break space. */
 	const SCOPE_SEPARATOR = ', ';
@@ -32,7 +33,7 @@
 	let regenerateButton = $state<HTMLElement | null>(null);
 	let revokeButton = $state<HTMLElement | null>(null);
 
-	const badge = $derived(expiryBadge(expiryState(token, now)));
+	const badge = $derived(tokenBadge(token, now));
 	const note = $derived(inactiveNote(token));
 	const scopes = $derived(orderScopes(settings, token.scopes));
 	const headingId = $derived(`api-token-${token.id}`);
@@ -59,6 +60,8 @@
 				<Button
 					variant="secondary"
 					size="sm"
+					disabled={busyWithId !== undefined}
+					aria-describedby={busyWithId}
 					bind:ref={regenerateButton}
 					aria-label={COPY.regenerateLabel(token.name)}
 					onclick={() => onRegenerate(token, regenerateButton)}

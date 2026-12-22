@@ -43,6 +43,8 @@ export const API_TOKEN_COPY = {
 	onceBody:
 		'Token ini hanya ditampilkan sekali. Simpan di tempat aman, misalnya secret CI. Kalau hilang, buat token baru.',
 	onceFor: (name: string) => `Token ${name}`,
+	leaveUnsaved:
+		'Token ini belum disalin dan tidak bisa ditampilkan lagi. Kalau kamu pergi, kamu harus membuat token baru.',
 	copy: 'Salin',
 	copied: 'Tersalin',
 	copySuccess: 'Token disalin. Simpan di tempat yang aman.',
@@ -63,10 +65,14 @@ export const API_TOKEN_COPY = {
 	expiringIn: (days: number) => `Berakhir ${days} hari lagi`,
 	expired: 'Sudah berakhir',
 	active: 'Aktif',
+	/** Not expired, but every scope is inactive, so the token opens nothing. */
+	inactive: 'Tidak berlaku',
 	noExpiry: 'Tidak ada tanggal',
 	/** A token whose workspace is gone (legacy rows); the API refuses it. */
 	noWorkspace: 'Tidak ada workspace',
 	inactiveScopes: 'Sebagian izin tidak berlaku lagi karena peranmu berubah.',
+	/** The role is too low for every scope, but the owner is still a member. */
+	allScopesAboveRole: 'Semua izin token ini tidak berlaku lagi karena peranmu berubah.',
 	/** Every scope inactive: the owner left the workspace, so the token opens nothing. */
 	allScopesInactive: 'Token ini tidak berlaku lagi karena kamu bukan anggota workspace ini.',
 	inactiveMark: 'tidak berlaku',

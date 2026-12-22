@@ -1,4 +1,5 @@
 import { resolve } from '$app/paths';
+import type { NavigationTarget } from '$lib/components/leave-guard/leave-guard';
 
 /**
  * The tabs of the account settings page, in the order of its sub-navigation. Everything about the
@@ -51,4 +52,11 @@ export function settingsTabFrom(
 /** The address of one tab, for links from other pages and for `/profile`. */
 export function settingsHref(tab: SettingsTab): string {
 	return `${resolve('/settings')}?tab=${tab}`;
+}
+
+/** For `LeaveGuard`: the tabs share one path, so what a tab holds is lost on switching tabs too. */
+export function staysOnSettingsTab(to: NavigationTarget, from: NavigationTarget): boolean {
+	const tab = (target: NavigationTarget) =>
+		target?.url.searchParams.get('tab') ?? DEFAULT_SETTINGS_TAB;
+	return Boolean(to && from && to.url.pathname === from.url.pathname && tab(to) === tab(from));
 }

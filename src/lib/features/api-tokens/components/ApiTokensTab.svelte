@@ -214,7 +214,8 @@
 			<div class="surface-card p-4 sm:p-6" role="status" aria-label={COPY.loading}>
 				<div class="skeleton h-40 w-full"></div>
 			</div>
-		{:else if workspacesQuery.isError || workspaces.length === 0}
+		{:else if workspaces.length === 0}
+			<!-- Not `isError`: a failed refetch keeps its data, and the form with it. -->
 			<div class="surface-card flex flex-wrap items-center gap-3 p-4 sm:p-6" role="alert">
 				<p class="text-sm text-error-dark">{COPY.workspacesFailed}</p>
 				<Button size="sm" variant="secondary" onclick={() => workspacesQuery.refetch()}>
@@ -247,6 +248,11 @@
 						{token}
 						{settings}
 						{now}
+						busyWithId={shown
+							? 'new-api-token-title'
+							: formOpen
+								? 'api-token-form-title'
+								: undefined}
 						workspaceName={tokenWorkspaceName(token, workspaces)}
 						onRegenerate={(item, trigger) => ask('regenerate', item, trigger)}
 						onRevoke={(item, trigger) => ask('revoke', item, trigger)}

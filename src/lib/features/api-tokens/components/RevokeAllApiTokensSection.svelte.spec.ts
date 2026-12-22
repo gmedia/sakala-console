@@ -28,6 +28,7 @@ beforeEach(() => {
 
 const renderSection = () =>
 	render(QueryTestHost, { props: { component: RevokeAllApiTokensSection } });
+
 const trigger = () => page.getByRole('button', { name: 'Cabut semua token', exact: true });
 
 describe('RevokeAllApiTokensSection', () => {
@@ -52,6 +53,7 @@ describe('RevokeAllApiTokensSection', () => {
 		await userEvent.keyboard('{Escape}');
 		await expect.element(dialog).not.toBeInTheDocument();
 		expect(revokeAllApiTokens).not.toHaveBeenCalled();
+		await expect.element(trigger()).toHaveFocus();
 
 		await trigger().click();
 		await page.getByRole('dialog').getByRole('button', { name: 'Cabut semua token' }).click();

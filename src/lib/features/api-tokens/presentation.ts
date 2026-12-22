@@ -136,6 +136,23 @@ export function nameProblem(name: string): string | null {
 	return null;
 }
 
+/** Whether nothing the token was given still works: the owner left, or their role is too low. */
+export function opensNothing(
+	token: Pick<ApiToken, 'scopes' | 'inactive_scopes' | 'workspace'>
+): boolean {
+	return (
+		!token.workspace?.role || token.scopes.every((scope) => token.inactive_scopes.includes(scope))
+	);
+}
+
+/** The badge of a row: "Aktif" only for a token that still opens something. */
+export function tokenBadge(token: ApiToken, now: number = Date.now()) {
+	const state = expiryState(token, now);
+	return state.kind !== 'expired' && opensNothing(token)
+		? { label: COPY.inactive, tone: 'muted' as const }
+		: expiryBadge(state);
+}
+
 export type ExpiryState =
 	{ kind: 'expired' } | { kind: 'soon'; days: number } | { kind: 'active' } | { kind: 'none' };
 
@@ -210,11 +227,13 @@ export function inactiveNote(
 	token: Pick<ApiToken, 'scopes' | 'inactive_scopes' | 'workspace'>
 ): InactiveNote {
 	if (token.inactive_scopes.length === 0) return null;
-	const all =
-		token.workspace?.role === null ||
-		token.scopes.every((scope) => token.inactive_scopes.includes(scope));
+	const sentence = !token.workspace?.role
+		? COPY.allScopesInactive
+		: opensNothing(token)
+			? COPY.allScopesAboveRole
+			: COPY.inactiveScopes;
 	return {
-		sentence: all ? COPY.allScopesInactive : COPY.inactiveScopes,
+		sentence,
 		scopes: token.inactive_scopes
 	};
 }

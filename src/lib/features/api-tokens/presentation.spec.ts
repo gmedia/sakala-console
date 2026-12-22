@@ -20,6 +20,7 @@ import {
 	lastUsedText,
 	matchingPreset,
 	nameProblem,
+	tokenBadge,
 	tokenWorkspaceName
 } from './presentation';
 
@@ -108,6 +109,16 @@ describe('api token rules', () => {
 				inactive_scopes: ci.scopes
 			})?.sentence
 		).toBe('Token ini tidak berlaku lagi karena kamu bukan anggota workspace ini.');
+	});
+
+	it('tells a role that lost every scope from a workspace that was left', () => {
+		const [, ci] = tokens;
+		const demoted = { ...ci, scopes: ['deploy' as const], inactive_scopes: ['deploy' as const] };
+		expect(inactiveNote(demoted)?.sentence).toBe(
+			'Semua izin token ini tidak berlaku lagi karena peranmu berubah.'
+		);
+		expect(tokenBadge(demoted, NOW)).toEqual({ label: 'Tidak berlaku', tone: 'muted' });
+		expect(tokenBadge(ci, NOW).label).toBe('Berakhir 2 hari lagi');
 	});
 
 	it('places each refusal of creating a token', () => {
