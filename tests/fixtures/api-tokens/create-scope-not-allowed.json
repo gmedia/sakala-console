@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Peranmu di workspace ini pengamat, jadi izin ini tidak tersedia: deploy.",
+		"code": "API_TOKEN_SCOPE_NOT_ALLOWED",
+		"scopes": ["deploy"],
+		"role": "viewer"
+	}
+}

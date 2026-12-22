@@ -1,7 +1,6 @@
 <script lang="ts">
-	import { DEFAULT_SETTINGS_TAB, settingsHref } from '$lib/features/settings/tabs';
+	import { settingsHref, staysOnSettingsTab } from '$lib/features/settings/tabs';
 	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
-	import type { NavigationTarget } from '$lib/components/leave-guard/leave-guard';
 	import Button from '$lib/components/ui/Button.svelte';
 	import BreakableUrl from '$lib/components/ui/BreakableUrl.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
@@ -51,13 +50,6 @@
 		nameEdit = null;
 		usernameEdit = null;
 		saved = true;
-	}
-
-	/** The other account tabs are other pages of input: only this tab keeps the edit. */
-	function staysOnProfileTab(to: NavigationTarget, from: NavigationTarget): boolean {
-		const tab = (target: NavigationTarget) =>
-			target?.url.searchParams.get('tab') ?? DEFAULT_SETTINGS_TAB;
-		return Boolean(to && from && to.url.pathname === from.url.pathname && tab(to) === tab(from));
 	}
 
 	async function handleSave(event: SubmitEvent) {
@@ -149,7 +141,7 @@
 	dirty={isDirty}
 	canSave={trimmedName.length > 0 && !usernameProblem}
 	onSave={saveProfile}
-	keepsInput={staysOnProfileTab}
+	keepsInput={staysOnSettingsTab}
 />
 
 <!-- The account's facts sit under the photo, like a resource's facts under its name. -->

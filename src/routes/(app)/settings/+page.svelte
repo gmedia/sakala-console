@@ -9,7 +9,15 @@
 	import DeleteAccountSection from '$lib/features/settings/components/DeleteAccountSection.svelte';
 	import NotificationSettingsTab from '$lib/features/settings/components/NotificationSettingsTab.svelte';
 	import { ACCOUNT_HELP_LINKS, ACCOUNT_PANEL_COPY } from '$lib/features/settings/panel';
-	import { settingsHref, settingsTabFrom, visibleSettingsTabs } from '$lib/features/settings/tabs';
+	import {
+		isFeatureTab,
+		settingsHref,
+		settingsTabFrom,
+		visibleSettingsTabs
+	} from '$lib/features/settings/tabs';
+	import ApiTokensTab from '$lib/features/api-tokens/components/ApiTokensTab.svelte';
+	import RevokeAllApiTokensSection from '$lib/features/api-tokens/components/RevokeAllApiTokensSection.svelte';
+	import { apiTokensEnabled } from '$lib/features/api-tokens/presentation';
 	import CampusSettingsTab from '$lib/features/campus/components/CampusSettingsTab.svelte';
 	import CampusReleaseSection from '$lib/features/campus/components/CampusReleaseSection.svelte';
 	import { campusVerificationEnabled } from '$lib/features/campus/presentation';
@@ -17,14 +25,17 @@
 	import { CAMPUS_STATUS } from '$lib/api/resources/institution-verification';
 	import { createPilotLimitsQuery } from '$lib/features/projects/queries';
 
-	// Kampus (ADR-025) exists only where the server turned campus verification on.
+	// Kampus (ADR-025) and Token API (api #130) exist only where the server turned them on.
 	const limits = createPilotLimitsQuery();
-	const features = $derived({ campus: campusVerificationEnabled(limits.data) });
+	const features = $derived({
+		campus: campusVerificationEnabled(limits.data),
+		apiTokens: apiTokensEnabled(limits.data)
+	});
 	const tabs = $derived(visibleSettingsTabs(features));
 	const requestedTab = $derived(page.url.searchParams.get('tab'));
 	const activeTab = $derived(settingsTabFrom(requestedTab, features));
-	// A link to Kampus waits for the server's answer instead of flashing Profil first.
-	const waitingForTab = $derived(requestedTab === 'campus' && limits.isPending);
+	// A link to Kampus or Token API waits for the server's answer instead of flashing Profil first.
+	const waitingForTab = $derived(isFeatureTab(requestedTab) && limits.isPending);
 
 	const campus = createCampusVerificationQuery(() => activeTab === 'campus');
 	// Releasing is offered only for a verified claim; in grace it would change nothing.
@@ -47,6 +58,10 @@
 
 {#snippet campusDanger()}
 	<CampusReleaseSection status={campus.data} />
+{/snippet}
+
+{#snippet apiTokensDanger()}
+	<RevokeAllApiTokensSection />
 {/snippet}
 
 <div class="flex flex-col gap-4">
@@ -77,7 +92,13 @@
 	<FormPageLayout
 		panelLabel={ACCOUNT_PANEL_COPY.label}
 		{panel}
-		after={activeTab === 'account' ? danger : campusReleasable ? campusDanger : undefined}
+		after={activeTab === 'account'
+			? danger
+			: campusReleasable
+				? campusDanger
+				: activeTab === 'api-tokens'
+					? apiTokensDanger
+					: undefined}
 	>
 		{#if waitingForTab}
 			<div class="skeleton h-40 w-full rounded-card" role="status" aria-label="Memuat"></div>
@@ -87,6 +108,8 @@
 			<AccountSettingsTab />
 		{:else if activeTab === 'campus'}
 			<CampusSettingsTab />
+		{:else if activeTab === 'api-tokens'}
+			<ApiTokensTab />
 		{:else}
 			<NotificationSettingsTab />
 		{/if}

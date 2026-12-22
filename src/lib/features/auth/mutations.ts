@@ -100,7 +100,11 @@ export function useChangePassword() {
 
 	return createMutation(() => ({
 		mutationFn: (payload: ChangePasswordPayload) => changePassword(payload),
-		onSuccess: (user) => queryClient.setQueryData(queryKeys.auth.currentUser, user)
+		onSuccess: (user) => {
+			queryClient.setQueryData(queryKeys.auth.currentUser, user);
+			// The API revokes every token with the password; the Token API tab must not list them still.
+			void queryClient.invalidateQueries({ queryKey: queryKeys.apiTokens });
+		}
 	}));
 }
 

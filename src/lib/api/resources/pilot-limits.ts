@@ -56,6 +56,16 @@ type GeneratedLimitProfile = NonNullable<GeneratedPilotLimits['limit_profile']>;
 type LimitProfileContract =
 	(Omit<GeneratedLimitProfile, 'source'> & { source?: string | null }) | null;
 
+type GeneratedApiTokens = GeneratedPilotLimits['api_tokens'];
+/**
+ * Roles and scopes stay plain strings here, so a newer API's scope or role is skipped by the
+ * Console instead of failing the whole limits response; `api-tokens.ts` narrows them.
+ */
+type ApiTokensLimitsContract = Omit<GeneratedApiTokens, 'scopes' | 'presets'> & {
+	scopes: { scope: string; minimum_role: string }[];
+	presets: Record<keyof GeneratedApiTokens['presets'], string[]>;
+};
+
 /**
  * The part of the resource the Console reads. The workspace, container, replica, idle sleep, and
  * database availability fields stay optional because an older API does not send them.
@@ -80,6 +90,7 @@ type PilotLimitsContract = Pick<
 	learn?: GeneratedPilotLimits['learn'];
 	runtime_log_search?: GeneratedPilotLimits['runtime_log_search'];
 	uptime?: GeneratedPilotLimits['uptime'];
+	api_tokens?: ApiTokensLimitsContract;
 };
 
 const pilotLimitsResponseSchema = z.object({
@@ -256,6 +267,27 @@ const pilotLimitsResponseSchema = z.object({
 				enabled: z.boolean(),
 				failures_before_alert: z.number().int().positive(),
 				successes_before_recovery: z.number().int().positive()
+			})
+			.optional(),
+		/**
+		 * Personal access tokens (sakala-api #260). `enabled` follows the server's
+		 * `SAKALA_API_TOKENS_ENABLED`, off by default, and `app/api-tokens` answers 404 while it is off.
+		 * Not about this workspace: a token belongs to the account. `scopes` pairs every scope with the
+		 * lowest workspace role that may hold it, in the order the Console lists them. Absent from an
+		 * API before it; either way the Console shows no Token API tab.
+		 */
+		api_tokens: z
+			.object({
+				enabled: z.boolean(),
+				max_per_user: z.number().int().nonnegative(),
+				expiry_days: z.array(z.number().int().positive()),
+				default_expiry_days: z.number().int().positive(),
+				scopes: z.array(z.object({ scope: z.string(), minimum_role: z.string() })),
+				presets: z.object({
+					read_only: z.array(z.string()),
+					ci_deploy: z.array(z.string()),
+					full: z.array(z.string())
+				})
 			})
 			.optional()
 	})

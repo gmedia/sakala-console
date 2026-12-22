@@ -1,0 +1,10 @@
+{
+	"status": 200,
+	"body": {
+		"data": [],
+		"meta": {
+			"limit": 10,
+			"unexpired_count": 0
+		}
+	}
+}

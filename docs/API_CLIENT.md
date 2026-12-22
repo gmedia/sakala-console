@@ -328,6 +328,16 @@ Kontraknya `docs/CAMPUS_VERIFICATION.md` di sakala-api (ADR-025). Console hanya 
 - `LimitProfileResource` mengirim `null` untuk lima field dasar (`max_projects`, `max_active_containers`, `max_active_deployments`, `max_memory_mb`, `max_cpu_millis`) hanya pada profil kampus, yang ditandai `automatic_grant: campus_email`. `PATCH` menolak `null` untuk kelimanya, jadi form tidak mengirim field yang masih kosong (`profileFollowsDefault()` di `features/admin/limit-profile-form.ts`). `POST` tetap mewajibkan kelimanya. Menghapus profil kampus dijawab `409 LIMIT_PROFILE_AUTOMATIC`.
 - Schema diuji terhadap respons asli di `tests/fixtures/campus`, lewat `src/lib/testing/campus-fixtures.ts`; `institution-verification.spec.ts` gagal kalau ada fixture yang tidak diuji.
 
+## Token API
+
+Token akses pribadi untuk CLI, CI, dan agent AI (api #130, sakala-api #260). Console hanya mengelolanya; ia sendiri tetap memakai sesi, tidak pernah token.
+
+- Tab Token API (`/settings?tab=api-tokens`, alamat yang juga dipakai email dan notifikasi token baru) dan semua permintaannya menunggu `GET app/pilot-limits` mengirim `api_tokens.enabled: true`. Selama flag mati endpoint-nya 404 dan tabnya tidak ada. Batas, pilihan masa berlaku, scope beserta peran minimumnya, dan isi tiga preset dibaca dari blok yang sama.
+- `GET`, `POST` (`name`, `workspace_id`, `scopes`, `expires_in_days`), dan `DELETE app/api-tokens`, serta `POST .../{id}/regenerate` dan `DELETE .../{id}`, di `api/resources/api-tokens.ts`. Endpoint ini hanya menerima sesi (`auth:web`).
+- Plaintext (`plain_text_token`) hanya ada di jawaban buat dan buat ulang. Ia diserahkan ke state komponen `ApiTokensTab` lewat callback, tidak pernah masuk cache TanStack Query, store, storage, log, atau toast, dan hilang saat "Sudah kusimpan", saat tokennya dicabut, atau saat tab ditutup.
+- Penolakan dibaca dari `code` lewat `API_TOKEN_ERROR_CODES` di `api/errors.ts` dan `createErrorView()` di `features/api-tokens/presentation.ts`: `API_TOKEN_SCOPE_NOT_ALLOWED` (`scopes`, `role`) di bawah Izin, `API_TOKEN_LIMIT_EXCEEDED` (`limit`, `current`) di atas tombol.
+- Scope yang belum dikenal Console dibuang dari daftar, bukan menggagalkannya. Schema diuji terhadap respons asli di `tests/fixtures/api-tokens`.
+
 ## Kelas (Sakala Learn)
 
 Irisan pertama sampai ketiga ADR-026 (gmedia/sakala-api#227, #228, dan #234, kontrak `docs/LEARN.md` di API): kelas di workspace tim, tautan kelas, bergabung, ruang kelas peserta (workspace `class_seat`), lalu staf, daftar peserta, unggah CSV, dan undangan email. Kontraknya di `src/lib/api/resources/classrooms.ts` dan `classroom-roster.ts`, diuji terhadap respons asli di `tests/fixtures/learn`. Tipe di-generate dari sakala-api main e1b96f0 (#236).

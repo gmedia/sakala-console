@@ -174,7 +174,9 @@ export const queryKeys = {
 	campusVerification: ['campus-verification'] as const,
 	domainPreview: (name: string) => ['domain-preview', name] as const,
 	regions: ['regions'] as const,
-	pilotLimits: ['pilot-limits'] as const
+	pilotLimits: ['pilot-limits'] as const,
+	/** The account's personal access tokens (api #130); never holds a plaintext token. */
+	apiTokens: ['api-tokens'] as const
 };
 
 /**

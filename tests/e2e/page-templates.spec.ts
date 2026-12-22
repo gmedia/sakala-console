@@ -35,6 +35,7 @@ import {
 	mockAdminCampusApi,
 	mockCampusApi
 } from './fixtures/campus';
+import { mockApiTokensApi } from './fixtures/api-tokens';
 import { mockWizardApi } from './fixtures/create-project';
 import { LEARN_PAGES } from './fixtures/learn-pages';
 import { ASSIGNMENT_PAGES } from './fixtures/learn-assignments';
@@ -691,6 +692,26 @@ const ACCOUNT_PAGES: Record<
 			await mockCampusApi(page, { initial: 'status-verified' });
 			await page.goto('/settings?tab=campus');
 			await expect(page.getByTestId('campus-danger-zone')).toBeVisible();
+		}
+	},
+	// Personal access tokens (api #130): the empty tab, then the form.
+	'settings-api-tokens': {
+		regions: accountRegions(FORM_MAIN, APP_CONTENT),
+		open: async (page) => {
+			await signedIn(page);
+			await mockApiTokensApi(page, []);
+			await page.goto('/settings?tab=api-tokens');
+			await expect(page.getByTestId('api-tokens-empty')).toBeVisible();
+		}
+	},
+	'settings-api-tokens-form': {
+		regions: accountRegions(FORM_MAIN, APP_CONTENT),
+		open: async (page) => {
+			await signedIn(page);
+			await mockApiTokensApi(page, []);
+			await page.goto('/settings?tab=api-tokens');
+			await page.getByRole('button', { name: 'Buat token', exact: true }).click();
+			await expect(page.getByLabel('Nama token')).toBeFocused();
 		}
 	},
 	workspace: {
