@@ -64,7 +64,6 @@ export function knownWorkspaceId(client: QueryClient, owner: PageOwner): string 
 /** The class pages a participant uses; the rest are for the class's staff. */
 const PARTICIPANT_ROUTES = new Set([
 	'/(app)/kelas/[classroomId]',
-	'/(app)/kelas/[classroomId]/penugasan',
 	'/(app)/kelas/[classroomId]/penugasan/[assignmentId]'
 ]);
 

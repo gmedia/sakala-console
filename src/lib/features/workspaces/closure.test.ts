@@ -93,7 +93,7 @@ describe('takesPartIn', () => {
 describe('isParticipantRoute', () => {
 	it.each([
 		['', true],
-		['/penugasan', true],
+		['/penugasan', false],
 		['/penugasan/[assignmentId]', true],
 		['/peserta', false],
 		['/peserta/impor', false],

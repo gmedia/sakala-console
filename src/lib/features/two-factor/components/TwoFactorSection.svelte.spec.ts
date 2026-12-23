@@ -503,16 +503,23 @@ describe('for members and owners of teams that require it', () => {
 		await expect.element(button(/^Matikan/)).not.toBeInTheDocument();
 	});
 
-	it('warns a plain member which team turning it off closes', async () => {
-		answers[STATUS] = fixture('status-on');
-		answers[WORKSPACES] = async () => {
-			const { data } = getTwoFactorFixture('team-workspaces-closed').body as Data<object[]>;
-			return { data: data.map((workspace) => ({ ...workspace, you_comply: true })) };
-		};
+	const compliantMember = async () => {
+		const { data } = getTwoFactorFixture('team-workspaces-closed').body as Data<object[]>;
+		return { data: data.map((workspace) => ({ ...workspace, you_comply: true })) };
+	};
+
+	it.each([
+		['warns a plain member which team turning it off closes', 'status-on', true],
+		['closes no team while the server does not offer it', 'status-on-unavailable', false]
+	])('%s', async (_, status, warns) => {
+		answers[STATUS] = fixture(status);
+		answers[WORKSPACES] = compliantMember;
 		await open();
 		await vi.waitFor(() => expect(client.getQueryData(['workspaces', 'list'])).toBeDefined());
 		await button(/^Matikan/).click();
-		await expect.element(page.getByRole('dialog')).toHaveTextContent(COPY.turnOffCloses(TEAM));
+		const warning = expect.element(page.getByRole('dialog'));
+		if (warns) await warning.toHaveTextContent(COPY.turnOffCloses(TEAM));
+		else await warning.not.toHaveTextContent(COPY.turnOffCloses(TEAM));
 	});
 
 	it('says what it opens, and opens it as soon as the first code is accepted', async () => {
