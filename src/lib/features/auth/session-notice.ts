@@ -2,6 +2,7 @@ const STORAGE_KEY = 'sakala_session_active';
 
 let ended = false;
 let accountDeleted = false;
+let twoFactorDisabled = false;
 
 function withStorage<T>(use: (storage: Storage) => T): T | undefined {
 	try {
@@ -44,5 +45,16 @@ export function noteAccountDeleted(): void {
 export function consumeAccountDeletedNotice(): boolean {
 	const value = accountDeleted;
 	accountDeleted = false;
+	return value;
+}
+
+/** Turning two-factor authentication off ends this session too; the login page says why. */
+export function noteTwoFactorDisabled(): void {
+	twoFactorDisabled = true;
+}
+
+export function consumeTwoFactorDisabledNotice(): boolean {
+	const value = twoFactorDisabled;
+	twoFactorDisabled = false;
 	return value;
 }

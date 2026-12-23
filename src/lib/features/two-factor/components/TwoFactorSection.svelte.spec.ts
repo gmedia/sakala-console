@@ -1,0 +1,288 @@
+import { QueryClient } from '@tanstack/svelte-query';
+import { page } from 'vitest/browser';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { render } from 'vitest-browser-svelte';
+import { goto } from '$app/navigation';
+import { apiRequest } from '$lib/api/client';
+import { NetworkError, apiErrorFromResponse } from '$lib/api/errors';
+import { consumeTwoFactorDisabledNotice } from '$lib/features/auth/session-notice';
+import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
+import { answerFromFixture, getTwoFactorFixture } from '$lib/testing/two-factor-fixtures';
+import { TWO_FACTOR_COPY as COPY } from '../copy';
+import TwoFactorSection from './TwoFactorSection.svelte';
+
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), beforeNavigate: vi.fn() }));
+vi.mock('$lib/config/public', () => ({ publicConfig: { apiUrl: 'http://api.test' } }));
+vi.mock('$lib/realtime/echo', () => ({ disconnectEcho: vi.fn() }));
+vi.mock('$lib/api/client', () => ({ apiRequest: vi.fn() }));
+
+const STATUS = 'GET api/v1/auth/two-factor';
+const START = 'POST api/v1/auth/two-factor';
+const CONFIRM = 'POST api/v1/auth/two-factor/confirm';
+const REGENERATE = 'POST api/v1/auth/two-factor/recovery-codes';
+const DISABLE = 'DELETE api/v1/auth/two-factor';
+
+type Data<T> = { data: T };
+const SECRET = (getTwoFactorFixture('enrolment').body as Data<{ secret: string }>).data.secret;
+const CODES = (getTwoFactorFixture('recovery-codes').body as Data<{ recovery_codes: string[] }>)
+	.data.recovery_codes;
+
+let answers: Record<string, () => Promise<unknown>>;
+let client: QueryClient;
+let writeText: ReturnType<typeof vi.fn>;
+const request = vi.mocked(apiRequest);
+const fixture = (name: string) => () => answerFromFixture(name);
+const codesLeft = (left: number) => async () => {
+	const { data } = getTwoFactorFixture('status-on').body as Data<object>;
+	return { data: { ...data, recovery_codes_remaining: left } };
+};
+
+beforeEach(() => {
+	vi.mocked(goto).mockReset();
+	client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	answers = {
+		[STATUS]: fixture('status-off'),
+		[START]: fixture('enrolment'),
+		[CONFIRM]: fixture('recovery-codes'),
+		[REGENERATE]: fixture('recovery-codes'),
+		[DISABLE]: fixture('disable'),
+		'POST api/v1/auth/confirm': fixture('reauth-confirmed'),
+		'GET api/v1/auth/user': fixture('challenge-signed-in')
+	};
+	request.mockReset().mockImplementation((path, options) => {
+		const known = answers[`${options?.method ?? 'GET'} ${path}`];
+		return known ? known() : new Promise(() => {});
+	});
+	writeText = vi.fn().mockResolvedValue(undefined);
+	Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
+});
+
+const open = () => render(QueryTestHost, { props: { component: TwoFactorSection, client } });
+const section = () => page.getByTestId('two-factor-section');
+const button = (name: string | RegExp) => page.getByRole('button', { name });
+const turnOn = () => button(/^Aktifkan/);
+const firstCode = () => page.getByLabelText(COPY.codeLabel);
+const inDialog = (name: string) =>
+	page.getByRole('dialog').getByRole('button', { name, exact: true });
+
+/** Everything TanStack Query still holds, which must never include what is shown once. */
+const cached = () =>
+	JSON.stringify([
+		client
+			.getQueryCache()
+			.getAll()
+			.map((query) => query.state),
+		client
+			.getMutationCache()
+			.getAll()
+			.map((mutation) => mutation.state)
+	]);
+
+describe('whether it is offered', () => {
+	it.each([
+		['the server does not offer it', fixture('status-unavailable')],
+		['the API does not know it', () => Promise.reject(apiErrorFromResponse(404))]
+	])('stays hidden when %s', async (_, status) => {
+		answers[STATUS] = status;
+		await open();
+		await vi.waitFor(() => expect(request).toHaveBeenCalled());
+		await expect.element(section()).not.toBeInTheDocument();
+	});
+
+	it('stays manageable for an enrolled account after the server stopped offering it', async () => {
+		answers[STATUS] = fixture('status-on-unavailable');
+		await open();
+		await expect.element(section()).toHaveTextContent('10 dari 10 kode cadangan tersisa');
+		await button(/^Matikan/).click();
+		await expect.element(page.getByText(COPY.turnOffNoReturn)).toBeVisible();
+	});
+
+	it('says so when the status cannot be read, and tries again', async () => {
+		answers[STATUS] = () => Promise.reject(new NetworkError());
+		await open();
+		await expect.element(section()).toHaveTextContent(COPY.loadFailed);
+		answers[STATUS] = fixture('status-off');
+		await button(COPY.retry).click();
+		await expect.element(turnOn()).toBeVisible();
+	});
+});
+
+describe('turning it on', () => {
+	it('shows a QR code and the same secret as text', async () => {
+		await open();
+		await turnOn().click();
+		await expect.element(page.getByRole('img', { name: COPY.qrLabel })).toBeVisible();
+		const shown = page.getByTestId('two-factor-secret').element().textContent;
+		expect(shown?.replaceAll(' ', '')).toBe(SECRET);
+		await button(COPY.copySecret).click();
+		expect(writeText).toHaveBeenCalledWith(SECRET);
+		await expect
+			.element(page.getByText(COPY.openApp))
+			.toHaveAttribute('href', expect.stringMatching(/^otpauth:\/\/totp\/Sakala/));
+	});
+
+	it('asks for the codes to be saved before it is done, and keeps none of it', async () => {
+		await open();
+		await turnOn().click();
+		await firstCode().fill('123 456');
+		answers[STATUS] = fixture('status-on');
+		await button(COPY.confirm).click();
+
+		await expect.element(page.getByRole('heading', { name: COPY.codesTitle })).toHaveFocus();
+		await expect.element(page.getByText(COPY.codesTurnedOn)).toBeVisible();
+		await expect.element(page.getByTestId('two-factor-secret')).not.toBeInTheDocument();
+		for (const code of CODES) await expect.element(page.getByText(code)).toBeVisible();
+		expect(cached()).not.toContain(SECRET);
+		expect(cached()).not.toContain(CODES[0]);
+		expect(cached()).not.toContain('123456');
+
+		await button(COPY.done).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent(COPY.savedRequired);
+		await button(COPY.copyCodes).click();
+		expect(writeText).toHaveBeenCalledWith(CODES.join('\n'));
+		await page.getByRole('checkbox', { name: COPY.saved }).click();
+		await button(COPY.done).click();
+
+		await expect.element(page.getByText(CODES[0])).not.toBeInTheDocument();
+		await expect.element(section()).toHaveTextContent(/Aktif sejak/);
+		expect(document.body.innerHTML).not.toContain(CODES[0]);
+	});
+
+	it('downloads the codes as a text file made in the browser', async () => {
+		const blobs: Blob[] = [];
+		const create = vi.spyOn(URL, 'createObjectURL').mockImplementation((blob) => {
+			blobs.push(blob as Blob);
+			return 'blob:test';
+		});
+		const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+		await open();
+		await turnOn().click();
+		await firstCode().fill('123456');
+		await button(COPY.confirm).click();
+		await button(COPY.download).click();
+		const text = await blobs[0].text();
+		expect(text).toContain('Akun: rani@example.test');
+		expect(text).toContain(CODES.join('\n'));
+		create.mockRestore();
+		click.mockRestore();
+	});
+
+	it('keeps the enrolment after a wrong code', async () => {
+		answers[CONFIRM] = fixture('code-invalid');
+		await open();
+		await turnOn().click();
+		await firstCode().fill('000000');
+		await button(COPY.confirm).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent('Kode salah');
+		await expect.element(firstCode()).toHaveFocus();
+		await expect.element(page.getByTestId('two-factor-secret')).toBeVisible();
+	});
+
+	it('starts over when the secret expired', async () => {
+		answers[CONFIRM] = fixture('confirm-expired');
+		await open();
+		await turnOn().click();
+		await firstCode().fill('123456');
+		await button(COPY.confirm).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent(COPY.enrolmentExpired);
+		await expect.element(page.getByTestId('two-factor-secret')).not.toBeInTheDocument();
+		await expect.element(turnOn()).toBeVisible();
+	});
+
+	it('drops the secret on cancel', async () => {
+		await open();
+		await turnOn().click();
+		await button(COPY.cancel).click();
+		await expect.element(turnOn()).toBeVisible();
+		await expect.element(page.getByRole('heading', { name: COPY.title })).toHaveFocus();
+		expect(document.body.innerHTML).not.toContain(SECRET);
+	});
+
+	it('goes through the step-up when the login is too long ago', async () => {
+		const refusals = ['reauth-password'];
+		answers[START] = async () => answerFromFixture(refusals.shift() ?? 'enrolment');
+		await open();
+		await turnOn().click();
+		await page.getByRole('textbox', { name: COPY.stepUpPassword }).fill('kata-sandi');
+		await inDialog(COPY.stepUpConfirm).click();
+		await expect.element(page.getByTestId('two-factor-enrolment')).toBeVisible();
+	});
+
+	it.each([
+		['enrol-already-enabled', COPY.alreadyOn],
+		['enrol-unavailable', COPY.notAvailable]
+	])('explains %s', async (name, message) => {
+		answers[START] = fixture(name);
+		await open();
+		await turnOn().click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent(message);
+	});
+});
+
+describe('while it is on', () => {
+	beforeEach(() => {
+		answers[STATUS] = fixture('status-on');
+	});
+
+	it.each([
+		[3, COPY.codesLow],
+		[0, COPY.codesGone]
+	])('warns with %i recovery codes left', async (left, message) => {
+		answers[STATUS] = codesLeft(left);
+		await open();
+		await expect.element(page.getByTestId('recovery-codes-low')).toHaveTextContent(message);
+	});
+
+	it('does not warn with enough of them', async () => {
+		answers[STATUS] = codesLeft(4);
+		await open();
+		await expect.element(section()).toHaveTextContent('4 dari 10');
+		await expect.element(page.getByTestId('recovery-codes-low')).not.toBeInTheDocument();
+	});
+
+	it('replaces the recovery codes after a confirmation', async () => {
+		await open();
+		await button(COPY.regenerate).click();
+		expect(request).not.toHaveBeenCalledWith(
+			'api/v1/auth/two-factor/recovery-codes',
+			expect.anything()
+		);
+		await inDialog(COPY.regenerateConfirm).click();
+		await expect.element(page.getByText(COPY.codesReplaced)).toBeVisible();
+		await expect.element(page.getByText(CODES[9])).toBeVisible();
+		expect(cached()).not.toContain(CODES[0]);
+	});
+
+	it('names what turning it off ends, then hands over to the login page', async () => {
+		await open();
+		await button(/^Matikan/).click();
+		const dialog = page.getByRole('dialog');
+		await expect.element(dialog).toHaveTextContent('Semua token API dicabut');
+		await expect.element(dialog).toHaveTextContent('Semua perangkat dikeluarkan');
+		await inDialog(COPY.turnOffConfirm).click();
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/login'));
+		expect(consumeTwoFactorDisabledNotice()).toBe(true);
+	});
+
+	it('leaves it on when the step-up is cancelled', async () => {
+		answers[DISABLE] = fixture('reauth-code');
+		await open();
+		await button(/^Matikan/).click();
+		await inDialog(COPY.turnOffConfirm).click();
+		await expect.element(page.getByRole('dialog')).toHaveTextContent(COPY.stepUpTitle);
+		await inDialog(COPY.cancel).click();
+		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+		await expect.element(button(/^Matikan/)).toBeEnabled();
+		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('shows a refusal next to the buttons', async () => {
+		answers[REGENERATE] = () =>
+			Promise.reject(apiErrorFromResponse(429, { retryAfterSeconds: 40 }));
+		await open();
+		await button(COPY.regenerate).click();
+		await inDialog(COPY.regenerateConfirm).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent('40 detik');
+	});
+});

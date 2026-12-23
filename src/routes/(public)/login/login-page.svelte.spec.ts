@@ -1,12 +1,19 @@
 import { page, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
+import { goto } from '$app/navigation';
 import { getAuthOptions } from '$lib/api/resources/auth';
 import { apiErrorFromResponse } from '$lib/api/errors';
-import { login } from '$lib/api/resources/auth';
+import { login, type CurrentUser } from '$lib/api/resources/auth';
 import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
 import { LOGIN_PASSWORD_RESET_UNAVAILABLE } from '$lib/features/auth/availability';
-import { noteSessionEnded, rememberSession } from '$lib/features/auth/session-notice';
+import {
+	consumeTwoFactorDisabledNotice,
+	noteSessionEnded,
+	noteTwoFactorDisabled,
+	rememberSession
+} from '$lib/features/auth/session-notice';
+import { TWO_FACTOR_COPY } from '$lib/features/two-factor/copy';
 import LoginPage from './+page.svelte';
 
 const url = vi.hoisted(() => ({ current: new URL('http://localhost/login') }));
@@ -218,7 +225,7 @@ describe('every login method at once', () => {
 
 	it('signs in with email in one step, without choosing email first', async () => {
 		vi.mocked(getAuthOptions).mockResolvedValue(options(true, true, true));
-		vi.mocked(login).mockResolvedValue(undefined as never);
+		vi.mocked(login).mockResolvedValue({ status: 'signed_in', user: {} as CurrentUser });
 		await renderPage();
 
 		await emailField().fill('rani@sakala.local');
@@ -310,5 +317,36 @@ describe('login states', () => {
 			.element(page.getByRole('alert'))
 			.toHaveTextContent('Kamu membatalkan izin masuk dengan GitHub.');
 		await expect.element(emailField()).toBeVisible();
+	});
+});
+
+describe('an account with two-factor authentication', () => {
+	const challenge = {
+		code: 'TWO_FACTOR_REQUIRED' as const,
+		methods: ['totp', 'recovery_code'],
+		via: 'password',
+		expires_in: 300
+	};
+
+	it('goes on to the code with the wanted page, signed in as nobody yet', async () => {
+		vi.mocked(getAuthOptions).mockResolvedValue(options(true));
+		vi.mocked(login).mockResolvedValue({ status: 'two_factor_required', challenge });
+		await renderPage('?returnTo=%2Fdatabases');
+		await emailField().fill('rani@sakala.local');
+		await passwordField().fill('kata-sandi');
+		await submit().click();
+
+		await vi.waitFor(() =>
+			expect(goto).toHaveBeenCalledWith('/login/verifikasi?returnTo=%2Fdatabases')
+		);
+		expect(localStorage.getItem('last_login_provider')).toBeNull();
+	});
+
+	it('explains why turning it off ended the session, once', async () => {
+		vi.mocked(getAuthOptions).mockResolvedValue(options(true));
+		noteTwoFactorDisabled();
+		await renderPage();
+		await expect.element(page.getByText(TWO_FACTOR_COPY.turnedOff)).toBeVisible();
+		expect(consumeTwoFactorDisabledNotice()).toBe(false);
 	});
 });
