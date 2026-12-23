@@ -12,6 +12,9 @@
 	import Check from 'phosphor-svelte/lib/Check';
 	import Moon from 'phosphor-svelte/lib/Moon';
 	import BreakableUrl from '$lib/components/ui/BreakableUrl.svelte';
+	import { useProjectAppeals } from '$lib/features/appeals/availability.svelte';
+	import { APPEAL_COPY } from '$lib/features/appeals/presentation';
+	import SuspensionAppeal from '$lib/features/appeals/components/SuspensionAppeal.svelte';
 	import { ABUSE_EMAIL } from '$lib/config/project';
 	import { copyWithToast, URL_COPY_MESSAGES } from '$lib/utils/clipboard';
 	import { useProjectLiveStatus } from '$lib/features/projects/detail/use-project-live-status.svelte';
@@ -122,6 +125,7 @@
 	// Once the project has deployed: before that the branch head is the only sensible first deploy.
 	const offerCommitChoice = $derived(header.kind !== 'not_deployed');
 
+	const appeals = useProjectAppeals(() => project);
 	const suspensionReason = $derived(project.suspension?.reason ?? null);
 	// A static site served as files never reads as sleeping, so this note never reaches one.
 	const showSleepingFileNote = $derived(header.kind === 'sleeping');
@@ -361,13 +365,17 @@
 						Alasannya tertulis di notifikasi dan email yang dikirim ke pemilik proyek.
 					{/if}
 				</p>
-				<p>
-					Kalau menurutmu keputusan ini keliru, kirim email ke
-					<a
-						href={`mailto:${ABUSE_EMAIL}`}
-						class="font-medium text-primary-dark underline underline-offset-2">{ABUSE_EMAIL}</a
-					>.
-				</p>
+				{#if appeals.help === 'email'}
+					<p>
+						Kalau menurutmu keputusan ini keliru, kirim email ke
+						<a
+							href={`mailto:${ABUSE_EMAIL}`}
+							class="font-medium text-primary-dark underline underline-offset-2">{ABUSE_EMAIL}</a
+						>.
+					</p>
+				{:else if appeals.help === 'viewer'}
+					<p>{APPEAL_COPY.viewer}</p>
+				{/if}
 			{:else if showSleepingFileNote}
 				<p class="text-muted" data-testid="sleeping-file-note">
 					{FILE_STORAGE_COPY.sleeping}
@@ -382,6 +390,31 @@
 				</p>
 			{/if}
 		</ProjectStatusNotice>
+	{/if}
+
+	<!-- Outside the notice above, which is a live region: a form in it would be read out while typing. -->
+	{#if header.kind === 'suspended' && appeals.help === 'appeal'}
+		<SuspensionAppeal
+			projectId={project.id}
+			suspendedAt={project.suspension?.suspended_at ?? null}
+			maxLength={appeals.maxLength}
+			appeals={appeals.query.data}
+			loadFailed={appeals.query.isError}
+			onRetry={() => void appeals.query.refetch()}
+		/>
+	{:else if appeals.lifted}
+		<div
+			class="flex min-w-0 flex-col gap-2 rounded-control border border-success/20 bg-surface p-4 text-sm"
+			data-testid="suspension-lifted"
+		>
+			<p class="font-semibold text-foreground">{APPEAL_COPY.lifted}</p>
+			{#if appeals.lifted.decision_message}
+				<p class="wrap-anywhere whitespace-pre-wrap text-foreground">
+					<bdi>{appeals.lifted.decision_message}</bdi>
+				</p>
+			{/if}
+			<p class="text-muted">{APPEAL_COPY.liftedNext}</p>
+		</div>
 	{/if}
 
 	{#if autoDeployPause}

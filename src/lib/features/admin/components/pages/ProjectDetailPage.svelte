@@ -14,6 +14,8 @@
 	import AdminTable from '../AdminTable.svelte';
 	import DescriptionList from '../DescriptionList.svelte';
 	import ProjectControls from '../ProjectControls.svelte';
+	import { createPilotLimitsQuery } from '$lib/features/projects/queries';
+	import { abuseReportsEnabled } from '../../abuse';
 	import { createAdminProjectQuery } from '../../queries';
 	import { ADMIN_PANEL_COPY, deriveAdminProjectSteps } from '../../panel';
 	import {
@@ -52,7 +54,10 @@
 	const notServing = $derived(
 		project !== undefined && project.status !== 'suspended' && project.active_deployment_id === null
 	);
-	const steps = $derived(detail ? deriveAdminProjectSteps(detail) : []);
+	const limitsQuery = createPilotLimitsQuery();
+	const steps = $derived(
+		detail ? deriveAdminProjectSteps(detail, abuseReportsEnabled(limitsQuery.data)) : []
+	);
 
 	const label = (action: string) => CONTROL_LABELS[action as ProjectControlAction] ?? action;
 </script>

@@ -1,0 +1,158 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"report": {
+				"id": "01a2a386-9175-7256-92cf-472bf176aca1",
+				"reference": "LP-KNWJ338G7B",
+				"source": "appeal",
+				"category": "phishing",
+				"status": "actioned",
+				"severity": null,
+				"target_url": null,
+				"target_host": null,
+				"project": {
+					"id": "01a2a386-8c96-7c7e-a8f6-e5473906c264",
+					"name": "Bank Masuk",
+					"slug": "bank-masuk",
+					"status": "draft"
+				},
+				"workspace_id": "01a2a386-8c80-7560-a4e6-a1458c9b34ff",
+				"occurrences": 1,
+				"first_seen_at": "2026-12-23T14:32:00+00:00",
+				"last_seen_at": "2026-12-23T14:32:00+00:00",
+				"has_reporter_contact": false,
+				"assigned_to": {
+					"id": 2,
+					"name": "Citra Admin"
+				},
+				"resolved_at": "2026-12-23T14:32:00+00:00",
+				"created_at": "2026-12-23T14:32:00+00:00"
+			},
+			"description": "Ini tugas kuliah keamanan.\nHalamannya sudah kuhapus.",
+			"reporter": {
+				"name": null,
+				"email": null
+			},
+			"evidence": null,
+			"reason_template": "Halaman di proyek ini meniru layanan lain untuk mengambil data pengunjungnya.",
+			"appeal": {
+				"appellant": {
+					"id": 4,
+					"name": "Eka Anggota"
+				},
+				"decision": "lifted",
+				"suspension": {
+					"reason": "Halaman di proyek ini meniru layanan lain.",
+					"suspended_at": "2026-12-23T14:12:00+00:00",
+					"suspended_by": {
+						"id": 1,
+						"name": "Bagus Admin"
+					}
+				},
+				"suspended_by_you": false
+			},
+			"resolution": "Dibuka.",
+			"resolved_by": {
+				"id": 2,
+				"name": "Citra Admin"
+			},
+			"duplicate_of": null,
+			"workspace": {
+				"id": "01a2a386-8c80-7560-a4e6-a1458c9b34ff",
+				"name": "Tim Promo",
+				"type": "team"
+			},
+			"owners": [
+				{
+					"id": 3,
+					"name": "Dimas Pemilik",
+					"username": "user-43229",
+					"projects": [
+						{
+							"id": "01a2a386-8c96-7c7e-a8f6-e5473906c264",
+							"name": "Bank Masuk",
+							"slug": "bank-masuk",
+							"status": "draft",
+							"workspace": {
+								"id": "01a2a386-8c80-7560-a4e6-a1458c9b34ff",
+								"name": "Tim Promo",
+								"type": "team"
+							}
+						},
+						{
+							"id": "01a2a386-8c98-7420-9f0d-97d5d9b2b874",
+							"name": "Bank Verifikasi",
+							"slug": "bank-verifikasi",
+							"status": "active",
+							"workspace": {
+								"id": "01a2a386-8c80-7560-a4e6-a1458c9b34ff",
+								"name": "Tim Promo",
+								"type": "team"
+							}
+						},
+						{
+							"id": "01a2a386-8c9d-7266-87dd-1948127866d7",
+							"name": "Blog Dimas",
+							"slug": "blog-dimas",
+							"status": "suspended",
+							"workspace": {
+								"id": "01a2a386-8c71-7e0c-be40-0ac698cce572",
+								"name": "Santiago Erdman",
+								"type": "personal"
+							}
+						}
+					]
+				}
+			],
+			"domains": [
+				{
+					"id": "01a2a386-8ca1-7cc0-b7a2-d042dfc4c2b4",
+					"hostname": "www.bvg2rr6yhw.com",
+					"status": "disabled",
+					"admin_disabled": true
+				}
+			],
+			"buckets": [
+				{
+					"id": "01a2a386-8cac-73d2-ae22-d6c120e97c1b",
+					"name": "unggahan",
+					"status": "ready"
+				}
+			],
+			"valkeys": [
+				{
+					"id": "01a2a386-8cb2-7f1e-897a-302ee894f4eb",
+					"name": "sesi",
+					"status": "ready"
+				}
+			],
+			"events": [
+				{
+					"id": 10,
+					"type": "submitted",
+					"actor": null,
+					"note": null,
+					"metadata": null,
+					"created_at": "2026-12-23T14:32:00+00:00"
+				},
+				{
+					"id": 11,
+					"type": "appeal_lifted",
+					"actor": {
+						"id": 2,
+						"name": "Citra Admin"
+					},
+					"note": "Dibuka.",
+					"metadata": {
+						"project_id": "01a2a386-8c96-7c7e-a8f6-e5473906c264",
+						"project_control_request_id": 1,
+						"decider_suspended": false,
+						"decider_is_appellant": false
+					},
+					"created_at": "2026-12-23T14:32:00+00:00"
+				}
+			]
+		}
+	}
+}

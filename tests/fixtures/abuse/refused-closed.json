@@ -1,0 +1,8 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Laporan ini sudah ditutup. Muat ulang untuk melihat hasilnya.",
+		"code": "ABUSE_REPORT_CLOSED",
+		"status": "actioned"
+	}
+}

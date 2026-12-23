@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Pilihan status tidak tersedia. Pilih salah satu opsi yang ada.",
+		"errors": {
+			"status": ["Pilihan status tidak tersedia. Pilih salah satu opsi yang ada."]
+		}
+	}
+}

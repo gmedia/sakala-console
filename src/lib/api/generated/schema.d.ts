@@ -4,6 +4,297 @@
  */
 
 export interface paths {
+    "/v1/admin/abuse-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Abuse reports, newest first, with filters */
+        get: operations["abuseReport.index"];
+        put?: never;
+        /**
+         * Type in a report that came by email, or something an admin found. The same `Idempotency-Key` from the same admin
+         *     returns the report made the first time, whatever the body
+         */
+        post: operations["abuseReport.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/abuse-reports/{report}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** One report with the reporter, the timeline, and what the actions can reach */
+        get: operations["abuseReport.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/abuse-reports/{report}/triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take an open report, or take it over, and correct its category, severity, or project. Whoever triages last is
+         *     the assignee. `422` for the category or project of a detector's report or an appeal
+         */
+        post: operations["abuseReport.triage"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/abuse-reports/{report}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add a note to the timeline, also of a closed report */
+        post: operations["abuseReport.addNote"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/abuse-reports/{report}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a report that was acted on (`actioned`). Changes no project */
+        post: operations["abuseReport.resolve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/abuse-reports/{report}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close a report that needs nothing done (`dismissed`) */
+        post: operations["abuseReport.dismiss"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/abuse-reports/{report}/duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Close a report another one covers (`duplicate`). `422` when `duplicate_of` is this report, a duplicate itself,
+         *     an appeal, or gone
+         */
+        post: operations["abuseReport.duplicate"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/abuse-reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * The abuse report form of the public site, sent as a plain HTML form (`application/x-www-form-urlencoded`), so it
+         *     needs no CORS, cookie, or JavaScript of its own. Every answer is a 303 to that site: the thank-you page with
+         *     `ref`, or the form with `error` (`invalid` with `fields`, `captcha`, `rate_limited`, `unavailable`). The answer
+         *     is the same whether or not the address belongs to a project. `404` while `SAKALA_ABUSE_REPORTS_ENABLED` is off
+         */
+        post: operations["v1.public.abuse-reports.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/abuse-reports/{report}/suspend-project": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend the reported project, as `POST admin/projects/{project}/suspend` does. The project's people read
+         *     `reason` as it is. Also `409` with only `message`, as there: already suspended, a stop or sleep still running,
+         *     or a reused `Idempotency-Key`
+         */
+        post: operations["abuseReportAction.suspendProject"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/abuse-reports/{report}/suspend-owner-projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suspend every project in the workspaces one owner of the reported project owns, listed under `owners` in the
+         *     detail. Accounts themselves are not suspended. Each project is decided on its own; send the request again for
+         *     those that `failed`. `422` when `user_id` does not own the project's workspace
+         */
+        post: operations["abuseReportAction.suspendOwnerProjects"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/abuse-reports/{report}/disable-domain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Disable a custom domain of the reported project, as `POST admin/custom-domains/{domain}/disable` does. The
+         *     project's people read `reason` as it is. `404` while `SAKALA_CUSTOM_DOMAINS_ENABLED` is off
+         */
+        post: operations["abuseReportAction.disableDomain"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/abuse-reports/{report}/lock-bucket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock a bucket in the reported project's workspace: its key stops working once the node reports. The data stays.
+         *     Unlock with `php artisan buckets:unlock` on the server
+         */
+        post: operations["abuseReportAction.lockBucket"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/abuse-reports/{report}/lock-valkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Lock a Valkey store in the reported project's workspace: applications cannot log in once the node reports. The
+         *     data stays. Unlock with `php artisan valkeys:unlock` on the server
+         */
+        post: operations["abuseReportAction.lockValkey"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/abuse-reports/{report}/lift-suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide an appeal by lifting the suspension, as `POST admin/projects/{project}/unsuspend` does. The project's
+         *     people read `message` as it is. Also `409` with only `message`, as there: the suspension is still being
+         *     carried out on the node, or a reused `Idempotency-Key`
+         */
+        post: operations["abuseReportAction.liftSuspension"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/abuse-reports/{report}/uphold-suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Decide an appeal by keeping the suspension. The project's people read `message` as it is, and may appeal again */
+        post: operations["abuseReportAction.upholdSuspension"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/account/export": {
         parameters: {
             query?: never;
@@ -3324,6 +3615,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/app/projects/{project}/appeals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The project's appeals, newest first, at most 20. For its owners and members */
+        get: operations["v1.app.projects.appeals.index"];
+        put?: never;
+        /**
+         * Appeal the current suspension, as an owner or member of the project's workspace. One at a time per suspension;
+         *     after an admin upheld it, another can be sent. The answer comes as a notification and by email
+         */
+        post: operations["v1.app.projects.appeals.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/two-factor": {
         parameters: {
             query?: never;
@@ -4002,6 +4314,213 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AbuseReportCategory
+         * @description What an abuse report is about.
+         * @enum {string}
+         */
+        AbuseReportCategory: "phishing" | "malware" | "spam" | "scanning" | "proxy" | "mining" | "illegal_content" | "copyright" | "other";
+        /** AbuseReportDetailResource */
+        AbuseReportDetailResource: {
+            report: components["schemas"]["AbuseReportResource"];
+            /** @description Text from a stranger; show it as text. */
+            description: string | null;
+            /** @description Never copy these into a reason: the project's people read it. */
+            reporter: {
+                name: string | null;
+                email: string | null;
+            };
+            /** @description What a detector measured; null for a person's report. */
+            evidence: {
+                [key: string]: unknown;
+            } | null;
+            /** @description A draft in Indonesian for the category, to edit before suspending. */
+            reason_template: string;
+            /**
+             * @description Only for `source` `appeal`: `description` is what the appellant wrote, and `resolution` what they were
+             *     answered. `suspended_by_you` is true when you made the suspension; another maintainer should decide then,
+             *     if there is one.
+             */
+            appeal: {
+                appellant: {
+                    id: number;
+                    name: string;
+                } | null;
+                decision: components["schemas"]["AppealDecision"] | null;
+                suspension: {
+                    reason: string;
+                    suspended_at: string | null;
+                    suspended_by: {
+                        id: number;
+                        name: string;
+                    } | null;
+                } | null;
+                suspended_by_you: boolean;
+            } | null;
+            /** @description The admins' note when it was closed; for an appeal, the answer the project's people read. */
+            resolution: string | null;
+            resolved_by: {
+                id: number;
+                name: string;
+            } | null;
+            duplicate_of: {
+                id: string;
+                reference: string;
+            } | null;
+            workspace: {
+                id: string | null;
+                name: string | null;
+                /** @enum {string|null} */
+                type: "personal" | "team" | "class_seat" | null;
+            } | null;
+            /**
+             * @description Owners of the project's workspace. `projects` is what `suspend-owner-projects` covers for that account:
+             *     every project in every workspace it owns, including teams that have other owners too.
+             */
+            owners: {
+                id: number;
+                name: string;
+                username: string | null;
+                projects: {
+                    id: string;
+                    name: string;
+                    slug: string;
+                    status: string;
+                    workspace: {
+                        id: string;
+                        name: string;
+                        type: string;
+                    } | null;
+                }[];
+            }[];
+            /** @description Custom domains of the project, for `disable-domain`. */
+            domains: {
+                id: string;
+                hostname: string;
+                status: string;
+                admin_disabled: boolean;
+            }[];
+            /** @description Buckets of the project's workspace, for `lock-bucket`; only a `ready` one can be locked. */
+            buckets: {
+                id: string;
+                name: string;
+                status: string;
+            }[];
+            /** @description Valkey stores of the project's workspace, for `lock-valkey`; only a `ready` one can be locked. */
+            valkeys: {
+                id: string;
+                name: string;
+                status: string;
+            }[];
+            /** @description Oldest first. `actor` is null for the public form. */
+            events: {
+                id: number;
+                type: components["schemas"]["AbuseReportEventType"];
+                actor: {
+                    id: number;
+                    name: string;
+                } | null;
+                note: string | null;
+                metadata: {
+                    [key: string]: unknown;
+                } | null;
+                created_at: string;
+            }[];
+        };
+        /**
+         * AbuseReportEventType
+         * @description One step in the timeline of an abuse report.
+         *     | |
+         *     |---|
+         *     | `submitted` <br/> Came in through the public form. |
+         *     | `recorded` <br/> Typed in by an admin. |
+         *     | `triaged` <br/>  |
+         *     | `note_added` <br/>  |
+         *     | `project_suspended` <br/>  |
+         *     | `domain_disabled` <br/>  |
+         *     | `bucket_lock_requested` <br/>  |
+         *     | `valkey_lock_requested` <br/>  |
+         *     | `resolved` <br/>  |
+         *     | `dismissed` <br/>  |
+         *     | `marked_duplicate` <br/>  |
+         *     | `appeal_lifted` <br/>  |
+         *     | `appeal_upheld` <br/>  |
+         *     | `appeal_withdrawn` <br/> The project was deleted while its appeal was open. |
+         * @enum {string}
+         */
+        AbuseReportEventType: "submitted" | "recorded" | "triaged" | "note_added" | "project_suspended" | "domain_disabled" | "bucket_lock_requested" | "valkey_lock_requested" | "resolved" | "dismissed" | "marked_duplicate" | "appeal_lifted" | "appeal_upheld" | "appeal_withdrawn";
+        /** AbuseReportNoteRequest */
+        AbuseReportNoteRequest: {
+            /** @description For admins only; kept in the timeline. */
+            note: string;
+        };
+        /** AbuseReportResource */
+        AbuseReportResource: {
+            id: string;
+            /** @description The number the reporter was given. */
+            reference: string;
+            source: components["schemas"]["AbuseReportSource"];
+            category: components["schemas"]["AbuseReportCategory"];
+            status: components["schemas"]["AbuseReportStatus"];
+            severity: components["schemas"]["AbuseReportSeverity"] | null;
+            /** @description Text from a stranger. Show it as text, never as a link that opens in the admin's browser. */
+            target_url: string | null;
+            target_host: string | null;
+            /** @description Null when the address belongs to no project, or the project is deleted. */
+            project: {
+                id: string;
+                name: string;
+                slug: string;
+                status: components["schemas"]["ProjectStatus"];
+            } | null;
+            /** @description The workspace that had the project when it was matched; it may be gone. */
+            workspace_id: string | null;
+            /** @description How often a detector found it; 1 for a person's report. */
+            occurrences: number;
+            first_seen_at: string;
+            last_seen_at: string;
+            /** @description Whether the reporter left an address or a name; the detail has them. */
+            has_reporter_contact: boolean;
+            assigned_to: {
+                id: number;
+                name: string;
+            } | null;
+            resolved_at: string | null;
+            created_at: string | null;
+        };
+        /**
+         * AbuseReportSeverity
+         * @description How bad an admin, or later a detector, judges a report to be.
+         * @enum {string}
+         */
+        AbuseReportSeverity: "low" | "medium" | "high";
+        /**
+         * AbuseReportSource
+         * @description Where an abuse report came from.
+         *     | |
+         *     |---|
+         *     | `public_form` <br/> The form on the public site (`POST public/abuse-reports`). |
+         *     | `email` <br/> A message to the abuse mailbox, typed in by an admin. |
+         *     | `admin` <br/> Something an admin found. |
+         *     | `detector_egress` <br/> Reserved: outbound connections that look like scanning or proxying. Nothing writes it yet. |
+         *     | `detector_cpu` <br/> Reserved: CPU use that looks like mining. Nothing writes it yet. |
+         *     | `appeal` <br/> An owner or member objects to a suspension (`POST app/projects/{project}/appeals`). |
+         * @enum {string}
+         */
+        AbuseReportSource: "public_form" | "email" | "admin" | "detector_egress" | "detector_cpu" | "appeal";
+        /**
+         * AbuseReportStatus
+         * @description Where an abuse report stands. A closed report never opens again.
+         *     | |
+         *     |---|
+         *     | `new` <br/> Nobody has looked at it yet. |
+         *     | `triaging` <br/> An admin is working on it. |
+         *     | `actioned` <br/> Closed: something was done about it. |
+         *     | `dismissed` <br/> Closed: nothing had to be done. |
+         *     | `duplicate` <br/> Closed: another report covers it. |
+         * @enum {string}
+         */
+        AbuseReportStatus: "new" | "triaging" | "actioned" | "dismissed" | "duplicate";
         /** AcceptLegalDocumentsRequest */
         AcceptLegalDocumentsRequest: {
             /** @enum {unknown} */
@@ -4243,6 +4762,17 @@ export interface components {
                 cpu_core_minutes: number;
                 coverage_ratio: number | null;
                 computed_at: string;
+            }[];
+            /** @description Appeals this account sent against a suspension, newest first. `decision` is null while no admin has decided. */
+            suspension_appeals: {
+                reference: string;
+                project_id: string | null;
+                message: string | null;
+                /** @enum {string|null} */
+                decision: "lifted" | "upheld" | "withdrawn" | null;
+                decision_message: string | null;
+                decided_at: string | null;
+                created_at: string | null;
             }[];
             feedback: {
                 id: string;
@@ -5309,6 +5839,17 @@ export interface components {
          * @enum {string}
          */
         ApiTokenScope: "projects:read" | "logs:read" | "deploy" | "variables:read" | "variables:write";
+        /**
+         * AppealDecision
+         * @description How an appeal against a suspension ended.
+         *     | |
+         *     |---|
+         *     | `lifted` <br/> The suspension was lifted, from the appeal or from the project page. |
+         *     | `upheld` <br/> The suspension stands. |
+         *     | `withdrawn` <br/> The project was deleted before anyone decided. |
+         * @enum {string}
+         */
+        AppealDecision: "lifted" | "upheld" | "withdrawn";
         /**
          * AppointClassroomTeacherRequest
          * @description An admin makes a member of the host a teacher of the class (ADR-026, slice A6).
@@ -6408,6 +6949,11 @@ export interface components {
          * @enum {string}
          */
         DatabaseStatus: "provisioning" | "ready" | "failed" | "deleting" | "deleted" | "locked";
+        /** DecideSuspensionAppealRequest */
+        DecideSuspensionAppealRequest: {
+            /** @description The answer to the project's people, who read it as it is. Never name a reporter. */
+            message: string;
+        };
         /**
          * DeploymentActorKind
          * @description Who asked for a deployment, as `triggered_by.kind` of DeploymentResource (DeploymentTrigger::actorKind()).
@@ -6604,6 +7150,16 @@ export interface components {
             /** @description Why, in words the project's owners understand; it is in their notification and email. */
             reason: string;
         };
+        /** DisableReportedDomainRequest */
+        DisableReportedDomainRequest: {
+            /**
+             * Format: uuid
+             * @description A custom domain of the reported project.
+             */
+            domain_id: string;
+            /** @description Why; the project's people read it as it is. */
+            reason: string;
+        };
         /** DomainPreviewResource */
         DomainPreviewResource: {
             slug: string;
@@ -6612,6 +7168,16 @@ export interface components {
         /** DrainAgentNodeRequest */
         DrainAgentNodeRequest: {
             reason: string;
+        };
+        /** DuplicateAbuseReportRequest */
+        DuplicateAbuseReportRequest: {
+            /**
+             * Format: uuid
+             * @description The report that covers this one, open or closed, but not a duplicate itself.
+             */
+            duplicate_of: string;
+            /** @description For admins only. */
+            note?: string | null;
         };
         /** EdgeRouteTableResource */
         EdgeRouteTableResource: {
@@ -7120,6 +7686,26 @@ export interface components {
              */
             project_id: string;
         };
+        /** LockReportedBucketRequest */
+        LockReportedBucketRequest: {
+            /**
+             * Format: uuid
+             * @description A bucket in the reported project's workspace.
+             */
+            bucket_id: string;
+            /** @description Why, for the audit trail. */
+            reason: string;
+        };
+        /** LockReportedValkeyRequest */
+        LockReportedValkeyRequest: {
+            /**
+             * Format: uuid
+             * @description A Valkey store in the reported project's workspace.
+             */
+            valkey_id: string;
+            /** @description Why, for the audit trail. */
+            reason: string;
+        };
         /**
          * LogStream
          * @enum {string}
@@ -7210,6 +7796,23 @@ export interface components {
          * @enum {string}
          */
         OnboardingSource: "campus" | "friend" | "community" | "workshop" | "social_media" | "gmedia" | "github" | "other";
+        /**
+         * OwnerSuspensionOutcome
+         * @description What "suspend all projects of this owner" did to one project.
+         *     | |
+         *     |---|
+         *     | `suspended` <br/>  |
+         *     | `already_suspended` <br/> It was suspended before; its reason stays as it was. |
+         *     | `failed` <br/> Not suspended: a stop or sleep is still running, or it was deleted meanwhile. Send the request again. |
+         * @enum {string}
+         */
+        OwnerSuspensionOutcome: "suspended" | "already_suspended" | "failed";
+        /** OwnerSuspensionResource */
+        OwnerSuspensionResource: {
+            project_id: string;
+            slug: string;
+            outcome: components["schemas"]["OwnerSuspensionOutcome"];
+        };
         /** ParticipantAssignmentResource */
         ParticipantAssignmentResource: {
             assignment: components["schemas"]["AssignmentResource"];
@@ -7514,6 +8117,15 @@ export interface components {
                 enabled: boolean;
                 retention_months: number;
                 max_period_days: number;
+            };
+            /**
+             * @description Abuse reports on this installation (docs/ABUSE.md). `enabled` follows `SAKALA_ABUSE_REPORTS_ENABLED`;
+             *     while it is false `admin/abuse-reports` and `app/projects/{project}/appeals` answer 404 and the Console hides
+             *     the queue and the appeal form.
+             */
+            abuse_reports: {
+                enabled: boolean;
+                max_appeal_length: number;
             };
         };
         /** PilotValidationMetricsResource */
@@ -8155,6 +8767,30 @@ export interface components {
          * @enum {string}
          */
         ReconcileWorkloadAction: "restart_log_follower" | "cleanup_failed_candidate" | "restore_route";
+        /** RecordAbuseReportRequest */
+        RecordAbuseReportRequest: {
+            /**
+             * @description `email` for a message to the abuse mailbox, `admin` for something an admin found.
+             * @enum {string}
+             */
+            source: "email" | "admin";
+            category: components["schemas"]["AbuseReportCategory"];
+            severity?: components["schemas"]["AbuseReportSeverity"] | null;
+            /** @description The reported address; it finds the project by itself when it is a project's address. */
+            target_url?: string | null;
+            /**
+             * Format: uuid
+             * @description The project, when the address does not say which, for example a bucket's.
+             */
+            project_id?: string | null;
+            description?: string | null;
+            /**
+             * Format: email
+             * @description Never shown to the project's people. No automatic email goes there.
+             */
+            reporter_email?: string | null;
+            reporter_name?: string | null;
+        };
         /** RecoveryCodesResource */
         RecoveryCodesResource: {
             /** @description Shown this once; only their hashes are kept. */
@@ -9053,9 +9689,75 @@ export interface components {
             /** @description Optional: generated from the name when omitted. */
             slug?: string;
         };
+        /**
+         * SubmitAbuseReportRequest
+         * @description The abuse report form of the public site. A refusal goes back to the form as a redirect, never as JSON.
+         */
+        SubmitAbuseReportRequest: {
+            /** @description The address being reported, http or https; `https://` is added when it has no scheme. */
+            target_url: string;
+            category: components["schemas"]["AbuseReportCategory"];
+            description: string;
+            /**
+             * Format: email
+             * @description Optional; gets an acknowledgement. Never shown to the project's people.
+             */
+            reporter_email?: string | null;
+            /** @description Optional. Never shown to the project's people. */
+            reporter_name?: string | null;
+            /** @description The token of the Cloudflare Turnstile widget, which adds this field by itself. */
+            "cf-turnstile-response": string;
+            /** @description Which page to go back to: `id` (default) or `en`. */
+            lang?: string | null;
+            /** @description Leave empty and hide it from people: a filled one marks a bot, whose report is dropped with the same answer. */
+            website?: string | null;
+        };
+        /** SubmitSuspensionAppealRequest */
+        SubmitSuspensionAppealRequest: {
+            /** @description Why the suspension should be lifted. Admins and the project's owners and members read it. */
+            message: string;
+        };
+        /** SuspendOwnerProjectsRequest */
+        SuspendOwnerProjectsRequest: {
+            reason: string;
+            /** @description One of `owners` in the report detail. */
+            user_id: number;
+        };
         /** SuspendProjectRequest */
         SuspendProjectRequest: {
             reason: string;
+        };
+        /**
+         * SuspendReportedProjectRequest
+         * @description `reason` as in `admin/projects/{project}/suspend`: the project's people read it as it is.
+         */
+        SuspendReportedProjectRequest: {
+            reason: string;
+            /**
+             * Format: uuid
+             * @description `project.id` as the admin saw it, so a report matched to another project meanwhile suspends nothing.
+             */
+            project_id: string;
+        };
+        /** SuspensionAppealResource */
+        SuspensionAppealResource: {
+            id: string;
+            /** @description Quote it in an email about this appeal. */
+            reference: string;
+            decision: components["schemas"]["AppealDecision"] | null;
+            /** @description Null once the account that wrote it was deleted with its project. */
+            message: string | null;
+            /** @description Null once that account is deleted. */
+            appellant: {
+                id: number;
+                name: string;
+            } | null;
+            /** @description The admin's answer, as they wrote it; show it as text. Null without one, for example when the suspension was lifted outside the appeal. */
+            decision_message: string | null;
+            decided_at: string | null;
+            /** @description When the suspension it is about was made. */
+            suspended_at: string | null;
+            created_at: string | null;
         };
         /** TimeRangeResource */
         TimeRangeResource: {
@@ -9073,6 +9775,21 @@ export interface components {
              * @constant
              */
             timezone: "Asia/Jakarta";
+        };
+        /**
+         * TriageAbuseReportRequest
+         * @description Every field is optional: an empty body only takes the report.
+         */
+        TriageAbuseReportRequest: {
+            category?: components["schemas"]["AbuseReportCategory"] | null;
+            severity?: components["schemas"]["AbuseReportSeverity"] | null;
+            /**
+             * Format: uuid
+             * @description Match the report to this project, for example when the address is a bucket's.
+             */
+            project_id?: string | null;
+            /** @description For admins only. */
+            note?: string | null;
         };
         /** TwoFactorChallengeRequest */
         TwoFactorChallengeRequest: {
@@ -10473,6 +11190,24 @@ export interface components {
                 };
             };
         };
+        /** @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`). */
+        AbuseReportClosedException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+                     * @enum {string}
+                     */
+                    code: "ABUSE_REPORT_CLOSED";
+                    status: string;
+                };
+            };
+        };
     };
     parameters: never;
     requestBodies: never;
@@ -10481,6 +11216,1337 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
+    "abuseReport.index": {
+        parameters: {
+            query?: {
+                page?: number;
+                per_page?: number;
+                /** @description Matches the reference or the reported host, case-insensitively. */
+                search?: string;
+                status?: components["schemas"]["AbuseReportStatus"];
+                /** @description `1` for `new` and `triaging`, `0` for closed reports. */
+                open?: boolean;
+                source?: components["schemas"]["AbuseReportSource"];
+                category?: components["schemas"]["AbuseReportCategory"];
+                /** @description `0` for reports whose address belongs to no project. */
+                matched?: boolean;
+                project_id?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Paginated set of `AbuseReportResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportResource"][];
+                        links: {
+                            first: string | null;
+                            last: string | null;
+                            prev: string | null;
+                            next: string | null;
+                        };
+                        meta: {
+                            current_page: number;
+                            from: number | null;
+                            last_page: number;
+                            /** @description Generated paginator links. */
+                            links: {
+                                url: string | null;
+                                label: string;
+                                active: boolean;
+                            }[];
+                            /** @description Base path for paginator generated URLs. */
+                            path: string | null;
+                            /** @description Number of items shown per page. */
+                            per_page: number;
+                            /** @description Number of the last item in the slice. */
+                            to: number | null;
+                            /** @description Total number of items being paginated. */
+                            total: number;
+                        };
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReport.store": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Unique key used to safely retry the request.
+                 * @example 550e8400-e29b-41d4-a716-446655440000
+                 */
+                "Idempotency-Key"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RecordAbuseReportRequest"];
+            };
+        };
+        responses: {
+            /** @description `AbuseReportDetailResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReport.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report ID */
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `AbuseReportDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReport.triage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report ID */
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TriageAbuseReportRequest"];
+            };
+        };
+        responses: {
+            /** @description `AbuseReportDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            409: components["responses"]["AbuseReportClosedException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReport.addNote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report ID */
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbuseReportNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description `AbuseReportDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReport.resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report ID */
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbuseReportNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description `AbuseReportDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+             *
+             *     An appeal is decided with `lift-suspension` or `uphold-suspension`, never closed as an ordinary report.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_CLOSED";
+                        status: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description An appeal is decided with `lift-suspension` or `uphold-suspension`, never closed as an ordinary report.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_IS_APPEAL";
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReport.dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report ID */
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AbuseReportNoteRequest"];
+            };
+        };
+        responses: {
+            /** @description `AbuseReportDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+             *
+             *     An appeal is decided with `lift-suspension` or `uphold-suspension`, never closed as an ordinary report.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_CLOSED";
+                        status: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description An appeal is decided with `lift-suspension` or `uphold-suspension`, never closed as an ordinary report.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_IS_APPEAL";
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReport.duplicate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report ID */
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateAbuseReportRequest"];
+            };
+        };
+        responses: {
+            /** @description `AbuseReportDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+             *
+             *     An appeal is decided with `lift-suspension` or `uphold-suspension`, never closed as an ordinary report.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_CLOSED";
+                        status: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description An appeal is decided with `lift-suspension` or `uphold-suspension`, never closed as an ordinary report.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_IS_APPEAL";
+                    };
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.public.abuse-reports.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/x-www-form-urlencoded": components["schemas"]["SubmitAbuseReportRequest"];
+            };
+        };
+        responses: {
+            /** @description Kept (`/lapor/terima-kasih?ref=`), or back to the form (`/lapor?error=`). The English pages are `/en/report/thank-you` and `/en/report`. */
+            303: {
+                headers: {
+                    Location: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": string;
+                };
+            };
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReportAction.suspendProject": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Unique key used to safely retry the request.
+                 * @example 550e8400-e29b-41d4-a716-446655440000
+                 */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description The report ID */
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendReportedProjectRequest"];
+            };
+        };
+        responses: {
+            /** @description `AbuseReportDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+             *
+             *     The report has no project, so there is nothing to act on. Match it first with `project_id` on `triage`.
+             *
+             *     The report is about another project than the one this action was meant for: somebody matched it again meanwhile. This request did nothing; reload the report, also after a retry, to see what an earlier one did.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_CLOSED";
+                        status: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report has no project, so there is nothing to act on. Match it first with `project_id` on `triage`.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_NOT_MATCHED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is about another project than the one this action was meant for: somebody matched it again meanwhile. This request did nothing; reload the report, also after a retry, to see what an earlier one did.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_MATCH_CHANGED";
+                    };
+                };
+            };
+            /**
+             * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REASON_NAMES_REPORTER";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReportAction.suspendOwnerProjects": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Unique key used to safely retry the request.
+                 * @example 550e8400-e29b-41d4-a716-446655440000
+                 */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description The report ID */
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendOwnerProjectsRequest"];
+            };
+        };
+        responses: {
+            /** @description Array of `OwnerSuspensionResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["OwnerSuspensionResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+             *
+             *     The report has no project, so there is nothing to act on. Match it first with `project_id` on `triage`.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_CLOSED";
+                        status: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report has no project, so there is nothing to act on. Match it first with `project_id` on `triage`.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_NOT_MATCHED";
+                    };
+                };
+            };
+            /**
+             * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REASON_NAMES_REPORTER";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReportAction.disableDomain": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report ID */
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DisableReportedDomainRequest"];
+            };
+        };
+        responses: {
+            /** @description `AbuseReportDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+             *
+             *     The report has no project, so there is nothing to act on. Match it first with `project_id` on `triage`.
+             *
+             *     The report is about another project than the one this action was meant for: somebody matched it again meanwhile. This request did nothing; reload the report, also after a retry, to see what an earlier one did.
+             *
+             *     The domain, bucket, or Valkey store is not in a state this action works on, for example already disabled or with a lock on its way; `target_status` is its current status.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_CLOSED";
+                        status: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report has no project, so there is nothing to act on. Match it first with `project_id` on `triage`.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_NOT_MATCHED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is about another project than the one this action was meant for: somebody matched it again meanwhile. This request did nothing; reload the report, also after a retry, to see what an earlier one did.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_MATCH_CHANGED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The domain, bucket, or Valkey store is not in a state this action works on, for example already disabled or with a lock on its way; `target_status` is its current status.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_TARGET_STATE";
+                        target_status: string;
+                    };
+                };
+            };
+            /**
+             * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REASON_NAMES_REPORTER";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReportAction.lockBucket": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report ID */
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockReportedBucketRequest"];
+            };
+        };
+        responses: {
+            /** @description `AbuseReportDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+             *
+             *     The report has no project, so there is nothing to act on. Match it first with `project_id` on `triage`.
+             *
+             *     The report is about another project than the one this action was meant for: somebody matched it again meanwhile. This request did nothing; reload the report, also after a retry, to see what an earlier one did.
+             *
+             *     The domain, bucket, or Valkey store is not in a state this action works on, for example already disabled or with a lock on its way; `target_status` is its current status.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_CLOSED";
+                        status: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report has no project, so there is nothing to act on. Match it first with `project_id` on `triage`.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_NOT_MATCHED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is about another project than the one this action was meant for: somebody matched it again meanwhile. This request did nothing; reload the report, also after a retry, to see what an earlier one did.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_MATCH_CHANGED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The domain, bucket, or Valkey store is not in a state this action works on, for example already disabled or with a lock on its way; `target_status` is its current status.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_TARGET_STATE";
+                        target_status: string;
+                    };
+                };
+            };
+            /**
+             * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REASON_NAMES_REPORTER";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReportAction.lockValkey": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report ID */
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LockReportedValkeyRequest"];
+            };
+        };
+        responses: {
+            /** @description `AbuseReportDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+             *
+             *     The report has no project, so there is nothing to act on. Match it first with `project_id` on `triage`.
+             *
+             *     The report is about another project than the one this action was meant for: somebody matched it again meanwhile. This request did nothing; reload the report, also after a retry, to see what an earlier one did.
+             *
+             *     The domain, bucket, or Valkey store is not in a state this action works on, for example already disabled or with a lock on its way; `target_status` is its current status.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_CLOSED";
+                        status: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report has no project, so there is nothing to act on. Match it first with `project_id` on `triage`.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_NOT_MATCHED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is about another project than the one this action was meant for: somebody matched it again meanwhile. This request did nothing; reload the report, also after a retry, to see what an earlier one did.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_MATCH_CHANGED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The domain, bucket, or Valkey store is not in a state this action works on, for example already disabled or with a lock on its way; `target_status` is its current status.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_TARGET_STATE";
+                        target_status: string;
+                    };
+                };
+            };
+            /**
+             * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REASON_NAMES_REPORTER";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReportAction.liftSuspension": {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description Unique key used to safely retry the request.
+                 * @example 550e8400-e29b-41d4-a716-446655440000
+                 */
+                "Idempotency-Key"?: string;
+            };
+            path: {
+                /** @description The report ID */
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideSuspensionAppealRequest"];
+            };
+        };
+        responses: {
+            /** @description `AbuseReportDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+             *
+             *     Only an appeal can be decided with `lift-suspension` or `uphold-suspension`.
+             *
+             *     The report has no project, so there is nothing to act on. Match it first with `project_id` on `triage`.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_CLOSED";
+                        status: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Only an appeal can be decided with `lift-suspension` or `uphold-suspension`.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_NOT_APPEAL";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report has no project, so there is nothing to act on. Match it first with `project_id` on `triage`.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_NOT_MATCHED";
+                    };
+                };
+            };
+            /**
+             * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REASON_NAMES_REPORTER";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "abuseReportAction.upholdSuspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The report ID */
+                report: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecideSuspensionAppealRequest"];
+            };
+        };
+        responses: {
+            /** @description `AbuseReportDetailResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AbuseReportDetailResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+             *
+             *     Only an appeal can be decided with `lift-suspension` or `uphold-suspension`.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The report is already closed, for example by another admin or by the first of two clicks; `status` is how (`actioned`, `dismissed`, or `duplicate`).
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_CLOSED";
+                        status: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Only an appeal can be decided with `lift-suspension` or `uphold-suspension`.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REPORT_NOT_APPEAL";
+                    };
+                };
+            };
+            /**
+             * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The reason contains the reporter's name or email address, and the people of the project may read it.
+                         * @enum {string}
+                         */
+                        code: "ABUSE_REASON_NAMES_REPORTER";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.auth.account.export": {
         parameters: {
             query?: never;
@@ -12445,12 +14511,12 @@ export interface operations {
                 from?: string;
                 to?: string;
                 /** @description `user`, `agent_node`, `system`, or `github_app`. */
-                actor_type?: "user" | "project" | "deployment" | "workspace" | "limit_profile" | "agent_node" | "agent_command" | "feedback" | "usage_signal" | "institution_verification" | "institution_domain" | "classroom" | "system" | "github_app" | "github_installation";
+                actor_type?: "user" | "project" | "deployment" | "workspace" | "limit_profile" | "agent_node" | "agent_command" | "feedback" | "usage_signal" | "institution_verification" | "institution_domain" | "classroom" | "abuse_report" | "system" | "github_app" | "github_installation";
                 /** @description With `actor_type`, for example a user ID, or `cli` for `system` changes made with `artisan user:admin`. */
                 actor_id?: string;
                 /** @description An exact action, for example `project.suspend_requested`. */
                 action?: string;
-                subject_type?: "user" | "project" | "deployment" | "workspace" | "limit_profile" | "agent_node" | "agent_command" | "feedback" | "usage_signal" | "institution_verification" | "institution_domain" | "classroom" | "system" | "github_app" | "github_installation";
+                subject_type?: "user" | "project" | "deployment" | "workspace" | "limit_profile" | "agent_node" | "agent_command" | "feedback" | "usage_signal" | "institution_verification" | "institution_domain" | "classroom" | "abuse_report" | "system" | "github_app" | "github_installation";
                 /** @description With `subject_type`. */
                 subject_id?: string;
             };
@@ -22053,6 +24119,120 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.projects.appeals.index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project ID */
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `SuspensionAppealResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SuspensionAppealResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.projects.appeals.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project ID */
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SubmitSuspensionAppealRequest"];
+            };
+        };
+        responses: {
+            /** @description `SuspensionAppealResource` */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["SuspensionAppealResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description Somebody already appealed this suspension and an admin has not decided yet, also when a request is sent twice.
+             *
+             *     The project is not suspended (any more), or its suspension has no record to appeal against. Email the abuse mailbox for the latter.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Somebody already appealed this suspension and an admin has not decided yet, also when a request is sent twice.
+                         * @enum {string}
+                         */
+                        code: "APPEAL_ALREADY_OPEN";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The project is not suspended (any more), or its suspension has no record to appeal against. Email the abuse mailbox for the latter.
+                         * @enum {string}
+                         */
+                        code: "APPEAL_NOT_AVAILABLE";
+                    };
+                };
+            };
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {

@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Penangguhan ini sudah punya banding yang menunggu keputusan admin.",
+		"code": "APPEAL_ALREADY_OPEN"
+	}
+}

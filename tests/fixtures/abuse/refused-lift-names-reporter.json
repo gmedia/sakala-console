@@ -1,0 +1,7 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Alasan ini memuat nama atau email pelapor, padahal pengelola proyek bisa membacanya. Hapus dulu dari teksnya.",
+		"code": "ABUSE_REASON_NAMES_REPORTER"
+	}
+}

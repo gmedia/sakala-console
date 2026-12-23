@@ -1,0 +1,41 @@
+{
+	"status": 200,
+	"body": {
+		"data": [],
+		"links": {
+			"first": "http://localhost/api/v1/admin/abuse-reports?status=dismissed&page=1",
+			"last": "http://localhost/api/v1/admin/abuse-reports?status=dismissed&page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": null,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://localhost/api/v1/admin/abuse-reports?status=dismissed&page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://localhost/api/v1/admin/abuse-reports",
+			"per_page": 25,
+			"to": null,
+			"total": 0
+		}
+	}
+}

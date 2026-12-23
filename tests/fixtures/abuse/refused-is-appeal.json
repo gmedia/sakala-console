@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Ini banding, bukan laporan. Putuskan dengan membuka atau menguatkan penangguhan.",
+		"code": "ABUSE_REPORT_IS_APPEAL"
+	}
+}

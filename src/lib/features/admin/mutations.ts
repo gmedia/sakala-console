@@ -1,5 +1,5 @@
 import { createMutation, useQueryClient } from '@tanstack/svelte-query';
-import { ApiError } from '$lib/api/errors';
+import { ApiError, wasUnanswered } from '$lib/api/errors';
 import { queryKeys } from '$lib/api/query-keys';
 import {
 	assignAdminUserLimitProfile,
@@ -21,6 +21,23 @@ import { provisionAgent, revokeAgent, rotateAgentToken } from '$lib/api/resource
 import { updateAdminFeedbackStatus, type FeedbackStatus } from '$lib/api/resources/admin/audit';
 import type { WithReason } from '$lib/api/resources/admin/common';
 import {
+	disableReportedDomain,
+	dismissAbuseReport,
+	liftSuspension,
+	lockReportedBucket,
+	lockReportedValkey,
+	markAbuseReportDuplicate,
+	noteAbuseReport,
+	recordAbuseReport,
+	resolveAbuseReport,
+	suspendOwnerProjects,
+	suspendReportedProject,
+	triageAbuseReport,
+	upholdSuspension,
+	type AbuseTriage,
+	type RecordAbuseReport
+} from '$lib/api/resources/admin/abuse-reports';
+import {
 	appointAdminClassroomTeacher,
 	endAdminClassroom,
 	reopenAdminClassroom,
@@ -37,6 +54,7 @@ import {
 	updateInstitutionDomain,
 	type InstitutionDomainChange
 } from '$lib/api/resources/admin/institutions';
+import { isTargetRefusal } from './abuse';
 
 /**
  * Every admin change refreshes every admin read. One change touches several views at once (a
@@ -45,7 +63,7 @@ import {
  */
 function createAdminMutation<TVariables, TResult>(
 	mutationFn: (variables: TVariables) => Promise<TResult>,
-	options: { keepResult?: boolean; refreshOnConflict?: boolean } = {}
+	options: { keepResult?: boolean; refreshOnConflict?: boolean; refreshWhenUnsure?: boolean } = {}
 ) {
 	const queryClient = useQueryClient();
 	return createMutation(() => ({
@@ -53,9 +71,15 @@ function createAdminMutation<TVariables, TResult>(
 		// A token must not outlive the dialog that shows it, so its result is dropped at once.
 		gcTime: options.keepResult === false ? 0 : undefined,
 		onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
-		// Refused because the page shows a state that has changed since it was read.
+		// Refused because the page shows a state that has changed since it was read, or no answer came
+		// and only a fresh read says whether it happened.
 		onError: (error: Error) => {
-			if (options.refreshOnConflict && error instanceof ApiError && error.status === 409) {
+			const conflict =
+				(error instanceof ApiError && error.status === 409) || isTargetRefusal(error);
+			if (
+				(options.refreshOnConflict && conflict) ||
+				(options.refreshWhenUnsure && wasUnanswered(error))
+			) {
 				void queryClient.invalidateQueries({ queryKey: queryKeys.admin.all });
 			}
 		}
@@ -204,4 +228,78 @@ export function createAdminClassroomMutation() {
 				return revokeAdminClassroomStaff(id, input.staff_id, { reason });
 		}
 	});
+}
+
+/** Everything an admin can do to one report or appeal that answers with its new state. */
+export type AbuseReportChange =
+	| ({ action: 'triage' } & AbuseTriage)
+	| { action: 'note'; note: string }
+	| { action: 'resolve'; note: string }
+	| { action: 'dismiss'; note: string }
+	| { action: 'duplicate'; duplicate_of: string; note?: string }
+	| { action: 'suspend-project'; project_id: string; reason: string; idempotencyKey: string }
+	| { action: 'disable-domain'; domain_id: string; reason: string }
+	| { action: 'lock-bucket'; bucket_id: string; reason: string }
+	| { action: 'lock-valkey'; valkey_id: string; reason: string }
+	| { action: 'lift'; message: string; idempotencyKey: string }
+	| { action: 'uphold'; message: string };
+
+const ABUSE_REFRESH = { refreshOnConflict: true, refreshWhenUnsure: true };
+
+export function createAbuseReportMutation() {
+	return createAdminMutation((input: { id: string } & AbuseReportChange) => {
+		const { id } = input;
+		switch (input.action) {
+			case 'triage': {
+				const { category, severity, project_id, note } = input;
+				return triageAbuseReport(id, { category, severity, project_id, note });
+			}
+			case 'note':
+				return noteAbuseReport(id, input.note);
+			case 'resolve':
+				return resolveAbuseReport(id, input.note);
+			case 'dismiss':
+				return dismissAbuseReport(id, input.note);
+			case 'duplicate':
+				return markAbuseReportDuplicate(id, {
+					duplicate_of: input.duplicate_of,
+					note: input.note
+				});
+			case 'suspend-project':
+				return suspendReportedProject(
+					id,
+					{ project_id: input.project_id, reason: input.reason },
+					input.idempotencyKey
+				);
+			case 'disable-domain':
+				return disableReportedDomain(id, { domain_id: input.domain_id, reason: input.reason });
+			case 'lock-bucket':
+				return lockReportedBucket(id, { bucket_id: input.bucket_id, reason: input.reason });
+			case 'lock-valkey':
+				return lockReportedValkey(id, { valkey_id: input.valkey_id, reason: input.reason });
+			case 'lift':
+				return liftSuspension(id, input.message, input.idempotencyKey);
+			case 'uphold':
+				return upholdSuspension(id, input.message);
+		}
+	}, ABUSE_REFRESH);
+}
+
+/** Every live project of one owner, answered per project. */
+export function createSuspendOwnerProjectsMutation() {
+	return createAdminMutation(
+		(input: WithReason & { id: string; user_id: number; idempotencyKey: string }) =>
+			suspendOwnerProjects(
+				input.id,
+				{ user_id: input.user_id, reason: input.reason },
+				input.idempotencyKey
+			),
+		ABUSE_REFRESH
+	);
+}
+
+export function createRecordAbuseReportMutation() {
+	return createAdminMutation((input: { report: RecordAbuseReport; idempotencyKey: string }) =>
+		recordAbuseReport(input.report, input.idempotencyKey)
+	);
 }

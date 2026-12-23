@@ -14,6 +14,7 @@ import {
 	personalWorkspace,
 	PROJECT_ID
 } from '../../../../../../tests/e2e/fixtures/project-detail';
+import { getAbuseFixture } from '$lib/testing/abuse-fixtures';
 import ProjectHeaderBannerTestHost from './ProjectHeaderBannerTestHost.svelte';
 
 type Handler = (payload: unknown) => void;
@@ -28,7 +29,7 @@ vi.mock('$lib/features/realtime/use-channel.svelte', () => ({
 	}
 }));
 vi.mock('$lib/config/public', () => ({ publicConfig: { apiUrl: 'http://api.test' } }));
-vi.mock('$app/navigation', () => ({ goto: vi.fn() }));
+vi.mock('$app/navigation', () => ({ goto: vi.fn(), beforeNavigate: vi.fn() }));
 vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 
 const sleepingProject = { ...baseProject, runtime_status: 'sleeping' };
@@ -67,6 +68,9 @@ let project: Record<string, unknown>;
 let workspaces: unknown[];
 let wakeReply: () => Reply;
 let wakeCalls: number;
+let extraLimits: Record<string, unknown> = {};
+let appealsReply: Reply = { status: 200, body: { data: [] } };
+let appealReads = 0;
 
 function json({ status, body }: Reply) {
 	return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -81,7 +85,11 @@ function answer(request: Request): Response {
 	if (pathname === '/api/v1/app/workspaces')
 		return json({ status: 200, body: { data: workspaces } });
 	if (pathname === '/api/v1/app/pilot-limits')
-		return json({ status: 200, body: { data: pilotLimits } });
+		return json({ status: 200, body: { data: { ...pilotLimits, ...extraLimits } } });
+	if (pathname.endsWith('/appeals')) {
+		appealReads += 1;
+		return json(appealsReply);
+	}
 	if (pathname.endsWith('/deployments')) {
 		return json({
 			status: 200,
@@ -339,5 +347,80 @@ describe('ProjectHeaderBanner, the facts row', () => {
 		await expect
 			.element(page.getByText('2 menit yang lalu', { exact: true }))
 			.toHaveAttribute('datetime', lastDeployed);
+	});
+});
+
+describe('ProjectHeaderBanner, a suspension', () => {
+	const on = { abuse_reports: { enabled: true, max_appeal_length: 2000 } };
+	const team = (role: string) => {
+		workspaces = [ownWorkspace, { ...teamWorkspace, role }];
+		const { id, name, slug, type } = teamWorkspace;
+		return { id, name, slug, type };
+	};
+	const captured = (name: string, role = 'member') => {
+		const { status, suspension, runtime_status } = (
+			getAbuseFixture(name).body as {
+				data: { status: string; suspension: unknown; runtime_status: string };
+			}
+		).data;
+		project = { ...baseProject, status, suspension, runtime_status, workspace: team(role) };
+	};
+	const reply = (name: string): Reply => {
+		const { status, body } = getAbuseFixture(name);
+		return { status, body };
+	};
+	const email = page.getByText(/kirim email ke/);
+	const card = page.getByTestId('suspension-appeal');
+
+	beforeEach(() => {
+		extraLimits = on;
+		appealsReply = reply('appeals-none');
+		appealReads = 0;
+	});
+	afterEach(() => {
+		extraLimits = {};
+	});
+
+	it.each([
+		['off', { abuse_reports: { enabled: false, max_appeal_length: 2000 } }],
+		['unknown to the API', {}]
+	])('reads as it always did while appeals are %s', async (_state, limits) => {
+		extraLimits = limits;
+		captured('project-suspended');
+		renderBanner();
+		await expect.element(page.getByTestId('suspension-reason')).toBeVisible();
+		await expect.element(email).toBeVisible();
+		await expect.element(card).not.toBeInTheDocument();
+		expect(appealReads).toBe(0);
+	});
+
+	it('offers an appeal instead of the email address', async () => {
+		captured('project-suspended');
+		renderBanner();
+		await expect.element(card).toBeVisible();
+		await expect.element(email).not.toBeInTheDocument();
+	});
+
+	it('keeps the email address when the suspension has no record to appeal', async () => {
+		captured('project-suspended');
+		project = { ...project, suspension: { reason: 'Lama', suspended_at: null } };
+		renderBanner();
+		await expect.element(email).toBeVisible();
+		await expect.element(card).not.toBeInTheDocument();
+	});
+
+	it('falls back to the email address when the API refuses to list appeals', async () => {
+		captured('project-suspended');
+		appealsReply = reply('appeals-forbidden');
+		renderBanner();
+		await expect.element(email).toBeVisible();
+	});
+
+	it('tells a viewer who can appeal, without asking the API for them', async () => {
+		captured('project-suspended', 'viewer');
+		renderBanner();
+		await expect.element(page.getByText(/Owner atau anggota workspace/)).toBeVisible();
+		await expect.element(card).not.toBeInTheDocument();
+		expect(appealReads).toBe(0);
 	});
 });

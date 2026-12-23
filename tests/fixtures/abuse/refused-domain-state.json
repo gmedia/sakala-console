@@ -1,0 +1,8 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Tindakan ini tidak bisa dijalankan pada status sekarang. Mungkin sudah dikunci atau dinonaktifkan, atau prosesnya masih berjalan.",
+		"code": "ABUSE_TARGET_STATE",
+		"target_status": "disabled"
+	}
+}

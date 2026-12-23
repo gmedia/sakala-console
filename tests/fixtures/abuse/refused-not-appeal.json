@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Laporan ini bukan banding, jadi tidak punya penangguhan untuk diputuskan.",
+		"code": "ABUSE_REPORT_NOT_APPEAL"
+	}
+}

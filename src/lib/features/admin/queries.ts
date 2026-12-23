@@ -32,6 +32,7 @@ import {
 	listAdminClassrooms,
 	listAdminSnapshots
 } from '$lib/api/resources/admin/classrooms';
+import { getAbuseReport, listAbuseReports } from '$lib/api/resources/admin/abuse-reports';
 import { listAdminCustomDomains } from '$lib/api/resources/admin/custom-domains';
 import {
 	listAdminCampusClaims,
@@ -139,10 +140,14 @@ export function createLimitProfileOptionsQuery(enabled: () => boolean = () => tr
 	}));
 }
 
-export function createAdminProjectsQuery(params: () => QueryParams) {
-	return createQuery(() =>
-		listQuery(queryKeys.admin.projects(params()), () => listAdminProjects(params()))
-	);
+export function createAdminProjectsQuery(
+	params: () => QueryParams,
+	enabled: () => boolean = () => true
+) {
+	return createQuery(() => ({
+		...listQuery(queryKeys.admin.projects(params()), () => listAdminProjects(params())),
+		enabled: enabled()
+	}));
 }
 
 export function createAdminProjectQuery(id: () => string) {
@@ -307,6 +312,25 @@ export function createAdminSnapshotTotalsQuery(params: () => QueryParams) {
 	return createQuery(() => ({
 		queryKey: queryKeys.admin.snapshotTotals(params()),
 		queryFn: () => getAdminSnapshotTotals(params()),
+		retry: retryAdmin
+	}));
+}
+
+/** Abuse reports and appeals; 404 while the server has them off. */
+export function createAbuseReportsQuery(params: () => QueryParams, enabled: () => boolean) {
+	return createQuery(() => ({
+		...listQuery(queryKeys.admin.abuseReports(params()), () => listAbuseReports(params())),
+		enabled: enabled()
+	}));
+}
+
+/** One report. It is read again whenever the page is looked at, because two admins may work on it. */
+export function createAbuseReportQuery(id: () => string, enabled: () => boolean) {
+	return createQuery(() => ({
+		queryKey: queryKeys.admin.abuseReport(id()),
+		queryFn: () => getAbuseReport(id()),
+		enabled: enabled(),
+		refetchOnWindowFocus: 'always' as const,
 		retry: retryAdmin
 	}));
 }

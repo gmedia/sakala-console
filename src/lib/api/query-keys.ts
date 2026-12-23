@@ -105,6 +105,8 @@ export const queryKeys = {
 		feedback: (params: QueryParams) => ['admin', 'feedback', params] as const,
 		audit: (params: QueryParams) => ['admin', 'audit', params] as const,
 		customDomains: (params: QueryParams) => ['admin', 'custom-domains', params] as const,
+		abuseReports: (params: QueryParams) => ['admin', 'abuse-reports', params] as const,
+		abuseReport: (id: string) => ['admin', 'abuse-report', id] as const,
 		campusClaims: (params: QueryParams) => ['admin', 'campus-claims', params] as const,
 		institutionDomains: (params: QueryParams) => ['admin', 'institution-domains', params] as const,
 		classrooms: (params: QueryParams) => ['admin', 'classrooms', params] as const,
@@ -127,6 +129,10 @@ export const queryKeys = {
 			['workloads', projectId, 'schedules', scheduleId, 'runs'] as const,
 		runLogs: (projectId: string, scheduleId: string, runId: string) =>
 			['workloads', projectId, 'schedules', scheduleId, 'run-logs', runId] as const
+	},
+	/** Appeals against a project's suspension, for the people who manage it. */
+	appeals: {
+		list: (projectId: string) => ['appeals', projectId] as const
 	},
 	/** A project's custom domains (ADR-024). */
 	customDomains: {
