@@ -90,7 +90,8 @@
 
 	function search(value: string) {
 		refusedSearch = !isReportSearch(value);
-		if (!refusedSearch) url.update({ search: value }, { replace: true });
+		// Refused text also clears the part of it that was already searched while typing.
+		url.update({ search: refusedSearch ? null : value }, { replace: true });
 	}
 </script>
 

@@ -124,6 +124,29 @@ describe('SuspensionAppeal', () => {
 		await expect.element(unsent).toHaveTextContent('Pesanku sendiri.');
 	});
 
+	it('does not call our own appeal unsent when it shows up after a lost answer', async () => {
+		send.mockRejectedValue(new NetworkError());
+		const waiting = appeals('appeals-open');
+		const host = await show();
+		await write(waiting[0].message ?? '');
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		await host.rerender({
+			props: {
+				component: SuspensionAppeal,
+				props: {
+					projectId: 'p',
+					suspendedAt,
+					maxLength: 2000,
+					appeals: waiting,
+					loadFailed: false,
+					onRetry: vi.fn()
+				}
+			}
+		} as never);
+		await expect.element(page.getByTestId('current-appeal')).toBeVisible();
+		await expect.element(page.getByTestId('unsent-appeal')).not.toBeInTheDocument();
+	});
+
 	it('points to email when this suspension cannot be appealed', async () => {
 		send.mockRejectedValue(errorFromAbuseFixture('appeal-not-available'));
 		show();

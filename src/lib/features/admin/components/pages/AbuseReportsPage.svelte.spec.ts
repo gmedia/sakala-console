@@ -67,7 +67,8 @@ describe('AbuseReportsPage', () => {
 			'pelapor@example.test'
 		);
 		await expect.element(page.getByText(/Nama dan email pelapor/)).toBeVisible();
-		expect(goto).not.toHaveBeenCalled();
+		// The address leaves the URL too, instead of a new one going in.
+		expect(vi.mocked(goto).mock.calls.map(([to]) => to)).toEqual(['/admin/abuse']);
 	});
 
 	it.each(['pilot-limits-off', 'unknown'])('asks for nothing while it is %s', async (name) => {

@@ -53,8 +53,12 @@
 	const problem = $derived(
 		(attempted || tooLong ? appealProblem(message, maxLength) : null) ?? serverProblem
 	);
+	/** Our own words waiting there: it arrived, though the answer to sending it got lost. */
+	const arrived = $derived(status === 'waiting' && current?.message === message.trim());
 	/** Typed, but someone else's appeal got there first: kept, so it is not lost. */
-	const unsent = $derived(writing && !sending && status === 'waiting' ? message.trim() : '');
+	const unsent = $derived(
+		writing && !sending && !arrived && status === 'waiting' ? message.trim() : ''
+	);
 
 	async function start() {
 		writing = true;
@@ -119,7 +123,7 @@
 </script>
 
 <LeaveGuard
-	dirty={writing && status !== 'lifted' && message.trim() !== ''}
+	dirty={writing && !arrived && status !== 'lifted' && message.trim() !== ''}
 	keepsInput={samePage}
 	description={APPEAL_COPY.leave}
 />
