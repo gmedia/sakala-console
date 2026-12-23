@@ -178,6 +178,28 @@ describe('turning it on', () => {
 		await expect.element(page.getByTestId('two-factor-secret')).toBeVisible();
 	});
 
+	it.each([
+		['again', COPY.confirm, COPY.codesNeverSeen],
+		['cancel', COPY.cancel, COPY.confirmUnanswered]
+	])('never leaves lost recovery codes unmentioned: %s', async (_, next, message) => {
+		const lost = [new NetworkError()];
+		answers[CONFIRM] = async () => {
+			answers[STATUS] = fixture('status-on');
+			const error = lost.shift();
+			if (error) throw error;
+			return answerFromFixture('enrol-already-enabled');
+		};
+		await open();
+		await turnOn().click();
+		await firstCode().fill('123456');
+		await button(COPY.confirm).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent('tidak dapat dijangkau');
+		await expect.element(firstCode()).toHaveFocus();
+		await button(next).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent(message);
+		await expect.element(button(COPY.regenerate)).toBeVisible();
+	});
+
 	it('starts over when the secret expired', async () => {
 		answers[CONFIRM] = fixture('confirm-expired');
 		await open();
@@ -275,6 +297,14 @@ describe('while it is on', () => {
 		await expect.element(button(/^Matikan/)).toBeEnabled();
 		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
 		expect(goto).not.toHaveBeenCalled();
+	});
+
+	it('says the old codes may be gone when the answer with new ones is lost', async () => {
+		answers[REGENERATE] = () => Promise.reject(new NetworkError());
+		await open();
+		await button(COPY.regenerate).click();
+		await inDialog(COPY.regenerateConfirm).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent(COPY.regenerateUnanswered);
 	});
 
 	it('shows a refusal next to the buttons', async () => {

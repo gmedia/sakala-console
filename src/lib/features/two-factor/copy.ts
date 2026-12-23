@@ -40,9 +40,12 @@ export const TWO_FACTOR_COPY = {
 	troubleLabel: 'Kode ditolak atau HP hilang?',
 	trouble: [
 		'Kode berganti setiap 30 detik. Pakai yang sedang tampil, dan pastikan jam HP-mu diatur otomatis.',
-		'HP hilang atau aplikasinya terhapus? Pakai salah satu kode cadangan yang kamu simpan.',
-		'Kode cadangan juga tidak ada? Hubungi admin Sakala dari alamat email akunmu.'
+		'HP hilang atau aplikasinya terhapus? Pakai salah satu kode cadangan yang kamu simpan.'
 	],
+	/** Followed by a link to the terms, whose Kontak section every installation publishes. */
+	troubleNoCodes:
+		'Kode cadangan juga tidak ada? Tulis ke admin Sakala dari alamat email akunmu. Alamatnya ada di bagian Kontak',
+	troubleTerms: 'Syarat Layanan',
 
 	// Akun dan keamanan
 	on: 'Aktif',
@@ -62,7 +65,7 @@ export const TWO_FACTOR_COPY = {
 	learn: [
 		'Kata sandi yang bocor saja tidak cukup untuk membuka akunmu, karena kodenya hanya ada di HP-mu.',
 		'Kodenya dari aplikasi autentikator gratis, misalnya Google Authenticator, Microsoft Authenticator, atau Aegis. Aplikasi itu tidak butuh internet.',
-		'Kode cadangan dipakai kalau HP hilang. Simpan di luar HP itu.',
+		'Kode cadangan dipakai kalau HP hilang. Simpan di luar HP itu: tanpa keduanya, akunmu bisa terkunci.',
 		'Ganti HP? Matikan dulu dari sini, lalu aktifkan lagi di HP yang baru.'
 	],
 
@@ -86,13 +89,22 @@ export const TWO_FACTOR_COPY = {
 	confirming: 'Memeriksa...',
 	confirmFailed: 'Kode belum bisa diperiksa. Coba lagi.',
 	enrolmentExpired: 'Kode QR tadi sudah tidak berlaku. Tekan Aktifkan untuk membuat yang baru.',
+	enrolmentLeaving:
+		'Kodemu sedang diperiksa. Kode cadangan hanya tampil sekali, di sini, setelah pemeriksaan selesai.',
+	leaveAnyway: 'Tetap pergi',
+	/** Turned on, but the answer with the recovery codes never arrived. */
+	codesNeverSeen:
+		'Verifikasi dua langkah sudah aktif, tapi kode cadangannya belum sempat tampil. Buat ulang kode cadangan sekarang.',
+	confirmUnanswered:
+		'Jawaban server tadi tidak sampai. Kalau statusnya sudah Aktif, buat ulang kode cadangan sekarang.',
 	alreadyOn: 'Verifikasi dua langkah ternyata sudah aktif di akun ini.',
 	alreadyOff: 'Verifikasi dua langkah ternyata sudah tidak aktif di akun ini.',
 	cancel: 'Batal',
 
 	// Recovery codes, shown once
 	codesTitle: 'Simpan kode cadangan',
-	codesTurnedOn: 'Verifikasi dua langkah sudah aktif. Tinggal satu hal: simpan kode ini.',
+	codesTurnedOn:
+		'Verifikasi dua langkah sudah aktif. Perangkat lain perlu masuk lagi. Sekarang simpan kode ini.',
 	codesReplaced: 'Kode cadangan yang lama sudah tidak berlaku. Ganti dengan yang ini.',
 	codesUse:
 		'Kalau HP-mu hilang, masuk dengan salah satu kode ini. Setiap kode hanya sekali pakai, dan daftar ini tidak ditampilkan lagi.',
@@ -118,6 +130,8 @@ export const TWO_FACTOR_COPY = {
 	regenerateConfirm: 'Buat ulang',
 	regenerating: 'Membuat kode...',
 	regenerateFailed: 'Kode cadangan belum dibuat ulang. Coba lagi.',
+	regenerateUnanswered:
+		'Jawaban server tidak sampai, dan kode cadangan yang lama mungkin sudah tidak berlaku. Buat ulang sekali lagi.',
 	turnOff: 'Matikan',
 	turnOffTitle: 'Matikan verifikasi dua langkah?',
 	turnOffEffects: [

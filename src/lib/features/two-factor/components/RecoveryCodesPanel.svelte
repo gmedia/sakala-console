@@ -66,6 +66,7 @@
 	dirty={!keptSomewhere && !saved}
 	keepsInput={staysOnSettingsTab}
 	description={COPY.leaveUnsaved}
+	discardLabel={COPY.leaveAnyway}
 />
 
 <div class="flex flex-col gap-4" data-testid="recovery-codes">

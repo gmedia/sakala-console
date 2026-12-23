@@ -1,6 +1,11 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { ApiError, getErrorMessage, TWO_FACTOR_ERROR_CODES } from '$lib/api/errors';
+	import {
+		ApiError,
+		getErrorMessage,
+		TWO_FACTOR_ERROR_CODES,
+		wasUnanswered
+	} from '$lib/api/errors';
 	import type { TwoFactorEnrolment as Enrolment } from '$lib/api/resources/two-factor';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
@@ -80,14 +85,17 @@
 		return getErrorMessage(failure, fallback);
 	}
 
-	async function guarded(action: () => Promise<unknown>, fallback: string) {
+	/** `unanswered` replaces the plain message when the action may have run without its answer. */
+	async function guarded(action: () => Promise<unknown>, fallback: string, unanswered?: string) {
 		if (busy) return;
 		dialog = null;
 		error = '';
 		try {
 			await stepUp.run(action);
 		} catch (failure) {
-			if (!(failure instanceof StepUpCancelledError)) error = describe(failure, fallback);
+			if (!(failure instanceof StepUpCancelledError)) {
+				error = unanswered && wasUnanswered(failure) ? unanswered : describe(failure, fallback);
+			}
 			// The button that started this was off while it ran, which drops keyboard focus.
 			await tick();
 			if (document.activeElement === document.body) titleElement()?.focus();
@@ -100,6 +108,7 @@
 	dirty={regenerate.isPending}
 	keepsInput={staysOnSettingsTab}
 	description={COPY.leaveUnsaved}
+	discardLabel={COPY.leaveAnyway}
 />
 
 {#if visible}
@@ -211,7 +220,8 @@
 	title={COPY.regenerateTitle}
 	description={COPY.regenerateBody}
 	confirmLabel={COPY.regenerateConfirm}
-	onConfirm={() => guarded(() => regenerate.mutateAsync(), COPY.regenerateFailed)}
+	onConfirm={() =>
+		guarded(() => regenerate.mutateAsync(), COPY.regenerateFailed, COPY.regenerateUnanswered)}
 	onCancel={() => (dialog = null)}
 />
 

@@ -13,6 +13,8 @@
 	import { TWO_FACTOR_METHOD } from '$lib/api/resources/two-factor';
 	import Button from '$lib/components/ui/Button.svelte';
 	import LearnMore from '$lib/components/ui/LearnMore.svelte';
+	import { LEGAL_LINKS } from '$lib/config/project';
+	import LegalLink from '$lib/features/auth/components/LegalLink.svelte';
 	import AuthSplitLayout from '$lib/features/auth/components/AuthSplitLayout.svelte';
 	import { setLastLoginProvider } from '$lib/features/auth/utils/oauth';
 	import { useCooldown } from '$lib/features/auth/use-cooldown.svelte';
@@ -35,6 +37,8 @@
 	let value = $state('');
 	let fieldError = $state<string | null>(null);
 	let generalError = $state('');
+	/** The error only says to wait, so it goes when the wait is over. */
+	let errorEndsWithWait = $state(false);
 	/** The API said so; the clock below can be a moment late or, after a sleep, very late. */
 	let refusedAsExpired = $state(false);
 	let signedIn = $state(false);
@@ -44,6 +48,7 @@
 	const submit = createTwoFactorChallengeMutation(() => toProof(mode, value));
 	const cancelLogin = createCancelChallengeMutation();
 	const cooldown = useCooldown();
+	const shownError = $derived(errorEndsWithWait && cooldown.remaining <= 0 ? '' : generalError);
 
 	const pending = $derived(challenge.data);
 	const remainingSeconds = $derived(
@@ -91,6 +96,7 @@
 		event.preventDefault();
 		if (busy || cooldown.remaining > 0) return;
 		generalError = '';
+		errorEndsWithWait = false;
 		fieldError = proofProblem(mode, value);
 		if (fieldError) return focusField();
 
@@ -114,11 +120,11 @@
 		if (error instanceof ApiError && error.isRateLimited) {
 			const wait = error.retryAfterSeconds ?? DEFAULT_RATE_LIMIT_WAIT_MS / 1_000;
 			cooldown.start(wait);
-			generalError =
-				wait < remainingSeconds
-					? COPY.rateLimited(formatWait(wait))
-					: COPY.rateLimitedPastExpiry(formatWait(wait));
-			return;
+			errorEndsWithWait = wait < remainingSeconds;
+			generalError = errorEndsWithWait
+				? COPY.rateLimited(formatWait(wait))
+				: COPY.rateLimitedPastExpiry(formatWait(wait));
+			return focusField();
 		}
 		const invalid =
 			error instanceof ApiError && error.code === TWO_FACTOR_ERROR_CODES.codeInvalid
@@ -131,6 +137,7 @@
 			return focusField();
 		}
 		generalError = getErrorMessage(error, COPY.challengeFailed);
+		return focusField();
 	}
 
 	/** Leaves for the login page either way: an unanswered login ends by itself within minutes. */
@@ -162,12 +169,12 @@
 		</div>
 	{:else if pending}
 		<form class="space-y-6" novalidate onsubmit={handleSubmit}>
-			{#if generalError}
+			{#if shownError}
 				<p
 					class="rounded-control border border-error/30 bg-error-50 p-3 text-sm font-medium text-error"
 					role="alert"
 				>
-					{generalError}
+					{shownError}
 				</p>
 			{/if}
 
@@ -209,6 +216,10 @@
 					{#each COPY.trouble as line (line)}
 						<li>{line}</li>
 					{/each}
+					<li>
+						{COPY.troubleNoCodes}
+						<LegalLink href={LEGAL_LINKS.terms}>{COPY.troubleTerms}</LegalLink>.
+					</li>
 				</ul>
 			</LearnMore>
 

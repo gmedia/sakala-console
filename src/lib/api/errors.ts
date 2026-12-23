@@ -393,6 +393,11 @@ export class NetworkError extends Error {
 	}
 }
 
+/** The server may have done the work: the answer never arrived, or could not be read. */
+export function wasUnanswered(error: unknown): boolean {
+	return !(error instanceof ApiError) || error.isServerError;
+}
+
 /**
  * What browsers throw when a code-split chunk of the Console cannot be fetched: Chromium, Firefox,
  * and Safari in that order, then Vite's preload helper for the chunk's CSS.

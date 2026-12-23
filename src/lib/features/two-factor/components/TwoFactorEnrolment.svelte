@@ -5,12 +5,15 @@
 		ApiError,
 		getErrorMessage,
 		getFieldError,
-		TWO_FACTOR_ERROR_CODES
+		TWO_FACTOR_ERROR_CODES,
+		wasUnanswered
 	} from '$lib/api/errors';
 	import type { TwoFactorEnrolment } from '$lib/api/resources/two-factor';
 	import { TWO_FACTOR_METHOD } from '$lib/api/resources/two-factor';
+	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import FormField from '$lib/components/ui/FormField.svelte';
+	import { staysOnSettingsTab } from '$lib/features/settings/tabs';
 	import { copyWithToast } from '$lib/utils/clipboard';
 	import { groupSecret, normalizeTotp, proofProblem } from '../codes';
 	import { TWO_FACTOR_COPY as COPY } from '../copy';
@@ -32,6 +35,8 @@
 	let code = $state('');
 	let fieldError = $state<string | null>(null);
 	let generalError = $state('');
+	/** A confirmation got no answer, so it may have worked without showing the recovery codes. */
+	let unanswered = $state(false);
 	let heading = $state<HTMLElement | null>(null);
 
 	const confirm = createConfirmEnrolmentMutation(
@@ -60,7 +65,7 @@
 				return onEnd(COPY.enrolmentExpired);
 			}
 			if (error instanceof ApiError && error.code === TWO_FACTOR_ERROR_CODES.alreadyEnabled) {
-				return onEnd(COPY.alreadyOn);
+				return onEnd(unanswered ? COPY.codesNeverSeen : COPY.alreadyOn);
 			}
 			const invalid =
 				error instanceof ApiError && error.code === TWO_FACTOR_ERROR_CODES.codeInvalid
@@ -71,10 +76,20 @@
 				code = '';
 				return focusField();
 			}
+			unanswered ||= wasUnanswered(error);
 			generalError = getErrorMessage(error, COPY.confirmFailed);
+			return focusField();
 		}
 	}
 </script>
+
+<!-- The answer brings the recovery codes, once; leaving before it would lose them. -->
+<LeaveGuard
+	dirty={confirm.isPending}
+	keepsInput={staysOnSettingsTab}
+	description={COPY.enrolmentLeaving}
+	discardLabel={COPY.leaveAnyway}
+/>
 
 <div class="flex flex-col gap-5" data-testid="two-factor-enrolment">
 	<p bind:this={heading} tabindex="-1" class="text-sm text-foreground focus:outline-none">
@@ -103,9 +118,8 @@
 					<TwoFactorQrCode uri={enrolment.otpauth_uri} />
 				</div>
 				<div class="flex min-w-0 flex-col items-start gap-2">
-					<p id="two-factor-secret-label" class="text-sm text-foreground">{COPY.secretLabel}</p>
+					<p class="text-sm text-foreground">{COPY.secretLabel}</p>
 					<code
-						aria-labelledby="two-factor-secret-label"
 						class="font-mono text-sm wrap-anywhere text-foreground select-all"
 						data-testid="two-factor-secret">{groupSecret(enrolment.secret)}</code
 					>
@@ -147,7 +161,11 @@
 					<Button type="submit" disabled={confirm.isPending} aria-busy={confirm.isPending}>
 						{confirm.isPending ? COPY.confirming : COPY.confirm}
 					</Button>
-					<Button variant="secondary" disabled={confirm.isPending} onclick={() => onEnd()}>
+					<Button
+						variant="secondary"
+						disabled={confirm.isPending}
+						onclick={() => onEnd(unanswered ? COPY.confirmUnanswered : undefined)}
+					>
 						{COPY.cancel}
 					</Button>
 				</div>

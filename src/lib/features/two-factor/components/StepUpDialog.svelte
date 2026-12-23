@@ -109,6 +109,7 @@
 			return focusField();
 		}
 		generalError = getErrorMessage(error, COPY.stepUpFailed);
+		return focusField();
 	}
 
 	function handleSubmit(event: SubmitEvent) {
@@ -147,7 +148,7 @@
 				/>
 			{/if}
 		</form>
-	{:else if usesLogin}
+	{:else if usesLogin && (providers?.github || providers?.google)}
 		<div class="flex flex-wrap gap-2">
 			{#if providers?.github}
 				<Button variant="secondary" onclick={() => redirectToGithubAuth(returnTo)}>

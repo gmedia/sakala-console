@@ -152,6 +152,25 @@ describe('when it cannot go on', () => {
 		expect(sent()).toHaveLength(1);
 	});
 
+	it('drops the message once the wait is over, with focus still on the code', async () => {
+		answers[`POST ${CHALLENGE}`] = () =>
+			Promise.reject(apiErrorFromResponse(429, { retryAfterSeconds: 2 }));
+		await open();
+		await answer('123456');
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		await expect.element(codeField()).toHaveFocus();
+		await expect.element(button(COPY.challengeSubmit)).toBeEnabled();
+		await expect.element(page.getByRole('alert')).not.toBeInTheDocument();
+	});
+
+	it('links to where the admin can be reached', async () => {
+		await open();
+		await page.getByText(COPY.troubleLabel).first().click();
+		await expect
+			.element(page.getByRole('listitem').getByRole('link', { name: COPY.troubleTerms }))
+			.toHaveAttribute('href', 'https://sakala.dev/syarat');
+	});
+
 	it('says to start over when the wait is longer than the login lives', async () => {
 		answers[`POST ${CHALLENGE}`] = () =>
 			Promise.reject(apiErrorFromResponse(429, { retryAfterSeconds: 2_400 }));
