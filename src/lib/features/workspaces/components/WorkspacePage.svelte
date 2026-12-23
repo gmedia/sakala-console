@@ -482,23 +482,22 @@
 								<span class="truncate text-xs text-muted">
 									@{member.user.username}{member.user.email ? ` · ${member.user.email}` : ''}
 								</span>
+								{#if isOwner && member.user.two_factor_enabled !== undefined}
+									<span
+										class="text-xs {workspace.requires_two_factor && !member.user.two_factor_enabled
+											? 'font-medium text-warning-dark'
+											: 'text-muted'}"
+										data-testid="member-two-factor"
+									>
+										{member.user.two_factor_enabled
+											? TEAM_TWO_FACTOR_COPY.memberOn
+											: TEAM_TWO_FACTOR_COPY.memberOff}
+									</span>
+								{/if}
 							</div>
 							<Badge tone={member.role === 'owner' ? 'running' : 'neutral'}>
 								{ROLE_LABELS[member.role]}
 							</Badge>
-							{#if isOwner && member.user.two_factor_enabled !== undefined}
-								<Badge
-									tone={member.user.two_factor_enabled
-										? 'success'
-										: workspace.requires_two_factor
-											? 'warning'
-											: 'muted'}
-								>
-									{member.user.two_factor_enabled
-										? TEAM_TWO_FACTOR_COPY.memberOn
-										: TEAM_TWO_FACTOR_COPY.memberOff}
-								</Badge>
-							{/if}
 							{#if isOwner}
 								<div class="flex gap-2">
 									<Button

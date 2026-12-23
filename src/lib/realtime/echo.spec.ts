@@ -1,4 +1,5 @@
 import { vi, describe, it, expect, beforeEach } from 'vitest';
+import refusedChannel from '../../../tests/fixtures/two-factor/team-channel-closed.json';
 
 const validEnv = {
 	host: 'api.staging.sakala.dev',
@@ -186,6 +187,35 @@ describe('authorizeChannel integration', () => {
 		await vi.waitFor(() => expect(callback).toHaveBeenCalled());
 
 		expect(callback).toHaveBeenCalledWith(null, authData);
+	});
+
+	it('closes the team in the workspace list when it refuses the channel, and still fails it once', async () => {
+		EchoMock.mockImplementation(echoConstructorStub);
+		const { getEcho } = await importEchoModule();
+		const broadcasting = await import('$lib/api/resources/broadcasting');
+		const { queryClient } = await import('$lib/api/query-client');
+		const { queryKeys } = await import('$lib/api/query-keys');
+		const { apiErrorFromResponse } = await import('$lib/api/errors');
+		const { code, message, ...details } = refusedChannel.body;
+		queryClient.setQueryData(queryKeys.workspaces.list, [
+			{ id: details.workspace_id, you_comply: true }
+		]);
+		vi.mocked(broadcasting.authorizeChannel).mockRejectedValue(
+			apiErrorFromResponse(refusedChannel.status, { code, apiMessage: message, details })
+		);
+
+		await getEcho();
+		const callback = vi.fn();
+		EchoMock.mock.calls[0][0]
+			.authorizer({ name: 'private-deployment.1' })
+			.authorize('socket-123', callback);
+		await vi.waitFor(() => expect(callback).toHaveBeenCalled());
+
+		expect(callback).toHaveBeenCalledExactlyOnceWith(expect.any(Error), null);
+		expect(broadcasting.authorizeChannel).toHaveBeenCalledTimes(1);
+		expect(queryClient.getQueryData(queryKeys.workspaces.list)).toEqual([
+			{ id: details.workspace_id, requires_two_factor: true, you_comply: false }
+		]);
 	});
 
 	it('callback(Error, null) when authorizeChannel fails', async () => {

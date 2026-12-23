@@ -41,8 +41,8 @@ export const TEAM_TWO_FACTOR_COPY = {
 	stopFailed: 'Kewajibannya belum dicabut. Coba lagi.',
 
 	// The member list, for owners
-	memberOn: 'Dua langkah aktif',
-	memberOff: 'Dua langkah belum aktif',
+	memberOn: 'Verifikasi dua langkah aktif',
+	memberOff: 'Verifikasi dua langkah belum aktif',
 
 	// The page a member without it gets in place of the workspace
 	closedTitle: 'Aktifkan verifikasi dua langkah',

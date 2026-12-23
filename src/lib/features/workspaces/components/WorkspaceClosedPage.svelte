@@ -97,7 +97,7 @@
 				<Button
 					variant="ghost"
 					size="sm"
-					class="text-error-dark hover:text-error-dark"
+					class="text-error-dark hover:text-error-dark max-sm:-ml-3"
 					bind:ref={leaveTrigger}
 					onclick={() => (leaveOpen = true)}
 				>

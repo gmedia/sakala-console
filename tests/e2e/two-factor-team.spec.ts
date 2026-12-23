@@ -75,8 +75,12 @@ test('an owner requires it, knowing who loses access, and stops after a confirma
 	});
 	await page.goto(TEAM_PAGE);
 	const rows = page.getByTestId('member-row');
-	await expect(rows.filter({ hasText: 'Rani Putri' })).toContainText('Dua langkah aktif');
-	await expect(rows.filter({ hasText: 'Bima Saputra' })).toContainText('Dua langkah belum aktif');
+	await expect(rows.filter({ hasText: 'Rani Putri' })).toContainText(
+		'Verifikasi dua langkah aktif'
+	);
+	await expect(rows.filter({ hasText: 'Bima Saputra' })).toContainText(
+		'Verifikasi dua langkah belum aktif'
+	);
 	await expect(setting(page)).toContainText('1 dari 3 anggota sudah mengaktifkannya.');
 
 	await requireButton(page).click();
@@ -280,7 +284,15 @@ const STEPS: { name: string; open: (page: Page) => Promise<void> }[] = [
 		open: async (page) => {
 			await mockTeamTwoFactorApi(page, { role: 'owner', enabled: true });
 			await page.goto(TEAM_PAGE);
-			await expect(stopButton(page)).toBeVisible();
+			await stopButton(page).scrollIntoViewIfNeeded();
+		}
+	},
+	{
+		name: 'team-members',
+		open: async (page) => {
+			await mockTeamTwoFactorApi(page, { role: 'owner', enabled: true });
+			await page.goto(TEAM_PAGE);
+			await page.getByTestId('member-two-factor').last().scrollIntoViewIfNeeded();
 		}
 	},
 	{
