@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Format kode cadangan tidak sesuai ketentuan.",
+		"errors": {
+			"recovery_code": ["Format kode cadangan tidak sesuai ketentuan."]
+		}
+	}
+}

@@ -122,8 +122,10 @@ describe('Auth Resource', () => {
 			method: 'POST',
 			json: { email: 'user@example.com', password: 'password123' }
 		});
-		expect(result.id).toBe(1);
-		expect(result.email).toBe('user@example.com');
+		expect(result).toMatchObject({
+			status: 'signed_in',
+			user: { id: 1, email: 'user@example.com' }
+		});
 	});
 
 	it('calls api/v1/auth/register with registration payload', async () => {

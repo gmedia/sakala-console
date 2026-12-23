@@ -32,7 +32,10 @@ export const EMAIL_DELIVERY_UNAVAILABLE = 'EMAIL_DELIVERY_UNAVAILABLE';
 
 /** Terms changed or were never accepted. Creating and deploying wait until they are. */
 export const LEGAL_ACCEPTANCE_REQUIRED = 'LEGAL_ACCEPTANCE_REQUIRED';
-/** An account without a password proves itself by logging in at its provider again. */
+/**
+ * A 403: the session has to prove again that its owner is present. Deleting an account sends it
+ * without `methods` (log in at the provider again); two-factor changes name the `methods` that work.
+ */
 export const REAUTHENTICATION_REQUIRED = 'REAUTHENTICATION_REQUIRED';
 
 /** A 409 on deploy, inspection, or wake: an admin suspended the project. */
@@ -304,6 +307,25 @@ export const API_TOKEN_ERROR_CODES = {
 	limitExceeded: 'API_TOKEN_LIMIT_EXCEEDED'
 } as const;
 
+/**
+ * Refusals of two-factor authentication (TwoFactorRuleException in sakala-api,
+ * docs/AUTHENTICATION.md#verifikasi-dua-langkah). A step-up is asked for with
+ * `REAUTHENTICATION_REQUIRED` and `methods`, read through `parseStepUpMethods()` in
+ * `api/resources/two-factor.ts`.
+ */
+export const TWO_FACTOR_ERROR_CODES = {
+	/** 422: wrong, too old, or already used; which one is not said. */
+	codeInvalid: 'TWO_FACTOR_CODE_INVALID',
+	/** 409: no login on this session waits for a code (any more). */
+	challengeExpired: 'TWO_FACTOR_CHALLENGE_EXPIRED',
+	/** 409: no secret waits for its first code (any more). */
+	enrolmentExpired: 'TWO_FACTOR_ENROLMENT_EXPIRED',
+	/** 409: enrolling while it is already on. */
+	alreadyEnabled: 'TWO_FACTOR_ALREADY_ENABLED',
+	/** 409: managing it while it is off. */
+	notEnabled: 'TWO_FACTOR_NOT_ENABLED'
+} as const;
+
 export type ValidationErrors = Record<string, string[]>;
 
 export type ApiErrorMeta = {
@@ -369,6 +391,11 @@ export class NetworkError extends Error {
 		super(message, { cause });
 		this.name = 'NetworkError';
 	}
+}
+
+/** The server may have done the work: the answer never arrived, or could not be read. */
+export function wasUnanswered(error: unknown): boolean {
+	return !(error instanceof ApiError) || error.isServerError;
 }
 
 /**

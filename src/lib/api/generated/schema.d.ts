@@ -1312,6 +1312,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm again that the owner is at this session, before a sensitive step
+         * @description An account with two-factor authentication sends `code` or `recovery_code`, any other its `password`. Sending
+         *     the wrong kind answers `403 REAUTHENTICATION_REQUIRED` with the `methods` this account can use.
+         */
+        post: operations["v1.auth.confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/auth/user": {
         parameters: {
             query?: never;
@@ -1520,11 +1541,15 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Display a listing of the resource */
+        /**
+         * List the project's deployments
+         * @description Newest first, by page. `filter` keeps those created in the last 7 or 30 days, and `search` is a deployment
+         *     number (`sequence`).
+         */
         get: operations["projects.deployments.index"];
         put?: never;
         /**
-         * Store a newly created resource in storage
+         * Deploy the project
          * @description Deploys the branch head, or with `commit_sha` that commit once GitHub confirms it is in the branch's history
          *     (422 on `commit_sha` when it is unknown or not on the branch). The live or kept previous image of that commit
          *     is reused when nothing that affects the build changed, unless `force_build` is true.
@@ -1543,7 +1568,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Display the specified resource */
+        /** Show one deployment of the project */
         get: operations["projects.deployments.show"];
         put?: never;
         post?: never;
@@ -1560,6 +1585,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * List the events of a deployment
+         * @description Oldest first, by cursor: pass `meta.next_cursor` as `cursor` for the next page.
+         */
         get: operations["v1.deployment.deployment.events"];
         put?: never;
         post?: never;
@@ -1811,10 +1840,17 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Display a listing of the resource */
+        /**
+         * List the project's variables
+         * @description Newest first, all at once. `value` is present only for variables that are not secret.
+         */
         get: operations["v1.app.projects.environment-variables.index"];
         put?: never;
-        /** Store a newly created resource in storage */
+        /**
+         * Add a variable to the project
+         * @description Secret unless `is_secret` is false. 422 on `key` when the project already has it. A personal access token gets
+         *     422 `TOKEN_VARIABLE_RESERVED` for a name that decides what the build or the container runs.
+         */
         post: operations["v1.app.projects.environment-variables.store"];
         delete?: never;
         options?: never;
@@ -1832,13 +1868,19 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /** Remove the specified resource from storage */
+        /**
+         * Delete a variable of the project
+         * @description A personal access token gets 422 `TOKEN_VARIABLE_RESERVED` for a name that decides what the build or the
+         *     container runs.
+         */
         delete: operations["v1.app.projects.environment-variables.destroy"];
         options?: never;
         head?: never;
         /**
          * Update a value or its secret flag. The running deployment keeps the old
-         *     value until the next deployment: see `redeploy_required`
+         *     value until the next deployment: see `redeploy_required`. A personal access token that sets `is_secret` to
+         *     false on a secret must send a new `value` with it, else 422 on `is_secret`, and gets 422
+         *     `TOKEN_VARIABLE_RESERVED` for a name that decides what the build or the container runs
          */
         patch: operations["v1.app.projects.environment-variables.update"];
         trace?: never;
@@ -2227,6 +2269,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
+        /** `202` means the password was right and the account needs a second factor; nobody is signed in yet */
         post: operations["v1.auth.login"];
         delete?: never;
         options?: never;
@@ -2645,7 +2688,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Display the specified resource */
+        /** Show one project */
         get: operations["projects.show"];
         /** Update the specified resource in storage */
         put: operations["projects.update"];
@@ -3258,6 +3301,97 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/auth/two-factor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Whether the account may enrol, whether it has, and how many recovery codes are left */
+        get: operations["v1.auth.two-factor.show"];
+        put?: never;
+        /**
+         * Start enrolment: a new secret to add to an authenticator app
+         * @description Nothing changes at login until the secret is confirmed. Calling it again replaces an unconfirmed secret.
+         *     Needs a recent login or confirmation. `404` while enrolment is not available.
+         */
+        post: operations["v1.auth.two-factor.store"];
+        /**
+         * Turn two-factor authentication off
+         * @description Ends every session of the account, this one included, and revokes all of its API tokens: sign in again
+         *     afterwards. Needs a recent login or confirmation.
+         */
+        delete: operations["v1.auth.two-factor.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/two-factor/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Turn two-factor authentication on with the first code of the new secret
+         * @description Answers the recovery codes, this once. Every other session of the account ends; API tokens keep working.
+         */
+        post: operations["v1.auth.two-factor.confirm"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/two-factor/recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Replace the recovery codes. The earlier ones stop working at once
+         * @description Needs a recent login or confirmation. Answers the new codes, this once.
+         */
+        post: operations["v1.auth.two-factor.recovery-codes"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/auth/two-factor-challenge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Show the login that waits for its second factor on this session
+         * @description For the page a GitHub or Google login lands on, and after a reload.
+         */
+        get: operations["v1.auth.two-factor-challenge.show"];
+        put?: never;
+        /**
+         * Finish the login with an authenticator code or a recovery code
+         * @description Send `code` or `recovery_code`, not both. Each works once.
+         */
+        post: operations["v1.auth.two-factor-challenge.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/signals": {
         parameters: {
             query?: never;
@@ -3777,6 +3911,8 @@ export interface components {
                 };
                 last_login_at: string | null;
                 created_at: string | null;
+                /** @description Only for an account with two-factor authentication: since when. The secret and codes are never exported. */
+                two_factor_enabled_at?: string | null;
                 legal_acceptances: {
                     /** @enum {string} */
                     document: "terms" | "acceptable_use" | "privacy_notice";
@@ -4707,7 +4843,7 @@ export interface components {
                         restart_count: number;
                         /**
                          * @description Additive within protocol revision 4 (ADR-022): only on worker
-                         *     containers, whose samples are not project metrics.
+                         *     containers, whose samples WorkloadMetricsData drops for now.
                          */
                         process?: string | null;
                     }[];
@@ -5831,9 +5967,23 @@ export interface components {
         CompleteAgentCommandRequest: {
             result?: string[] | null;
         };
+        /** ConfirmIdentityRequest */
+        ConfirmIdentityRequest: {
+            /** @description For an account without two-factor authentication. */
+            password?: string;
+            /** @description For an account with it: the 6 digits the authenticator app shows. */
+            code?: string;
+            /** @description Or one of its recovery codes, which is spent. */
+            recovery_code?: string;
+        };
         /** ConfirmInstitutionVerificationRequest */
         ConfirmInstitutionVerificationRequest: {
             /** @description The 6-digit code from the email, digits only. */
+            code: string;
+        };
+        /** ConfirmTwoFactorRequest */
+        ConfirmTwoFactorRequest: {
+            /** @description The first 6 digits the authenticator app shows for the new secret. */
             code: string;
         };
         /** CreateProjectResource */
@@ -6448,6 +6598,8 @@ export interface components {
         GetCollectionProjectResource: {
             id: string;
             name: string;
+            /** @description Unique across Sakala. The CLI shows it, and the token API's `slug` filter takes it. */
+            slug: string;
             repository_full_name: string | null;
             /** @enum {string} */
             repository_source: "public_url" | "github_installation";
@@ -6787,6 +6939,12 @@ export interface components {
          * @enum {string}
          */
         LogStream: "stdout" | "stderr" | "system";
+        /**
+         * LoginMethod
+         * @description How the first step of a login was passed.
+         * @enum {string}
+         */
+        LoginMethod: "password" | "github" | "google";
         /** LoginRequest */
         LoginRequest: {
             /** Format: email */
@@ -7456,7 +7614,8 @@ export interface components {
             /**
              * @description True while the serving deployment was created with another deploy-relevant configuration: branch, port,
              *     build configuration, replicas, environment variables, or the attached database or bucket (attaching,
-             *     detaching, and a rotated password or key). Changing a value back makes it false again.
+             *     detaching, and a rotated password or key). Changing a value back makes it false again, except that a
+             *     personal access token always sees true once a token wrote a variable since, whatever the value.
              */
             redeploy_required: boolean;
             /**
@@ -7465,7 +7624,8 @@ export interface components {
              *     resources (`attached`, `detached`, `replaced`, or `updated` for a rotated password or key). Compared with
              *     the active deployment `deployment_sequence`. Null while `redeploy_required` is false, when that deployment
              *     was created before Sakala recorded what it ran with, and when no list would hold anything (a feature flag
-             *     turned off since): show the plain notice then. A change set back to its old value is not listed. See docs/API_CONVENTIONS.md#perubahan-yang-menunggu-deploy.
+             *     turned off since): show the plain notice then. A change set back to its old value is not listed, except
+             *     that a personal access token always sees a variable a token wrote since in `changed`. See docs/API_CONVENTIONS.md#perubahan-yang-menunggu-deploy.
              */
             pending_changes: {
                 deployment_id: string;
@@ -7716,6 +7876,11 @@ export interface components {
              */
             token: string;
         };
+        /** RecentAuthenticationResource */
+        RecentAuthenticationResource: {
+            /** @description Until when this session may do what asks for a confirmation. */
+            expires_at: string;
+        };
         /** ReconcileProjectRequest */
         ReconcileProjectRequest: {
             reason: string;
@@ -7729,6 +7894,11 @@ export interface components {
          * @enum {string}
          */
         ReconcileWorkloadAction: "restart_log_follower" | "cleanup_failed_candidate" | "restore_route";
+        /** RecoveryCodesResource */
+        RecoveryCodesResource: {
+            /** @description Shown this once; only their hashes are kept. */
+            recovery_codes: string[];
+        };
         /**
          * RegenerateApiTokenRequest
          * @description Regenerating a personal access token (api #130); the body may be empty.
@@ -8638,6 +8808,50 @@ export interface components {
              */
             timezone: "Asia/Jakarta";
         };
+        /** TwoFactorChallengeRequest */
+        TwoFactorChallengeRequest: {
+            /** @description The 6 digits the authenticator app shows. Send this or `recovery_code`. */
+            code?: string;
+            /** @description One of the recovery codes, for example `7K2QM-X9D4T`. */
+            recovery_code?: string;
+        };
+        /** TwoFactorChallengeResource */
+        TwoFactorChallengeResource: {
+            /** @constant */
+            code: "TWO_FACTOR_REQUIRED";
+            /** @description What the challenge accepts. */
+            methods: components["schemas"]["TwoFactorMethod"][];
+            /** @description How the first step was passed. */
+            via: components["schemas"]["LoginMethod"];
+            /** @description Seconds left before the login has to start again. */
+            expires_in: number;
+        };
+        /** TwoFactorEnrolmentResource */
+        TwoFactorEnrolmentResource: {
+            /** @description Base32, for typing into the app by hand. */
+            secret: string;
+            /** @description The `otpauth://` address to show as a QR code. */
+            otpauth_uri: string;
+            /** @description When the secret stops waiting for its first code. */
+            expires_at: string;
+        };
+        /**
+         * TwoFactorMethod
+         * @description What an account with a second factor can answer a challenge with.
+         * @enum {string}
+         */
+        TwoFactorMethod: "totp" | "recovery_code";
+        /** TwoFactorStatusResource */
+        TwoFactorStatusResource: {
+            /** @description Whether an account may enrol here (SAKALA_TWO_FACTOR_ENABLED). */
+            available: boolean;
+            /** @description Whether this account signs in with a second factor, also while `available` is false. */
+            enabled: boolean;
+            confirmed_at: string | null;
+            recovery_codes_generated_at: string | null;
+            /** @description Unused codes; 0 while two-factor authentication is off. */
+            recovery_codes_remaining: number;
+        };
         /** UnreadNotificationCountResource */
         UnreadNotificationCountResource: {
             count: number;
@@ -9371,6 +9585,23 @@ export interface components {
                 };
             };
         };
+        /** @description This session has no login waiting for a second factor: it never had one, 5 minutes passed, or the account changed its password or two-factor setting meanwhile. Sign in again from the start. */
+        TwoFactorChallengeExpiredException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description This session has no login waiting for a second factor: it never had one, 5 minutes passed, or the account changed its password or two-factor setting meanwhile. Sign in again from the start.
+                     * @enum {string}
+                     */
+                    code: "TWO_FACTOR_CHALLENGE_EXPIRED";
+                };
+            };
+        };
         /** @description Unauthenticated */
         AuthenticationException: {
             headers: {
@@ -9380,6 +9611,58 @@ export interface components {
                 "application/json": {
                     /** @description Error overview. */
                     message: string;
+                };
+            };
+        };
+        /** @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in at the provider again. */
+        RecentAuthenticationRequiredException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in at the provider again.
+                     * @enum {string}
+                     */
+                    code: "REAUTHENTICATION_REQUIRED";
+                    methods: string[];
+                };
+            };
+        };
+        /** @description Two-factor authentication is already on for this account. Disable it first to set up another authenticator. */
+        TwoFactorAlreadyEnabledException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description Two-factor authentication is already on for this account. Disable it first to set up another authenticator.
+                     * @enum {string}
+                     */
+                    code: "TWO_FACTOR_ALREADY_ENABLED";
+                };
+            };
+        };
+        /** @description Two-factor authentication is not on for this account. */
+        TwoFactorNotEnabledException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description Two-factor authentication is not on for this account.
+                     * @enum {string}
+                     */
+                    code: "TWO_FACTOR_NOT_ENABLED";
                 };
             };
         };
@@ -14204,6 +14487,74 @@ export interface operations {
             };
         };
     };
+    "v1.auth.confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ConfirmIdentityRequest"];
+            };
+        };
+        responses: {
+            /** @description `RecentAuthenticationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecentAuthenticationResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["RecentAuthenticationRequiredException"];
+            /**
+             * @description The authenticator or recovery code is wrong, too old, or was already used once.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The authenticator or recovery code is wrong, too old, or was already used once.
+                         * @enum {string}
+                         */
+                        code: "TWO_FACTOR_CODE_INVALID";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.auth.user": {
         parameters: {
             query?: never;
@@ -15058,9 +15409,13 @@ export interface operations {
     "projects.deployments.index": {
         parameters: {
             query?: {
+                /** @description Defaults to 1. */
                 page?: number;
+                /** @description Defaults to 6. */
                 per_page?: number;
+                /** @description A deployment number (`sequence`): only that deployment, or an empty list. */
                 search?: string;
+                /** @description Only deployments created in the last 7 or 30 days; `all` (the default) keeps every one. */
                 filter?: "7_days" | "30_days" | "all";
             };
             header?: never;
@@ -15380,7 +15735,9 @@ export interface operations {
     "v1.deployment.deployment.events": {
         parameters: {
             query?: {
+                /** @description `meta.next_cursor` of the previous page. */
                 cursor?: string;
+                /** @description Defaults to 6. */
                 per_page?: number;
             };
             header?: never;
@@ -15442,8 +15799,11 @@ export interface operations {
     "v1.deployment.deployment.logs": {
         parameters: {
             query?: {
+                /** @description `meta.next_cursor` of the previous page, sent with the same `order`. */
                 cursor?: string;
+                /** @description Defaults to 6. */
                 per_page?: number;
+                /** @description `asc` (the default) starts from the oldest line; `desc` from the newest, and `next_cursor` then walks back. */
                 order?: "asc" | "desc";
                 /**
                  * @description Only lines of one process (ADR-022): a worker name, `job` for scheduled runs, or `web` for the
@@ -17798,7 +18158,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description `UserResource` */
+            /** @description Signed in. */
             200: {
                 headers: {
                     [name: string]: unknown;
@@ -17806,6 +18166,17 @@ export interface operations {
                 content: {
                     "application/json": {
                         data: components["schemas"]["UserResource"];
+                    };
+                };
+            };
+            /** @description The login waits for a second factor (`POST /api/v1/auth/two-factor-challenge`). */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TwoFactorChallengeResource"];
                     };
                 };
             };
@@ -20750,6 +21121,7 @@ export interface operations {
     "v1.app.projects.schedules.runs.index": {
         parameters: {
             query?: {
+                /** @description Runs and a run's log lines are sorted by different columns. */
                 cursor?: string;
                 per_page?: number;
             };
@@ -20911,6 +21283,7 @@ export interface operations {
     "v1.app.projects.schedules.runs.logs": {
         parameters: {
             query?: {
+                /** @description Runs and a run's log lines are sorted by different columns. */
                 cursor?: string;
                 per_page?: number;
             };
@@ -21067,6 +21440,346 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.two-factor.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `TwoFactorStatusResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TwoFactorStatusResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.two-factor.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `TwoFactorEnrolmentResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TwoFactorEnrolmentResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["RecentAuthenticationRequiredException"];
+            409: components["responses"]["TwoFactorAlreadyEnabledException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.two-factor.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["RecentAuthenticationRequiredException"];
+            409: components["responses"]["TwoFactorNotEnabledException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.two-factor.confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConfirmTwoFactorRequest"];
+            };
+        };
+        responses: {
+            /** @description `RecoveryCodesResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecoveryCodesResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /**
+             * @description Two-factor authentication is already on for this account. Disable it first to set up another authenticator.
+             *
+             *     There is no pending secret to confirm: none was made, 15 minutes passed, or a newer one replaced it. Start enrolment again.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Two-factor authentication is already on for this account. Disable it first to set up another authenticator.
+                         * @enum {string}
+                         */
+                        code: "TWO_FACTOR_ALREADY_ENABLED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description There is no pending secret to confirm: none was made, 15 minutes passed, or a newer one replaced it. Start enrolment again.
+                         * @enum {string}
+                         */
+                        code: "TWO_FACTOR_ENROLMENT_EXPIRED";
+                    };
+                };
+            };
+            /**
+             * @description The authenticator or recovery code is wrong, too old, or was already used once.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The authenticator or recovery code is wrong, too old, or was already used once.
+                         * @enum {string}
+                         */
+                        code: "TWO_FACTOR_CODE_INVALID";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.two-factor.recovery-codes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `RecoveryCodesResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["RecoveryCodesResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["RecentAuthenticationRequiredException"];
+            409: components["responses"]["TwoFactorNotEnabledException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.two-factor-challenge.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `TwoFactorChallengeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["TwoFactorChallengeResource"];
+                    };
+                };
+            };
+            409: components["responses"]["TwoFactorChallengeExpiredException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.two-factor-challenge.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["TwoFactorChallengeRequest"];
+            };
+        };
+        responses: {
+            /** @description `UserResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["UserResource"];
+                    };
+                };
+            };
+            409: components["responses"]["TwoFactorChallengeExpiredException"];
+            /**
+             * @description The authenticator or recovery code is wrong, too old, or was already used once.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The authenticator or recovery code is wrong, too old, or was already used once.
+                         * @enum {string}
+                         */
+                        code: "TWO_FACTOR_CODE_INVALID";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {

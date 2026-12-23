@@ -6,7 +6,7 @@
 	import Dialog from '$lib/components/ui/Dialog.svelte';
 	import BreakableUrl from '$lib/components/ui/BreakableUrl.svelte';
 	import { copyWithToast } from '$lib/utils/clipboard';
-	import { QR_QUIET_ZONE, qrPath } from './qr-path';
+	import { QR_QUIET_ZONE, qrPath } from '$lib/utils/qr-path';
 
 	type Props = {
 		url: string;

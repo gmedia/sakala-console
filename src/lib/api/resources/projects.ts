@@ -9,6 +9,7 @@ type GeneratedListStack = NonNullable<GeneratedProject['stack']>;
 /** Statuses stay plain strings, as parsed, so a value added by a newer API still renders. */
 export type Project = Omit<
 	GeneratedProject,
+	| 'slug'
 	| 'runtime_status'
 	| 'latest_deployment'
 	| 'workspace'
@@ -17,6 +18,8 @@ export type Project = Omit<
 	| 'buckets'
 	| 'valkeys'
 > & {
+	/** From sakala-api v0.16.0. The list does not read it yet, so it stays optional and unparsed. */
+	slug?: string;
 	/**
 	 * The attached managed database, at most one, with `id`, `name`, and `status` only. Optional
 	 * because an API from before managed databases does not send it.

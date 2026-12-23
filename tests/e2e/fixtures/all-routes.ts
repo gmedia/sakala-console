@@ -199,6 +199,18 @@ export async function mockEveryRoute(page: Page, { long = false }: { long?: bool
 			meta: { current_page: 1, last_page: 1, total: 1 }
 		})
 	);
+	// Two-factor authentication is off here; two-factor.ts turns it on.
+	await page.route('**/api/v1/auth/two-factor', (route) =>
+		json(route, {
+			data: {
+				available: false,
+				enabled: false,
+				confirmed_at: null,
+				recovery_codes_generated_at: null,
+				recovery_codes_remaining: 0
+			}
+		})
+	);
 	await page.route('**/api/v1/app/notification-preferences', (route) =>
 		json(route, { data: capturedData('notification-preferences') })
 	);

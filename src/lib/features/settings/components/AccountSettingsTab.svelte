@@ -12,6 +12,7 @@
 		resolveAuthAvailability
 	} from '$lib/features/auth/availability';
 
+	import TwoFactorSection from '$lib/features/two-factor/components/TwoFactorSection.svelte';
 	import AccountDataSection from './AccountDataSection.svelte';
 
 	const MIN_PASSWORD_LENGTH = 8;
@@ -279,6 +280,8 @@
 			</form>
 		{/if}
 	</section>
+
+	<TwoFactorSection />
 
 	<AccountDataSection />
 </div>

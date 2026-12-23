@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kolom code harus terdiri dari 6 digit.",
+		"errors": {
+			"code": ["Kolom code harus terdiri dari 6 digit."]
+		}
+	}
+}

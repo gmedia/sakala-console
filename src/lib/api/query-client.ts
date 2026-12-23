@@ -81,7 +81,7 @@ export const queryClient = new QueryClient({
  * to no session, and the login page is already reading them. Removing a query that is still
  * running would leave that page waiting forever.
  */
-export function clearSessionCache(): void {
-	queryClient.removeQueries({ predicate: (query) => query.queryHash !== AUTH_OPTIONS_HASH });
-	queryClient.getMutationCache().clear();
+export function clearSessionCache(client: QueryClient = queryClient): void {
+	client.removeQueries({ predicate: (query) => query.queryHash !== AUTH_OPTIONS_HASH });
+	client.getMutationCache().clear();
 }

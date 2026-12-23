@@ -23,7 +23,9 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { disconnectEcho } from '$lib/realtime/echo';
 import { forgetSession, noteAccountDeleted } from '$lib/features/auth/session-notice';
+import { clearSessionCache } from '$lib/api/query-client';
 import { queryKeys } from '$lib/api/query-keys';
+import { seedTwoFactorChallenge } from '$lib/features/two-factor/challenge';
 import { setLastLoginProvider, clearPendingOAuthProvider } from '$lib/features/auth/utils/oauth';
 
 export function useLogout() {
@@ -63,10 +65,16 @@ export function useLogin() {
 		mutationFn: (payload: LoginPayload) => login(payload),
 		// A 401 here means wrong credentials, not an expired session.
 		meta: { handlesUnauthenticated: true },
-		onSuccess: (user) => {
-			setLastLoginProvider('email');
+		onSuccess: (result) => {
 			clearPendingOAuthProvider();
-			queryClient.setQueryData(queryKeys.auth.currentUser, user);
+			if (result.status === 'two_factor_required') {
+				// The API signed out whoever was here before; nothing of theirs may show after this.
+				clearSessionCache(queryClient);
+				seedTwoFactorChallenge(queryClient, result.challenge);
+				return;
+			}
+			setLastLoginProvider('email');
+			queryClient.setQueryData(queryKeys.auth.currentUser, result.user);
 		}
 	}));
 }

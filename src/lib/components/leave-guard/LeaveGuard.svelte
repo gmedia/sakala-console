@@ -28,6 +28,8 @@
 		keepsInput?: (to: NavigationTarget, from: NavigationTarget) => boolean;
 		/** One sentence on what would be lost, when the default one says too little. */
 		description?: string;
+		/** The button that leaves, when nothing typed is being thrown away. */
+		discardLabel?: string;
 	};
 
 	let {
@@ -36,7 +38,8 @@
 		canSave = true,
 		onDiscard,
 		keepsInput = samePath,
-		description
+		description,
+		discardLabel = LEAVE_GUARD_COPY.discard
 	}: Props = $props();
 
 	/** Carries on where the person was going; set while the dialog is open. */
@@ -115,7 +118,7 @@
 			onclick={discard}
 			disabled={saving}
 		>
-			{LEAVE_GUARD_COPY.discard}
+			{discardLabel}
 		</Button>
 	{/snippet}
 	{#if (offersSave && !canSave) || saveError}

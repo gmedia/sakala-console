@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Kode QR ini sudah tidak berlaku. Mulai lagi pengaturan verifikasi dua langkahnya.",
+		"code": "TWO_FACTOR_ENROLMENT_EXPIRED"
+	}
+}

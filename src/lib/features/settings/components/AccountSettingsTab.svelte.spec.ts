@@ -9,6 +9,11 @@ import AccountSettingsTab from './AccountSettingsTab.svelte';
 vi.mock('$lib/api/resources/pilot-limits', () => ({
 	getPilotLimits: vi.fn(() => new Promise(() => {}))
 }));
+// Two-factor authentication has its own spec; here the API does not know it, so it stays hidden.
+vi.mock('$lib/api/resources/two-factor', async (original) => ({
+	...(await original<typeof import('$lib/api/resources/two-factor')>()),
+	getTwoFactorStatus: vi.fn(() => new Promise(() => {}))
+}));
 vi.mock('$lib/config/public', () => ({
 	publicConfig: { apiUrl: 'http://api.test', appUrl: 'http://app.test' }
 }));
@@ -25,7 +30,8 @@ vi.mock('$lib/api/resources/auth', () => ({
 	exportAccountData: vi.fn(),
 	requestEmailChange: vi.fn(),
 	resendVerificationEmail: vi.fn(),
-	resetPassword: vi.fn()
+	resetPassword: vi.fn(),
+	submitTwoFactorChallenge: vi.fn()
 }));
 
 const user = {

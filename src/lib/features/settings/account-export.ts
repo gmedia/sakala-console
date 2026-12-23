@@ -1,4 +1,5 @@
 import type { AccountExport } from '$lib/api/resources/auth';
+import { saveFile } from '$lib/utils/download';
 
 export const EXPORT_FILE_NAME = 'sakala-data-export.json';
 
@@ -20,14 +21,5 @@ export function describeTruncatedExport(
 }
 
 export function saveJsonFile(fileName: string, data: unknown): void {
-	const url = URL.createObjectURL(
-		new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-	);
-	const link = document.createElement('a');
-	link.href = url;
-	link.download = fileName;
-	document.body.append(link);
-	link.click();
-	link.remove();
-	URL.revokeObjectURL(url);
+	saveFile(fileName, JSON.stringify(data, null, 2), 'application/json');
 }

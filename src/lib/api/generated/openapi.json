@@ -8827,6 +8827,124 @@
                 }
             }
         },
+        "/v1/auth/confirm": {
+            "post": {
+                "operationId": "v1.auth.confirm",
+                "description": "An account with two-factor authentication sends `code` or `recovery_code`, any other its `password`. Sending\nthe wrong kind answers `403 REAUTHENTICATION_REQUIRED` with the `methods` this account can use.",
+                "summary": "Confirm again that the owner is at this session, before a sensitive step",
+                "tags": [
+                    "ConfirmIdentity"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfirmIdentityRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`RecentAuthenticationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/RecentAuthenticationResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/RecentAuthenticationRequiredException"
+                    },
+                    "422": {
+                        "description": "The authenticator or recovery code is wrong, too old, or was already used once.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The authenticator or recovery code is wrong, too old, or was already used once.",
+                                                    "enum": [
+                                                        "TWO_FACTOR_CODE_INVALID"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/auth/user": {
             "get": {
                 "operationId": "v1.auth.user",
@@ -10545,7 +10663,8 @@
         "/v1/app/projects/{project}/deployments": {
             "get": {
                 "operationId": "projects.deployments.index",
-                "summary": "Display a listing of the resource",
+                "description": "Newest first, by page. `filter` keeps those created in the last 7 or 30 days, and `search` is a deployment\nnumber (`sequence`).",
+                "summary": "List the project's deployments",
                 "tags": [
                     "Deployment"
                 ],
@@ -10563,6 +10682,7 @@
                     {
                         "name": "page",
                         "in": "query",
+                        "description": "Defaults to 1.",
                         "schema": {
                             "type": "integer",
                             "minimum": 1
@@ -10571,6 +10691,7 @@
                     {
                         "name": "per_page",
                         "in": "query",
+                        "description": "Defaults to 6.",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
@@ -10580,6 +10701,7 @@
                     {
                         "name": "search",
                         "in": "query",
+                        "description": "A deployment number (`sequence`): only that deployment, or an empty list.",
                         "schema": {
                             "type": "string",
                             "maxLength": 255
@@ -10588,6 +10710,7 @@
                     {
                         "name": "filter",
                         "in": "query",
+                        "description": "Only deployments created in the last 7 or 30 days; `all` (the default) keeps every one.",
                         "schema": {
                             "type": "string",
                             "enum": [
@@ -10774,7 +10897,7 @@
             "post": {
                 "operationId": "projects.deployments.store",
                 "description": "Deploys the branch head, or with `commit_sha` that commit once GitHub confirms it is in the branch's history\n(422 on `commit_sha` when it is unknown or not on the branch). The live or kept previous image of that commit\nis reused when nothing that affects the build changed, unless `force_build` is true.",
-                "summary": "Store a newly created resource in storage",
+                "summary": "Deploy the project",
                 "tags": [
                     "Deployment"
                 ],
@@ -11216,7 +11339,7 @@
         "/v1/app/projects/{project}/deployments/{deployment}": {
             "get": {
                 "operationId": "projects.deployments.show",
-                "summary": "Display the specified resource",
+                "summary": "Show one deployment of the project",
                 "tags": [
                     "Deployment"
                 ],
@@ -11295,6 +11418,8 @@
         "/v1/app/projects/{project}/deployments/{deployment}/events": {
             "get": {
                 "operationId": "v1.deployment.deployment.events",
+                "description": "Oldest first, by cursor: pass `meta.next_cursor` as `cursor` for the next page.",
+                "summary": "List the events of a deployment",
                 "tags": [
                     "Deployment"
                 ],
@@ -11322,6 +11447,7 @@
                     {
                         "name": "cursor",
                         "in": "query",
+                        "description": "`meta.next_cursor` of the previous page.",
                         "schema": {
                             "type": "string"
                         }
@@ -11329,6 +11455,7 @@
                     {
                         "name": "per_page",
                         "in": "query",
+                        "description": "Defaults to 6.",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
@@ -11498,6 +11625,7 @@
                     {
                         "name": "cursor",
                         "in": "query",
+                        "description": "`meta.next_cursor` of the previous page, sent with the same `order`.",
                         "schema": {
                             "type": "string"
                         }
@@ -11505,6 +11633,7 @@
                     {
                         "name": "per_page",
                         "in": "query",
+                        "description": "Defaults to 6.",
                         "schema": {
                             "type": "integer",
                             "minimum": 1,
@@ -11514,6 +11643,7 @@
                     {
                         "name": "order",
                         "in": "query",
+                        "description": "`asc` (the default) starts from the oldest line; `desc` from the newest, and `next_cursor` then walks back.",
                         "schema": {
                             "type": "string",
                             "enum": [
@@ -13228,7 +13358,8 @@
         "/v1/app/projects/{project}/environment-variables": {
             "get": {
                 "operationId": "v1.app.projects.environment-variables.index",
-                "summary": "Display a listing of the resource",
+                "description": "Newest first, all at once. `value` is present only for variables that are not secret.",
+                "summary": "List the project's variables",
                 "tags": [
                     "EnvironmentVariable"
                 ],
@@ -13298,7 +13429,8 @@
             },
             "post": {
                 "operationId": "v1.app.projects.environment-variables.store",
-                "summary": "Store a newly created resource in storage",
+                "description": "Secret unless `is_secret` is false. 422 on `key` when the project already has it. A personal access token gets\n422 `TOKEN_VARIABLE_RESERVED` for a name that decides what the build or the container runs.",
+                "summary": "Add a variable to the project",
                 "tags": [
                     "EnvironmentVariable"
                 ],
@@ -13380,7 +13512,7 @@
         "/v1/app/projects/{project}/environment-variables/{environmentVariable}": {
             "patch": {
                 "operationId": "v1.app.projects.environment-variables.update",
-                "summary": "Update a value or its secret flag. The running deployment keeps the old\nvalue until the next deployment: see `redeploy_required`",
+                "summary": "Update a value or its secret flag. The running deployment keeps the old\nvalue until the next deployment: see `redeploy_required`. A personal access token that sets `is_secret` to\nfalse on a secret must send a new `value` with it, else 422 on `is_secret`, and gets 422\n`TOKEN_VARIABLE_RESERVED` for a name that decides what the build or the container runs",
                 "tags": [
                     "EnvironmentVariable"
                 ],
@@ -13452,14 +13584,14 @@
                             }
                         }
                     },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
@@ -13468,7 +13600,8 @@
             },
             "delete": {
                 "operationId": "v1.app.projects.environment-variables.destroy",
-                "summary": "Remove the specified resource from storage",
+                "description": "A personal access token gets 422 `TOKEN_VARIABLE_RESERVED` for a name that decides what the build or the\ncontainer runs.",
+                "summary": "Delete a variable of the project",
                 "tags": [
                     "EnvironmentVariable"
                 ],
@@ -16431,6 +16564,7 @@
         "/v1/auth/login": {
             "post": {
                 "operationId": "v1.auth.login",
+                "summary": "`202` means the password was right and the account needs a second factor; nobody is signed in yet",
                 "tags": [
                     "Login"
                 ],
@@ -16446,7 +16580,7 @@
                 },
                 "responses": {
                     "200": {
-                        "description": "`UserResource`",
+                        "description": "Signed in.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -16454,6 +16588,24 @@
                                     "properties": {
                                         "data": {
                                             "$ref": "#/components/schemas/UserResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "202": {
+                        "description": "The login waits for a second factor (`POST /api/v1/auth/two-factor-challenge`).",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TwoFactorChallengeResource"
                                         }
                                     },
                                     "required": [
@@ -18718,7 +18870,7 @@
         "/v1/app/projects/{project}": {
             "get": {
                 "operationId": "projects.show",
-                "summary": "Display the specified resource",
+                "summary": "Show one project",
                 "tags": [
                     "Project"
                 ],
@@ -22005,6 +22157,7 @@
                     {
                         "name": "cursor",
                         "in": "query",
+                        "description": "Runs and a run's log lines are sorted by different columns.",
                         "schema": {
                             "type": "string"
                         }
@@ -22380,6 +22533,7 @@
                     {
                         "name": "cursor",
                         "in": "query",
+                        "description": "Runs and a run's log lines are sorted by different columns.",
                         "schema": {
                             "type": "string"
                         }
@@ -22790,6 +22944,544 @@
                     },
                     "403": {
                         "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
+        "/v1/auth/two-factor": {
+            "get": {
+                "operationId": "v1.auth.two-factor.show",
+                "summary": "Whether the account may enrol, whether it has, and how many recovery codes are left",
+                "tags": [
+                    "TwoFactor"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`TwoFactorStatusResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TwoFactorStatusResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.auth.two-factor.store",
+                "description": "Nothing changes at login until the secret is confirmed. Calling it again replaces an unconfirmed secret.\nNeeds a recent login or confirmation. `404` while enrolment is not available.",
+                "summary": "Start enrolment: a new secret to add to an authenticator app",
+                "tags": [
+                    "TwoFactor"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`TwoFactorEnrolmentResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TwoFactorEnrolmentResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/RecentAuthenticationRequiredException"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/TwoFactorAlreadyEnabledException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "delete": {
+                "operationId": "v1.auth.two-factor.destroy",
+                "description": "Ends every session of the account, this one included, and revokes all of its API tokens: sign in again\nafterwards. Needs a recent login or confirmation.",
+                "summary": "Turn two-factor authentication off",
+                "tags": [
+                    "TwoFactor"
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/RecentAuthenticationRequiredException"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/TwoFactorNotEnabledException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/auth/two-factor/confirm": {
+            "post": {
+                "operationId": "v1.auth.two-factor.confirm",
+                "description": "Answers the recovery codes, this once. Every other session of the account ends; API tokens keep working.",
+                "summary": "Turn two-factor authentication on with the first code of the new secret",
+                "tags": [
+                    "TwoFactor"
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ConfirmTwoFactorRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`RecoveryCodesResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/RecoveryCodesResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Two-factor authentication is already on for this account. Disable it first to set up another authenticator.\n\nThere is no pending secret to confirm: none was made, 15 minutes passed, or a newer one replaced it. Start enrolment again.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "Two-factor authentication is already on for this account. Disable it first to set up another authenticator.",
+                                                    "enum": [
+                                                        "TWO_FACTOR_ALREADY_ENABLED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "There is no pending secret to confirm: none was made, 15 minutes passed, or a newer one replaced it. Start enrolment again.",
+                                                    "enum": [
+                                                        "TWO_FACTOR_ENROLMENT_EXPIRED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The authenticator or recovery code is wrong, too old, or was already used once.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The authenticator or recovery code is wrong, too old, or was already used once.",
+                                                    "enum": [
+                                                        "TWO_FACTOR_CODE_INVALID"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/auth/two-factor/recovery-codes": {
+            "post": {
+                "operationId": "v1.auth.two-factor.recovery-codes",
+                "description": "Needs a recent login or confirmation. Answers the new codes, this once.",
+                "summary": "Replace the recovery codes. The earlier ones stop working at once",
+                "tags": [
+                    "TwoFactor"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`RecoveryCodesResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/RecoveryCodesResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/RecentAuthenticationRequiredException"
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/TwoFactorNotEnabledException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/auth/two-factor-challenge": {
+            "get": {
+                "operationId": "v1.auth.two-factor-challenge.show",
+                "description": "For the page a GitHub or Google login lands on, and after a reload.",
+                "summary": "Show the login that waits for its second factor on this session",
+                "tags": [
+                    "TwoFactorChallenge"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`TwoFactorChallengeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/TwoFactorChallengeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/TwoFactorChallengeExpiredException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.auth.two-factor-challenge.store",
+                "description": "Send `code` or `recovery_code`, not both. Each works once.",
+                "summary": "Finish the login with an authenticator code or a recovery code",
+                "tags": [
+                    "TwoFactorChallenge"
+                ],
+                "requestBody": {
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/TwoFactorChallengeRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`UserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/UserResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/TwoFactorChallengeExpiredException"
+                    },
+                    "422": {
+                        "description": "The authenticator or recovery code is wrong, too old, or was already used once.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The authenticator or recovery code is wrong, too old, or was already used once.",
+                                                    "enum": [
+                                                        "TWO_FACTOR_CODE_INVALID"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -26469,6 +27161,13 @@
                                     "null"
                                 ]
                             },
+                            "two_factor_enabled_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ],
+                                "description": "Only for an account with two-factor authentication: since when. The secret and codes are never exported."
+                            },
                             "legal_acceptances": {
                                 "type": "array",
                                 "items": {
@@ -30121,7 +30820,7 @@
                                                         "string",
                                                         "null"
                                                     ],
-                                                    "description": "Additive within protocol revision 4 (ADR-022): only on worker\ncontainers, whose samples are not project metrics.",
+                                                    "description": "Additive within protocol revision 4 (ADR-022): only on worker\ncontainers, whose samples WorkloadMetricsData drops for now.",
                                                     "pattern": "^[a-z][a-z0-9-]*$",
                                                     "maxLength": 30
                                                 }
@@ -33228,6 +33927,25 @@
                 },
                 "title": "CompleteAgentCommandRequest"
             },
+            "ConfirmIdentityRequest": {
+                "type": "object",
+                "properties": {
+                    "password": {
+                        "type": "string",
+                        "description": "For an account without two-factor authentication."
+                    },
+                    "code": {
+                        "type": "string",
+                        "description": "For an account with it: the 6 digits the authenticator app shows."
+                    },
+                    "recovery_code": {
+                        "type": "string",
+                        "description": "Or one of its recovery codes, which is spent.",
+                        "pattern": "^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$"
+                    }
+                },
+                "title": "ConfirmIdentityRequest"
+            },
             "ConfirmInstitutionVerificationRequest": {
                 "type": "object",
                 "properties": {
@@ -33241,6 +33959,19 @@
                     "code"
                 ],
                 "title": "ConfirmInstitutionVerificationRequest"
+            },
+            "ConfirmTwoFactorRequest": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "description": "The first 6 digits the authenticator app shows for the new secret."
+                    }
+                },
+                "required": [
+                    "code"
+                ],
+                "title": "ConfirmTwoFactorRequest"
             },
             "CreateProjectResource": {
                 "type": "object",
@@ -35263,6 +35994,10 @@
                     "name": {
                         "type": "string"
                     },
+                    "slug": {
+                        "type": "string",
+                        "description": "Unique across Sakala. The CLI shows it, and the token API's `slug` filter takes it."
+                    },
                     "repository_full_name": {
                         "type": [
                             "string",
@@ -35548,6 +36283,7 @@
                 "required": [
                     "id",
                     "name",
+                    "slug",
                     "repository_full_name",
                     "repository_source",
                     "github_installation_id",
@@ -36273,6 +37009,16 @@
                     "system"
                 ],
                 "title": "LogStream"
+            },
+            "LoginMethod": {
+                "type": "string",
+                "description": "How the first step of a login was passed.\n",
+                "enum": [
+                    "password",
+                    "github",
+                    "google"
+                ],
+                "title": "LoginMethod"
             },
             "LoginRequest": {
                 "type": "object",
@@ -38031,14 +38777,14 @@
                     },
                     "redeploy_required": {
                         "type": "boolean",
-                        "description": "True while the serving deployment was created with another deploy-relevant configuration: branch, port,\nbuild configuration, replicas, environment variables, or the attached database or bucket (attaching,\ndetaching, and a rotated password or key). Changing a value back makes it false again."
+                        "description": "True while the serving deployment was created with another deploy-relevant configuration: branch, port,\nbuild configuration, replicas, environment variables, or the attached database or bucket (attaching,\ndetaching, and a rotated password or key). Changing a value back makes it false again, except that a\npersonal access token always sees true once a token wrote a variable since, whatever the value."
                     },
                     "pending_changes": {
                         "type": [
                             "object",
                             "null"
                         ],
-                        "description": "What a redeploy would apply, by name and kind, never a value: the project's variables added, changed, and\nremoved, the settings that differ, worker processes (empty lists while workers are off), and attached\nresources (`attached`, `detached`, `replaced`, or `updated` for a rotated password or key). Compared with\nthe active deployment `deployment_sequence`. Null while `redeploy_required` is false, when that deployment\nwas created before Sakala recorded what it ran with, and when no list would hold anything (a feature flag\nturned off since): show the plain notice then. A change set back to its old value is not listed. See docs/API_CONVENTIONS.md#perubahan-yang-menunggu-deploy.",
+                        "description": "What a redeploy would apply, by name and kind, never a value: the project's variables added, changed, and\nremoved, the settings that differ, worker processes (empty lists while workers are off), and attached\nresources (`attached`, `detached`, `replaced`, or `updated` for a rotated password or key). Compared with\nthe active deployment `deployment_sequence`. Null while `redeploy_required` is false, when that deployment\nwas created before Sakala recorded what it ran with, and when no list would hold anything (a feature flag\nturned off since): show the plain notice then. A change set back to its old value is not listed, except\nthat a personal access token always sees a variable a token wrote since in `changed`. See docs/API_CONVENTIONS.md#perubahan-yang-menunggu-deploy.",
                         "properties": {
                             "deployment_id": {
                                 "type": "string"
@@ -39041,6 +39787,19 @@
                 ],
                 "title": "ProvisionedAgentResource"
             },
+            "RecentAuthenticationResource": {
+                "type": "object",
+                "properties": {
+                    "expires_at": {
+                        "type": "string",
+                        "description": "Until when this session may do what asks for a confirmation."
+                    }
+                },
+                "required": [
+                    "expires_at"
+                ],
+                "title": "RecentAuthenticationResource"
+            },
             "ReconcileProjectRequest": {
                 "type": "object",
                 "properties": {
@@ -39076,6 +39835,22 @@
                     "restore_route"
                 ],
                 "title": "ReconcileWorkloadAction"
+            },
+            "RecoveryCodesResource": {
+                "type": "object",
+                "properties": {
+                    "recovery_codes": {
+                        "type": "array",
+                        "description": "Shown this once; only their hashes are kept.",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "recovery_codes"
+                ],
+                "title": "RecoveryCodesResource"
             },
             "RegenerateApiTokenRequest": {
                 "type": "object",
@@ -41011,6 +41786,121 @@
                 ],
                 "title": "TimeRangeResource"
             },
+            "TwoFactorChallengeRequest": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "description": "The 6 digits the authenticator app shows. Send this or `recovery_code`."
+                    },
+                    "recovery_code": {
+                        "type": "string",
+                        "description": "One of the recovery codes, for example `7K2QM-X9D4T`.",
+                        "pattern": "^[0-9A-HJKMNP-TV-Z]{5}-[0-9A-HJKMNP-TV-Z]{5}$"
+                    }
+                },
+                "title": "TwoFactorChallengeRequest"
+            },
+            "TwoFactorChallengeResource": {
+                "type": "object",
+                "properties": {
+                    "code": {
+                        "type": "string",
+                        "const": "TWO_FACTOR_REQUIRED"
+                    },
+                    "methods": {
+                        "type": "array",
+                        "description": "What the challenge accepts.",
+                        "items": {
+                            "$ref": "#/components/schemas/TwoFactorMethod"
+                        }
+                    },
+                    "via": {
+                        "description": "How the first step was passed.",
+                        "$ref": "#/components/schemas/LoginMethod"
+                    },
+                    "expires_in": {
+                        "type": "integer",
+                        "description": "Seconds left before the login has to start again."
+                    }
+                },
+                "required": [
+                    "code",
+                    "methods",
+                    "via",
+                    "expires_in"
+                ],
+                "title": "TwoFactorChallengeResource"
+            },
+            "TwoFactorEnrolmentResource": {
+                "type": "object",
+                "properties": {
+                    "secret": {
+                        "type": "string",
+                        "description": "Base32, for typing into the app by hand."
+                    },
+                    "otpauth_uri": {
+                        "type": "string",
+                        "description": "The `otpauth://` address to show as a QR code."
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "description": "When the secret stops waiting for its first code."
+                    }
+                },
+                "required": [
+                    "secret",
+                    "otpauth_uri",
+                    "expires_at"
+                ],
+                "title": "TwoFactorEnrolmentResource"
+            },
+            "TwoFactorMethod": {
+                "type": "string",
+                "description": "What an account with a second factor can answer a challenge with.\n",
+                "enum": [
+                    "totp",
+                    "recovery_code"
+                ],
+                "title": "TwoFactorMethod"
+            },
+            "TwoFactorStatusResource": {
+                "type": "object",
+                "properties": {
+                    "available": {
+                        "type": "boolean",
+                        "description": "Whether an account may enrol here (SAKALA_TWO_FACTOR_ENABLED)."
+                    },
+                    "enabled": {
+                        "type": "boolean",
+                        "description": "Whether this account signs in with a second factor, also while `available` is false."
+                    },
+                    "confirmed_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "recovery_codes_generated_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "recovery_codes_remaining": {
+                        "type": "integer",
+                        "description": "Unused codes; 0 while two-factor authentication is off."
+                    }
+                },
+                "required": [
+                    "available",
+                    "enabled",
+                    "confirmed_at",
+                    "recovery_codes_generated_at",
+                    "recovery_codes_remaining"
+                ],
+                "title": "TwoFactorStatusResource"
+            },
             "UnreadNotificationCountResource": {
                 "type": "object",
                 "properties": {
@@ -42761,6 +43651,33 @@
                     }
                 }
             },
+            "TwoFactorChallengeExpiredException": {
+                "description": "This session has no login waiting for a second factor: it never had one, 5 minutes passed, or the account changed its password or two-factor setting meanwhile. Sign in again from the start.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview, in Indonesian."
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "description": "This session has no login waiting for a second factor: it never had one, 5 minutes passed, or the account changed its password or two-factor setting meanwhile. Sign in again from the start.",
+                                    "enum": [
+                                        "TWO_FACTOR_CHALLENGE_EXPIRED"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "code"
+                            ]
+                        }
+                    }
+                }
+            },
             "AuthenticationException": {
                 "description": "Unauthenticated",
                 "content": {
@@ -42775,6 +43692,94 @@
                             },
                             "required": [
                                 "message"
+                            ]
+                        }
+                    }
+                }
+            },
+            "RecentAuthenticationRequiredException": {
+                "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in at the provider again.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview, in Indonesian."
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in at the provider again.",
+                                    "enum": [
+                                        "REAUTHENTICATION_REQUIRED"
+                                    ]
+                                },
+                                "methods": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "code",
+                                "methods"
+                            ]
+                        }
+                    }
+                }
+            },
+            "TwoFactorAlreadyEnabledException": {
+                "description": "Two-factor authentication is already on for this account. Disable it first to set up another authenticator.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview, in Indonesian."
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "description": "Two-factor authentication is already on for this account. Disable it first to set up another authenticator.",
+                                    "enum": [
+                                        "TWO_FACTOR_ALREADY_ENABLED"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "code"
+                            ]
+                        }
+                    }
+                }
+            },
+            "TwoFactorNotEnabledException": {
+                "description": "Two-factor authentication is not on for this account.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview, in Indonesian."
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "description": "Two-factor authentication is not on for this account.",
+                                    "enum": [
+                                        "TWO_FACTOR_NOT_ENABLED"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "code"
                             ]
                         }
                     }

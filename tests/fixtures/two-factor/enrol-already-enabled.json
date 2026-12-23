@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Verifikasi dua langkah sudah aktif di akun ini. Matikan dulu kalau mau menggantinya.",
+		"code": "TWO_FACTOR_ALREADY_ENABLED"
+	}
+}

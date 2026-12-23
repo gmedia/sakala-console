@@ -27,6 +27,8 @@ async function mockAccount(page: Page, overrides: Record<string, unknown> = {}) 
 			data: { email_delivery_enabled: true, providers: { github: true, google: false }, legal }
 		})
 	);
+	// An API from before two-factor authentication.
+	await page.route('**/api/v1/auth/two-factor', (route) => json(route, { message: '' }, 404));
 	await page.route('**/api/v1/app/notifications/unread-count', (route) =>
 		json(route, { data: { count: 0 } })
 	);

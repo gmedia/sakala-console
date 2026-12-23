@@ -30,8 +30,11 @@
 	import { useLogin } from '$lib/features/auth/mutations';
 	import {
 		consumeAccountDeletedNotice,
-		consumeSessionEndedNotice
+		consumeSessionEndedNotice,
+		consumeTwoFactorDisabledNotice
 	} from '$lib/features/auth/session-notice';
+	import { challengePath } from '$lib/features/two-factor/challenge';
+	import { TWO_FACTOR_COPY } from '$lib/features/two-factor/copy';
 	import { ApiError, NetworkError } from '$lib/api/errors';
 
 	/** Older links ask for the email form with `?method=email`; it is always here now, so it gets focus. */
@@ -53,6 +56,7 @@
 	const loginMutation = useLogin();
 	const sessionEnded = consumeSessionEndedNotice();
 	const accountDeleted = consumeAccountDeletedNotice();
+	const twoFactorDisabled = consumeTwoFactorDisabledNotice();
 
 	const authOptions = useAuthOptions();
 	const availability = $derived(resolveAuthAvailability(authOptions));
@@ -173,12 +177,16 @@
 		}
 
 		try {
-			await loginMutation.mutateAsync({
+			const result = await loginMutation.mutateAsync({
 				email: email.trim(),
 				password
 			});
 
 			const returnTo = page.url.searchParams.get('returnTo');
+			if (result.status === 'two_factor_required') {
+				goto(resolve(challengePath(returnTo) as '/login/verifikasi'));
+				return;
+			}
 			if (isValidInternalPath(returnTo)) {
 				goto(resolve(returnTo as '/projects'));
 			} else {
@@ -302,6 +310,15 @@
 				role="status"
 			>
 				Sesi kamu berakhir, silakan masuk lagi.
+			</p>
+		{/if}
+
+		{#if twoFactorDisabled}
+			<p
+				class="rounded-control border border-primary/30 bg-primary-50 p-3 text-sm font-medium text-foreground"
+				role="status"
+			>
+				{TWO_FACTOR_COPY.turnedOff}
 			</p>
 		{/if}
 
