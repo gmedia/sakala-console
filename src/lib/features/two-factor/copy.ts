@@ -42,7 +42,7 @@ export const TWO_FACTOR_COPY = {
 		'Kode berganti setiap 30 detik. Pakai yang sedang tampil, dan pastikan jam HP-mu diatur otomatis.',
 		'HP hilang atau aplikasinya terhapus? Pakai salah satu kode cadangan yang kamu simpan.'
 	],
-	/** Followed by a link to the terms, whose Kontak section every installation publishes. */
+	/** Followed by a link to the terms (`PUBLIC_TERMS_URL`), whose Kontak section has the address. */
 	troubleNoCodes:
 		'Kode cadangan juga tidak ada? Tulis ke admin Sakala dari alamat email akunmu. Alamatnya ada di bagian Kontak',
 	troubleTerms: 'Syarat Layanan',
@@ -91,7 +91,7 @@ export const TWO_FACTOR_COPY = {
 	enrolmentExpired: 'Kode QR tadi sudah tidak berlaku. Tekan Aktifkan untuk membuat yang baru.',
 	enrolmentLeaving:
 		'Kodemu sedang diperiksa. Kode cadangan hanya tampil sekali, di sini, setelah pemeriksaan selesai.',
-	leaveAnyway: 'Tetap pergi',
+	leaveAnyway: 'Pergi saja',
 	/** Turned on, but the answer with the recovery codes never arrived. */
 	codesNeverSeen:
 		'Verifikasi dua langkah sudah aktif, tapi kode cadangannya belum sempat tampil. Buat ulang kode cadangan sekarang.',

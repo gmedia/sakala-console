@@ -9,6 +9,7 @@
 	import { saveFile } from '$lib/utils/download';
 	import { RECOVERY_CODES_FILE_NAME, recoveryCodesFile } from '../codes';
 	import { TWO_FACTOR_COPY as COPY } from '../copy';
+	import { noteCodesSeen } from '../unseen-codes';
 
 	type Props = {
 		/** Shown this once. The parent's state is their only copy, dropped by `onDone`. */
@@ -35,6 +36,7 @@
 
 	$effect(() => {
 		heading?.focus();
+		noteCodesSeen();
 		return () => clearTimeout(resetTimer);
 	});
 

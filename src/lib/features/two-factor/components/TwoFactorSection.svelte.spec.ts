@@ -38,6 +38,7 @@ const codesLeft = (left: number) => async () => {
 };
 
 beforeEach(() => {
+	sessionStorage.clear();
 	vi.mocked(goto).mockReset();
 	client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 	answers = {

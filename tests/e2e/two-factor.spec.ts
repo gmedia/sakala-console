@@ -137,6 +137,31 @@ test('turns it on, signs in with a code and with a recovery code, and turns it o
 	await expect(page).toHaveURL(/\/projects$/);
 });
 
+test('says the recovery codes were never shown, also after signing in again', async ({ page }) => {
+	await mockEveryRoute(page);
+	const api = await mockTwoFactorApi(page);
+	api.loseConfirm = true;
+	await page.goto(ACCOUNT_TAB);
+	await turnOn(page).click();
+	await appCode(page).fill(MOCK_CODE);
+	await page.keyboard.press('Enter');
+
+	// The API replaced the session, so the Console has to ask for a login.
+	await expect(page).toHaveURL(/\/login\?returnTo=/);
+	await signInWithPassword(page);
+	await page.keyboard.type(MOCK_CODE);
+	await page.keyboard.press('Enter');
+	await expect(page).toHaveURL(/tab=account/);
+	await expect(section(page)).toContainText('kode cadangannya belum sempat tampil');
+
+	await section(page).getByRole('button', { name: 'Buat ulang kode cadangan' }).click();
+	await page.getByRole('dialog').getByRole('button', { name: 'Buat ulang', exact: true }).click();
+	await page.getByRole('checkbox', { name: 'Kode cadangan ini sudah kusimpan.' }).check();
+	await page.getByRole('button', { name: 'Selesai' }).click();
+	await expect(section(page)).toContainText('10 dari 10 kode cadangan tersisa');
+	await expect(page.getByTestId('recovery-codes-unseen')).toHaveCount(0);
+});
+
 for (const [via, landing] of [
 	['github', '/auth/github/callback'],
 	['google', '/dashboard']

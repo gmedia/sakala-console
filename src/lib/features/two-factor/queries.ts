@@ -3,7 +3,7 @@ import { goto } from '$app/navigation';
 import { resolve } from '$app/paths';
 import { ApiError } from '$lib/api/errors';
 import { queryKeys } from '$lib/api/query-keys';
-import { logout, submitTwoFactorChallenge } from '$lib/api/resources/auth';
+import { logout, submitTwoFactorChallenge, type CurrentUser } from '$lib/api/resources/auth';
 import {
 	confirmIdentity,
 	confirmTwoFactorEnrolment,
@@ -19,6 +19,7 @@ import {
 import { forgetSession, noteTwoFactorDisabled } from '$lib/features/auth/session-notice';
 import { disconnectEcho } from '$lib/realtime/echo';
 import { toPendingChallenge } from './challenge';
+import { expectCodes } from './unseen-codes';
 
 /*
  * Codes, passwords, secrets, and recovery codes never enter TanStack Query, which would keep them
@@ -74,6 +75,11 @@ function useRefreshStatus() {
 	return () => client.invalidateQueries({ queryKey: queryKeys.auth.twoFactor });
 }
 
+function useAccountId() {
+	const client = useQueryClient();
+	return () => client.getQueryData<CurrentUser>(queryKeys.auth.currentUser)?.id;
+}
+
 export function createStartEnrolmentMutation(reveal: (enrolment: TwoFactorEnrolment) => void) {
 	const refresh = useRefreshStatus();
 	return createMutation(() => ({
@@ -88,16 +94,19 @@ export function createConfirmEnrolmentMutation(
 	reveal: (codes: string[]) => void
 ) {
 	const refresh = useRefreshStatus();
+	const accountId = useAccountId();
 	return createMutation(() => ({
-		mutationFn: async () => reveal(await confirmTwoFactorEnrolment(read())),
+		mutationFn: async () =>
+			reveal(await expectCodes(accountId(), () => confirmTwoFactorEnrolment(read()))),
 		onSettled: refresh
 	}));
 }
 
 export function createRegenerateCodesMutation(reveal: (codes: string[]) => void) {
 	const refresh = useRefreshStatus();
+	const accountId = useAccountId();
 	return createMutation(() => ({
-		mutationFn: async () => reveal(await regenerateRecoveryCodes()),
+		mutationFn: async () => reveal(await expectCodes(accountId(), regenerateRecoveryCodes)),
 		onSettled: refresh
 	}));
 }

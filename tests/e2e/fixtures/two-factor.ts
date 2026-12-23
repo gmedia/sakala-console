@@ -56,6 +56,8 @@ export async function mockTwoFactorApi(
 		via: options.via ?? 'password',
 		/** Like a login longer than 15 minutes ago: the next sensitive step asks for a proof. */
 		stale: false,
+		/** The next first code turns it on, but the answer, with the new session cookie, is lost. */
+		loseConfirm: false,
 		unused: options.enabled ? [...MOCK_RECOVERY_CODES] : [],
 		sent: [] as { path: string; method: string; body: unknown }[]
 	};
@@ -150,7 +152,13 @@ export async function mockTwoFactorApi(
 			const path = new URL(request.url()).pathname.replace(/^.*\/api\/v1\/auth\//, '');
 			const body = request.postData() ? request.postDataJSON() : {};
 			state.sent.push({ path, method: request.method(), body });
-			return reply(route, answer(`${request.method()} ${path}`, body));
+			const answered = answer(`${request.method()} ${path}`, body);
+			if (state.loseConfirm && path === 'two-factor/confirm') {
+				state.loseConfirm = false;
+				state.session = 'guest';
+				return route.abort('connectionreset');
+			}
+			return reply(route, answered);
 		}
 	);
 

@@ -97,7 +97,7 @@ const stepUp = createStepUp(); await stepUp.run(() => mutation.mutateAsync());
 
 Dialog meminta bukti sesuai `methods` (kode, kode cadangan, kata sandi, atau masuk ulang lewat provider), lalu aksinya diulang. Dialog yang ditutup menolak dengan `StepUpCancelledError`. Hapus akun tidak memakai ini: `REAUTHENTICATION_REQUIRED` di sana tidak membawa `methods`.
 
-**Yang rahasia.** Secret, `otpauth_uri`, kode, dan kode cadangan hanya ada di state component langkah itu. Mutation tidak menerimanya sebagai variabel dan tidak mengembalikannya sebagai hasil (`read` dan `reveal` di `queries.ts`), karena TanStack Query menyimpan keduanya beberapa menit. Kode QR digambar di browser dengan `uqr`. Tidak satu pun ditulis ke storage, alamat, atau log.
+**Yang rahasia.** Secret, `otpauth_uri`, kode, dan kode cadangan hanya ada di state component langkah itu. Mutation tidak menerimanya sebagai variabel dan tidak mengembalikannya sebagai hasil (`read` dan `reveal` di `queries.ts`), karena TanStack Query menyimpan keduanya beberapa menit. Kode QR digambar di browser dengan `uqr`. Tidak satu pun ditulis ke storage, alamat, atau log. Yang disimpan hanya tanda di `sessionStorage` berisi ID akun (`unseen-codes.ts`) bahwa kode cadangan diminta tetapi belum pernah tampil, misalnya karena jawabannya hilang di jalan. Pengaktifan mengganti session, jadi orangnya bisa harus masuk lagi dulu; tanda itu membuat halaman akun memintanya membuat ulang kode cadangan.
 
 ### Pilihan Masuk dan Pengiriman Email
 

@@ -23,6 +23,7 @@
 		createTwoFactorStatusQuery
 	} from '../queries';
 	import { createStepUp, StepUpCancelledError } from '../step-up.svelte';
+	import { hasUnseenCodes } from '../unseen-codes';
 	import RecoveryCodesPanel from './RecoveryCodesPanel.svelte';
 	import StepUpDialog from './StepUpDialog.svelte';
 	import TwoFactorEnrolment from './TwoFactorEnrolment.svelte';
@@ -52,6 +53,10 @@
 
 	const busy = $derived(start.isPending || regenerate.isPending || disable.isPending);
 	const codesLeft = $derived(status?.recovery_codes_remaining ?? 0);
+	/** Read again with every status and step, which is when it can have changed. */
+	const codesUnseen = $derived(
+		step.name === 'overview' && status?.enabled === true && hasUnseenCodes(currentUser.data?.id)
+	);
 
 	/**
 	 * Hidden until the API says it is offered here or in use, so nothing shows up and goes away. A
@@ -164,7 +169,13 @@
 				<Button size="sm" variant="secondary" onclick={() => query.refetch()}>{COPY.retry}</Button>
 			</div>
 		{:else}
-			{#if status.enabled && codesLeft <= LOW_RECOVERY_CODES}
+			{#if codesUnseen}
+				{#if !error}
+					<p class="text-sm text-warning-dark" data-testid="recovery-codes-unseen">
+						{COPY.codesNeverSeen}
+					</p>
+				{/if}
+			{:else if status.enabled && codesLeft <= LOW_RECOVERY_CODES}
 				<p class="text-sm text-warning-dark" data-testid="recovery-codes-low">
 					{codesLeft === 0 ? COPY.codesGone : COPY.codesLow}
 				</p>
