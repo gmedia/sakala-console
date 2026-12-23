@@ -17,7 +17,7 @@
 		abuseCategoryLabel,
 		abuseReportsEnabled,
 		isAppealReport,
-		looksLikeEmail,
+		isReportSearch,
 		queueStatusParams,
 		showHiddenCharacters
 	} from '../../abuse';
@@ -60,7 +60,7 @@
 	const list = $derived.by(() => {
 		const state = readListState(url.search, SPEC);
 		// An address typed straight into the URL is not sent either.
-		return looksLikeEmail(state.search) ? { ...state, search: '' } : state;
+		return isReportSearch(state.search) ? state : { ...state, search: '' };
 	});
 	const listQuery = createAbuseReportsQuery(
 		() => {
@@ -89,7 +89,7 @@
 	let refusedSearch = $state(false);
 
 	function search(value: string) {
-		refusedSearch = looksLikeEmail(value);
+		refusedSearch = !isReportSearch(value);
 		if (!refusedSearch) url.update({ search: value }, { replace: true });
 	}
 </script>
@@ -112,6 +112,12 @@
 
 {#if limitsQuery.isPending}
 	<div class="skeleton h-40 w-full rounded-card" role="status" aria-label="Memuat"></div>
+{:else if limitsQuery.isError && !limitsQuery.data}
+	<AdminError
+		error={limitsQuery.error}
+		what="antrean laporan"
+		onRetry={() => limitsQuery.refetch()}
+	/>
 {:else if !enabled || turnedOff}
 	<EmptyState icon={AbuseReportIcon} title={ABUSE_COPY.off} description={ABUSE_COPY.offText} />
 {:else}
@@ -174,7 +180,7 @@
 					</ListToolbar>
 					{#if refusedSearch}
 						<p role="status" class="mt-2 text-sm text-warning-dark">
-							Email tidak bisa dicari. Pakai nomor laporan atau host.
+							Cari dengan nomor laporan atau host. Nama dan email pelapor tidak bisa dicari.
 						</p>
 					{/if}
 				</div>
@@ -207,7 +213,15 @@
 				description={hasFilters
 					? 'Ubah pencarian atau hapus filter.'
 					: 'Laporan baru dan banding muncul di sini.'}
-			/>
+			>
+				{#snippet action()}
+					{#if list.search && !list.status}
+						<Button variant="secondary" onclick={() => url.update({ status: 'all' })}
+							>Cari juga yang sudah ditutup</Button
+						>
+					{/if}
+				{/snippet}
+			</EmptyState>
 		{:else}
 			<div class="flex min-w-0 flex-col" aria-busy={listQuery.isPlaceholderData}>
 				<ul class="flex flex-col gap-3" aria-label="Laporan">

@@ -9,7 +9,7 @@ import {
 	eventTitle,
 	isUrgentReport,
 	lockRequested,
-	looksLikeEmail,
+	isReportSearch,
 	openableUrl,
 	queueStatusParams,
 	reportedUrlProblem,
@@ -57,8 +57,9 @@ describe('abuse reports', () => {
 	});
 
 	it('knows an email address, which must not become part of the URL', () => {
-		expect(looksLikeEmail('rani@example.test')).toBe(true);
-		expect(looksLikeEmail('LP-7KQ2M9XWTB')).toBe(false);
+		expect(isReportSearch('rani@example.test')).toBe(false);
+		expect(isReportSearch('Rani Pelapor')).toBe(false);
+		expect(isReportSearch(' LP-7KQ2M9XWTB ')).toBe(true);
 	});
 });
 
@@ -102,7 +103,7 @@ describe('what a refusal means', () => {
 		['refused-is-appeal', /Ini banding/],
 		['refused-not-appeal', /bukan banding/],
 		['refused-domain-state', /menjadi "Nonaktif"/],
-		['refused-bucket-state', /prosesnya masih berjalan/],
+		['refused-bucket-state', /masih berjalan di node/],
 		['list-off', /dimatikan di server/]
 	])('%s is stale, says why, and that nothing ran', (name, text) => {
 		const { kind, message } = problem(name);

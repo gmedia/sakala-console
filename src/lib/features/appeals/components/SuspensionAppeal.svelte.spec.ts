@@ -93,10 +93,18 @@ describe('SuspensionAppeal', () => {
 		await expect.element(page.getByTestId('current-appeal')).not.toBeInTheDocument();
 	});
 
-	it('keeps the words when someone else was first', async () => {
+	it.each([
+		['sent too late', true],
+		['still being typed', false]
+	])('keeps words that were %s when someone else was first', async (_when, sent) => {
 		send.mockRejectedValue(errorFromAbuseFixture('appeal-already-open'));
 		const host = await show();
-		await write('Pesanku sendiri.');
+		if (sent) {
+			await write('Pesanku sendiri.');
+		} else {
+			await page.getByRole('button', { name: 'Ajukan banding' }).click();
+			await userEvent.fill(field(), 'Pesanku sendiri.');
+		}
 		// The host has a prop named `props`, so the options form says which one is meant.
 		await host.rerender({
 			props: {

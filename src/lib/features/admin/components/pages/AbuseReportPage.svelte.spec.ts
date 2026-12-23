@@ -353,3 +353,34 @@ describe('an appeal', () => {
 			.not.toBeInTheDocument();
 	});
 });
+
+describe('after a review', () => {
+	it('still offers the one other project of an owner', async () => {
+		show('report-suspended');
+		await page.getByRole('button', { name: 'Tangguhkan 1 proyek milik Dimas Pemilik' }).click();
+		await expect.element(dialog()).toHaveTextContent('Tangguhkan 1 proyek?');
+	});
+
+	it('cuts a long address, but never its host', async () => {
+		const report = detail('report');
+		report.report.target_url = `https://bank.example${'a'.repeat(1900)}@jahat.example/`;
+		vi.mocked(getAbuseReport).mockResolvedValue(report);
+		render(QueryTestHost, { props: { component: AbuseReportPage, props: { id: 'r' } } });
+		await expect.element(page.getByText('Host: jahat.example')).toBeVisible();
+		const address = page.getByTestId('reported-address');
+		expect(address.element().textContent?.trim().length).toBeLessThan(150);
+		await page.getByRole('button', { name: 'Tampilkan semua' }).click();
+		await expect.element(address).toHaveTextContent(report.report.target_url);
+	});
+
+	it('takes a target that is no longer part of the report as an old page', async () => {
+		show('report');
+		vi.mocked(suspendOwnerProjects).mockRejectedValue(errorFromAbuseFixture('refused-owner'));
+		await page.getByRole('button', { name: /proyek milik/ }).click();
+		await dialog().getByRole('button', { name: 'Tangguhkan 2 proyek' }).click();
+		await expect
+			.element(page.getByRole('button', { name: 'Muat ulang laporan' }).last())
+			.toBeVisible();
+		await expect.element(page.getByTestId('report-action-stale')).toBeVisible();
+	});
+});

@@ -1,5 +1,11 @@
 import type { BadgeTone } from '$lib/components/ui/Badge.svelte';
-import { ABUSE_ERROR_CODES, ApiError, getErrorMessage, wasUnanswered } from '$lib/api/errors';
+import {
+	ABUSE_ERROR_CODES,
+	ApiError,
+	getErrorMessage,
+	getFieldError,
+	wasUnanswered
+} from '$lib/api/errors';
 import { parseAbuseRefusal } from '$lib/api/resources/abuse-refusals';
 import type {
 	AbuseCategory,
@@ -133,10 +139,10 @@ export function queueStatusParams(status: string): { open?: string; status?: str
 }
 
 /**
- * Whether the search box holds an email address. The API searches reference and host only, so it
- * would find nothing, and a reporter's address must not end up in the page's URL.
+ * Whether the text can be a report's reference or host, the only things the API searches. Neither
+ * holds a space or an `@`; a reporter's name or address does, and must not end up in the page's URL.
  */
-export const looksLikeEmail = (text: string) => text.includes('@');
+export const isReportSearch = (text: string) => !/[@\s]/.test(text.trim());
 
 /**
  * The address to open after the warning, or null when it is not a web address. Only http and https:
@@ -257,6 +263,11 @@ const STALE_CODES: readonly string[] = [
 	ABUSE_ERROR_CODES.targetState
 ];
 
+/** The page offered this target itself, so a refusal of it means that the match has changed. */
+const TARGET_FIELDS = ['domain_id', 'bucket_id', 'valkey_id', 'user_id'];
+export const isTargetRefusal = (error: unknown) =>
+	TARGET_FIELDS.some((field) => Boolean(getFieldError(error, field)));
+
 /** `safeToRepeat`: the request carried an Idempotency-Key, so sending it again cannot act twice. */
 export function describeAbuseProblem(
 	error: unknown,
@@ -279,6 +290,13 @@ export function describeAbuseProblem(
 	}
 	if (error.code && STALE_CODES.includes(error.code)) {
 		return { kind: 'stale', message: staleMessage(error) };
+	}
+	if (isTargetRefusal(error)) {
+		return {
+			kind: 'stale',
+			message:
+				'Yang dituju bukan lagi bagian dari laporan ini. Mungkin laporannya baru dihubungkan ke proyek lain. Tidak ada yang dijalankan.'
+		};
 	}
 	if (error.status === 404) {
 		return {
@@ -313,10 +331,14 @@ function staleMessage(error: ApiError): string {
 			return `Ini laporan, bukan banding. ${nothing}`;
 		default: {
 			const status = parseAbuseRefusal(ABUSE_ERROR_CODES.targetState, error.details)?.target_status;
+			// Still what it was when offered: another lock or unlock is on its way to the node.
+			if (status === 'ready') {
+				return `Penguncian atau pembukaannya masih berjalan di node. ${nothing}`;
+			}
 			const label = status
 				? (CUSTOM_DOMAIN_STATUS_LABELS[status] ?? resourceStatusLabel(status))
 				: null;
-			return `Statusnya sudah berubah${label ? ` menjadi "${label}"` : ''}, atau prosesnya masih berjalan. ${nothing}`;
+			return `Statusnya sudah berubah${label ? ` menjadi "${label}"` : ''}. ${nothing}`;
 		}
 	}
 }

@@ -54,7 +54,7 @@
 		(attempted || tooLong ? appealProblem(message, maxLength) : null) ?? serverProblem
 	);
 	/** Typed, but someone else's appeal got there first: kept, so it is not lost. */
-	const unsent = $derived(refusal?.kind === 'open' && status === 'waiting' ? message.trim() : '');
+	const unsent = $derived(writing && !sending && status === 'waiting' ? message.trim() : '');
 
 	async function start() {
 		writing = true;
@@ -119,7 +119,7 @@
 </script>
 
 <LeaveGuard
-	dirty={writing && message.trim() !== ''}
+	dirty={writing && status !== 'lifted' && message.trim() !== ''}
 	keepsInput={samePage}
 	description={APPEAL_COPY.leave}
 />
@@ -204,7 +204,7 @@
 				class="flex flex-col items-start gap-2 rounded-control border border-warning/30 bg-accent-soft p-3"
 				data-testid="unsent-appeal"
 			>
-				<p role="alert" class="text-sm text-foreground">{refusal?.message}</p>
+				<p role="alert" class="text-sm text-foreground">{APPEAL_COPY.overtaken}</p>
 				{@render words(unsent)}
 				<div class="flex flex-wrap gap-2">
 					<Button

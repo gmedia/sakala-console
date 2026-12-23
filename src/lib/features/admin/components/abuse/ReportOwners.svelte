@@ -23,6 +23,8 @@
 	</h2>
 	{#each detail.owners as owner (owner.id)}
 		{@const active = ownerProjectsToSuspend(owner)}
+		<!-- The reported project alone has its own button above. -->
+		{@const offered = active.some((project) => project.id !== detail.report.project?.id)}
 		<div class="flex min-w-0 flex-col gap-2" data-testid="report-owner">
 			<a
 				href={resolve(`/admin/users/${String(owner.id)}`)}
@@ -52,14 +54,14 @@
 					</li>
 				{/each}
 			</ul>
-			{#if onSuspendAll && active.length > 1}
+			{#if onSuspendAll && offered}
 				<Button
 					variant="secondary"
 					class="self-start max-sm:w-full"
 					onclick={() => onSuspendAll(owner)}
 					aria-label={`Tangguhkan ${active.length} proyek milik ${owner.name}`}
 				>
-					Tangguhkan {active.length} proyeknya...
+					Tangguhkan {active.length} proyek...
 				</Button>
 			{/if}
 		</div>

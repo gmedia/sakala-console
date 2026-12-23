@@ -66,7 +66,7 @@ describe('AbuseReportsPage', () => {
 			page.getByLabelText('Cari nomor laporan atau host'),
 			'pelapor@example.test'
 		);
-		await expect.element(page.getByText(/Email tidak bisa dicari/)).toBeVisible();
+		await expect.element(page.getByText(/Nama dan email pelapor/)).toBeVisible();
 		expect(goto).not.toHaveBeenCalled();
 	});
 
@@ -78,6 +78,20 @@ describe('AbuseReportsPage', () => {
 		await expect.element(page.getByText('Laporan penyalahgunaan tidak aktif')).toBeVisible();
 		await expect.element(page.getByRole('link', { name: 'Catat laporan' })).not.toBeInTheDocument();
 		expect(listAbuseReports).not.toHaveBeenCalled();
+	});
+
+	it('does not call an unanswered question switched off', async () => {
+		vi.mocked(getPilotLimits).mockRejectedValueOnce(new NetworkError());
+		show();
+		await page.getByRole('button', { name: /Coba lagi/ }).click();
+		await expect.element(page.getByTestId('abuse-report').first()).toBeVisible();
+	});
+
+	it('offers closed reports when an open one was not found', async () => {
+		vi.mocked(listAbuseReports).mockResolvedValue(list('list-empty'));
+		show('?search=LP-7KQ2M9XWTB');
+		await page.getByRole('button', { name: 'Cari juga yang sudah ditutup' }).click();
+		expect(vi.mocked(goto).mock.calls[0][0]).toBe('/admin/abuse?search=LP-7KQ2M9XWTB&status=all');
 	});
 
 	it('reads a 404 as switched off since, not as a failure', async () => {

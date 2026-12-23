@@ -358,9 +358,11 @@ describe('ProjectHeaderBanner, a suspension', () => {
 		return { id, name, slug, type };
 	};
 	const captured = (name: string, role = 'member') => {
-		const { status, suspension, runtime_status } = getAbuseFixture<{
-			data: { status: string; suspension: unknown; runtime_status: string };
-		}>(name).body.data;
+		const { status, suspension, runtime_status } = (
+			getAbuseFixture(name).body as {
+				data: { status: string; suspension: unknown; runtime_status: string };
+			}
+		).data;
 		project = { ...baseProject, status, suspension, runtime_status, workspace: team(role) };
 	};
 	const reply = (name: string): Reply => {

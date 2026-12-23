@@ -63,7 +63,7 @@ test.describe('the queue', () => {
 
 		const before = calls.length;
 		await page.getByLabel('Cari nomor laporan atau host').fill(REPORTER.email);
-		await expect(page.getByText('Email tidak bisa dicari')).toBeVisible();
+		await expect(page.getByText('Nama dan email pelapor tidak bisa dicari')).toBeVisible();
 		expect(page.url()).not.toContain('rani');
 		expect(calls.slice(before).filter((call) => call.search.has('search'))).toEqual([]);
 
@@ -126,6 +126,25 @@ test.describe('a phishing report on a phone', () => {
 			reason: report.reason_template
 		});
 		expect(sent[0].headers['idempotency-key']).toMatch(/^[\da-f-]{36}$/);
+	});
+});
+
+test.describe('an address as long as the API takes, on a phone', () => {
+	test.use({ viewport: { width: 320, height: 640 } });
+
+	test('does not push the project and its button away', async ({ page }) => {
+		await mockAbuseAdminApi(page);
+		const long = capturedAbuse<{ data: { report: { target_url: string } } }>('report');
+		long.body.data.report.target_url = `https://bank-masuk.sakala.app/?q=${'x'.repeat(2010)}`;
+		await page.route(/\/admin\/abuse-reports\/[^/?]+$/, (route) =>
+			route.fulfill({ contentType: 'application/json', body: JSON.stringify(long.body) })
+		);
+		await page.goto(reportUrl('report'));
+		await expect(page.getByText('Host: bank-masuk.sakala.app')).toBeVisible();
+		const button = page.getByRole('button', { name: 'Tangguhkan Bank Masuk' });
+		await expect(button).toBeVisible();
+		// Within a short flick of the first screen, where it was some three screens down.
+		expect((await button.boundingBox())!.y).toBeLessThan(800);
 	});
 });
 
@@ -206,6 +225,9 @@ test.describe('triage and recording', () => {
 
 		await page.getByLabel('Alamat yang dilaporkan').fill('bank-verifikasi.sakala.app/masuk');
 		await page.getByLabel('Kategori').selectOption('phishing');
+		// "Go" on a phone's keyboard searches; it does not save a half-written report.
+		await page.getByLabel('Cari proyek').press('Enter');
+		expect(calls.filter((call) => call.method === 'POST')).toEqual([]);
 		await page.getByLabel(/Email pelapor/).fill('budi@example.test');
 		await page.getByRole('button', { name: 'Simpan laporan' }).click();
 		await expect(page).toHaveURL(new RegExp(`/admin/abuse/${reportId('report-recorded')}$`));

@@ -58,13 +58,24 @@
 	data-testid={id}
 >
 	<legend class="mb-1.5 text-sm font-medium text-foreground">{legend}</legend>
-	<SearchInput
-		id={`${id}-search`}
-		bind:value={text}
-		placeholder={searchLabel}
-		debounce={300}
-		{onSearch}
-	/>
+	<!-- Enter searches here; it must not send the form this sits in. -->
+	<div
+		class="contents"
+		role="presentation"
+		onkeydown={(event) =>
+			event.key === 'Enter' &&
+			event.target instanceof HTMLInputElement &&
+			event.target.type !== 'radio' &&
+			event.preventDefault()}
+	>
+		<SearchInput
+			id={`${id}-search`}
+			bind:value={text}
+			placeholder={searchLabel}
+			debounce={300}
+			{onSearch}
+		/>
+	</div>
 	{#if shown.length > 0}
 		<div
 			class="flex max-h-56 flex-col divide-y divide-border overflow-y-auto rounded-control border border-border"

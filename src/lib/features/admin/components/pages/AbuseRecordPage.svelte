@@ -27,6 +27,7 @@
 	} from '../../abuse';
 	import { createRequestKey } from '../../idempotency';
 	import { createRecordAbuseReportMutation } from '../../mutations';
+	import AdminError from '../AdminError.svelte';
 	import AdminPageHeader from '../AdminPageHeader.svelte';
 	import ProjectPicker from '../abuse/ProjectPicker.svelte';
 	import type { PickerItem } from '../abuse/SearchPicker.svelte';
@@ -140,6 +141,12 @@
 
 {#if limitsQuery.isPending}
 	<div class="skeleton h-64 w-full" role="status" aria-label="Sedang memuat"></div>
+{:else if limitsQuery.isError && !limitsQuery.data}
+	<AdminError
+		error={limitsQuery.error}
+		what="setelan laporan"
+		onRetry={() => limitsQuery.refetch()}
+	/>
 {:else if !enabled}
 	<EmptyState icon={AbuseReportIcon} title={ABUSE_COPY.off} description={ABUSE_COPY.offText} />
 {:else}

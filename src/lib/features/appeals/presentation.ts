@@ -105,7 +105,7 @@ export function describeAppealRefusal(error: unknown): AppealRefusal {
 	if (error.code === ABUSE_ERROR_CODES.appealOpen) {
 		return {
 			kind: 'open',
-			message: 'Sudah ada banding yang menunggu keputusan, jadi pesanmu belum terkirim.'
+			message: APPEAL_COPY.overtaken
 		};
 	}
 	if (error.code === ABUSE_ERROR_CODES.appealUnavailable || isAppealUnavailable(error)) {
@@ -118,6 +118,7 @@ export function describeAppealRefusal(error: unknown): AppealRefusal {
 }
 
 export const APPEAL_COPY = {
+	overtaken: 'Sudah ada banding yang menunggu keputusan, jadi pesanmu belum terkirim.',
 	title: 'Banding',
 	invite: 'Kalau menurutmu ini keliru, minta admin meninjaunya lagi.',
 	start: 'Ajukan banding',

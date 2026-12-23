@@ -5,7 +5,7 @@
 		abuseCategoryLabel,
 		abuseStatus,
 		isAppealReport,
-		looksLikeEmail,
+		isReportSearch,
 		showHiddenCharacters
 	} from '../../abuse';
 	import { formatWibDateTime } from '../../format';
@@ -26,7 +26,7 @@
 	const RESULTS = 25;
 	let search = $state('');
 	const term = $derived(search.trim());
-	const blocked = $derived(looksLikeEmail(term));
+	const blocked = $derived(!isReportSearch(term));
 
 	// Without a search it lists the likely originals: the same project, or the same host.
 	const query = createAbuseReportsQuery(

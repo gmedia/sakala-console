@@ -54,6 +54,7 @@ import {
 	updateInstitutionDomain,
 	type InstitutionDomainChange
 } from '$lib/api/resources/admin/institutions';
+import { isTargetRefusal } from './abuse';
 
 /**
  * Every admin change refreshes every admin read. One change touches several views at once (a
@@ -73,7 +74,8 @@ function createAdminMutation<TVariables, TResult>(
 		// Refused because the page shows a state that has changed since it was read, or no answer came
 		// and only a fresh read says whether it happened.
 		onError: (error: Error) => {
-			const conflict = error instanceof ApiError && error.status === 409;
+			const conflict =
+				(error instanceof ApiError && error.status === 409) || isTargetRefusal(error);
 			if (
 				(options.refreshOnConflict && conflict) ||
 				(options.refreshWhenUnsure && wasUnanswered(error))

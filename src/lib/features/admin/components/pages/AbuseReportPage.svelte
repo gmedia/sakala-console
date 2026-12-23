@@ -129,6 +129,8 @@
 
 {#if limitsQuery.isPending}
 	<div class="skeleton h-64 w-full" role="status" aria-label="Sedang memuat"></div>
+{:else if limitsQuery.isError && !limitsQuery.data}
+	<AdminError error={limitsQuery.error} what="laporan" onRetry={() => limitsQuery.refetch()} />
 {:else if !enabled}
 	<EmptyState icon={AbuseReportIcon} title={ABUSE_COPY.off} description={ABUSE_COPY.offText} />
 {:else if query.isError && !detail}
