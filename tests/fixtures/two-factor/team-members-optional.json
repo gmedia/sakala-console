@@ -1,0 +1,46 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a2a21b-2ffc-7820-92e6-abee3dcbb3aa",
+				"role": "owner",
+				"joined_at": "2026-12-23T03:00:00+00:00",
+				"user": {
+					"id": 1,
+					"name": "Rani Putri",
+					"username": "rani",
+					"avatar_url": null,
+					"email": "rani@kampus.test",
+					"two_factor_enabled": true
+				}
+			},
+			{
+				"id": "01a2a21b-2ffd-70f5-a8aa-5697eed7007b",
+				"role": "member",
+				"joined_at": "2026-12-23T03:00:00+00:00",
+				"user": {
+					"id": 2,
+					"name": "Bima Saputra",
+					"username": "bima",
+					"avatar_url": null,
+					"email": "bima@kampus.test",
+					"two_factor_enabled": false
+				}
+			},
+			{
+				"id": "01a2a21b-2ffd-7795-a8aa-5697eef1ef41",
+				"role": "viewer",
+				"joined_at": "2026-12-23T03:00:00+00:00",
+				"user": {
+					"id": 3,
+					"name": "Citra Lestari",
+					"username": "citra",
+					"avatar_url": null,
+					"email": "citra@kampus.test",
+					"two_factor_enabled": false
+				}
+			}
+		]
+	}
+}

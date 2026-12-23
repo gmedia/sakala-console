@@ -9,8 +9,10 @@
 	} from '$lib/api/resources/workspaces';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
+	import { createTwoFactorStatusQuery } from '$lib/features/two-factor/queries';
 	import { formatDate } from '$lib/utils/date';
 	import { useActiveWorkspace } from '../access.svelte';
+	import { TEAM_TWO_FACTOR_COPY } from '../two-factor-copy';
 	import { createAcceptInvitationMutation, createDeclineInvitationMutation } from '../mutations';
 	import {
 		INVITATION_PROBLEM_COPY,
@@ -48,6 +50,11 @@
 	const restricted = $derived(
 		'restricted_to_invited_email' in invitation && invitation.restricted_to_invited_email
 	);
+	// Only the read says so; the list of invitations does not.
+	const requiresTwoFactor = $derived(
+		'requires_two_factor' in invitation.workspace && invitation.workspace.requires_two_factor
+	);
+	const twoFactor = createTwoFactorStatusQuery(() => requiresTwoFactor);
 	// Known before anyone clicks: the read says when this account cannot accept, and why.
 	const blocked = $derived.by(() => {
 		const code = 'accept_error_code' in invitation ? invitation.accept_error_code : null;
@@ -164,6 +171,13 @@
 			{/if}
 		</div>
 	{:else}
+		{#if requiresTwoFactor}
+			<p class="text-sm text-foreground" data-testid="invitation-two-factor">
+				{twoFactor.data?.enabled
+					? TEAM_TWO_FACTOR_COPY.invitationReady
+					: TEAM_TWO_FACTOR_COPY.invitation}
+			</p>
+		{/if}
 		<div class="flex flex-wrap gap-2">
 			<Button onclick={handleAccept} disabled={pending} aria-busy={acceptMutation.isPending}>
 				{acceptMutation.isPending ? 'Menerima...' : 'Terima undangan'}

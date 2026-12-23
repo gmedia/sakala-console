@@ -5,6 +5,7 @@ import {
 	resetConnectionState,
 	realtimeState
 } from './connection-state.svelte';
+import { reportWorkspaceClosed } from '$lib/api/query-client';
 import { authorizeChannel, type ChannelAuthorization } from '$lib/api/resources/broadcasting';
 import type EchoType from 'laravel-echo';
 
@@ -79,7 +80,11 @@ async function initEcho(generation: number): Promise<EchoType<'reverb'> | null> 
 				) {
 					authorizeChannel(channel.name, socketId).then(
 						(data) => callback(null, data as ChannelAuthorization),
-						(error) => callback(error instanceof Error ? error : new Error(String(error)), null)
+						(error) => {
+							// After a reconnect this can be the first refusal of a team that closed meanwhile.
+							reportWorkspaceClosed(error);
+							callback(error instanceof Error ? error : new Error(String(error)), null);
+						}
 					);
 				}
 			})

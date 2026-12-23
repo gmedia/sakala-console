@@ -415,7 +415,7 @@ describe('an account that must have it', () => {
 });
 
 describe('for an admin sent here from the admin area', () => {
-	const props = { adminReturn: '/admin/users?role=admin' };
+	const props = { returnTo: '/admin/users?role=admin' };
 
 	it('starts at this section and goes back once the codes are saved', async () => {
 		answers[STATUS] = fixture('status-required-off');

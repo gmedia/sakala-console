@@ -17,12 +17,23 @@ export function useNotificationsLive(userId: () => number | null) {
 		void client.invalidateQueries({ queryKey: queryKeys.projects.lists });
 	}
 
+	/**
+	 * Workspace news can change what the user may open, such as a team that now requires two-factor
+	 * authentication, so the workspace list is read again too.
+	 */
+	function handleCreated(payload: unknown) {
+		refresh();
+		if ((payload as { category?: unknown } | null)?.category === 'workspace') {
+			void client.invalidateQueries({ queryKey: queryKeys.workspaces.list });
+		}
+	}
+
 	usePrivateChannel(
 		() => {
 			const id = userId();
 			return id === null ? null : `users.${id}`;
 		},
-		{ '.notification.created': refresh }
+		{ '.notification.created': handleCreated }
 	);
 
 	let wasConnected = false;

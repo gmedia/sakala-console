@@ -1,0 +1,15 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Kamu pemilik tim yang mewajibkan verifikasi dua langkah (Tim Facility), jadi tidak bisa dimatikan. Matikan dulu kewajibannya di pengaturan tim itu.",
+		"code": "TWO_FACTOR_DISABLE_REFUSED",
+		"required_by": ["team_owner"],
+		"workspaces": [
+			{
+				"id": "01a2a21b-2ffb-773b-a385-81bf78f74f1b",
+				"name": "Tim Facility",
+				"slug": "tim-facility-reporting"
+			}
+		]
+	}
+}

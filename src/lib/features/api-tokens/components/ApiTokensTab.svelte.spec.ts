@@ -73,6 +73,7 @@ function workspace(
 	role: Workspace['role']
 ): Workspace {
 	return {
+		you_comply: true,
 		id,
 		name,
 		slug: name.toLowerCase().replace(/\s+/g, '-'),

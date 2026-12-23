@@ -18,6 +18,7 @@ import {
 	type TwoFactorStatus
 } from '$lib/api/resources/two-factor';
 import { forgetSession, noteTwoFactorDisabled } from '$lib/features/auth/session-notice';
+import { openWorkspacesAfterEnrolment } from '$lib/features/workspaces/closure';
 import { disconnectEcho } from '$lib/realtime/echo';
 import { toPendingChallenge } from './challenge';
 import { expectCodes } from './unseen-codes';
@@ -107,12 +108,15 @@ export function createConfirmEnrolmentMutation(
 	return createMutation(() => ({
 		mutationFn: async () =>
 			reveal(await expectCodes(codeSet(), () => confirmTwoFactorEnrolment(read()))),
-		// Known without asking, so the admin area is open even when reading the status again fails.
-		onSuccess: () =>
+		// Known without asking, so the admin area and the teams that require it are open even when
+		// reading them again fails.
+		onSuccess: () => {
 			client.setQueryData<TwoFactorStatus>(
 				queryKeys.auth.twoFactor,
 				(status) => status && { ...status, enabled: true }
-			),
+			);
+			openWorkspacesAfterEnrolment(client);
+		},
 		onSettled: refresh
 	}));
 }

@@ -7,8 +7,16 @@ import {
 	type ApiTokenScope
 } from '$lib/api/resources/api-tokens';
 import type { PilotLimits } from '$lib/api/resources/pilot-limits';
-import type { Workspace, WorkspaceRole } from '$lib/api/resources/workspaces';
-import { ROLE_LABELS, workspaceLabel } from '$lib/features/workspaces/presentation';
+import {
+	parseWorkspaceTwoFactorRefusal,
+	type Workspace,
+	type WorkspaceRole
+} from '$lib/api/resources/workspaces';
+import {
+	ROLE_LABELS,
+	isWorkspaceOpen,
+	workspaceLabel
+} from '$lib/features/workspaces/presentation';
 import { formatRelativeTime } from '$lib/utils/date';
 import { API_TOKEN_COPY as COPY, PRESET_LABELS, SCOPE_LABELS, type ApiTokenPresetId } from './copy';
 
@@ -145,12 +153,18 @@ export function opensNothing(
 	);
 }
 
+/** Whether turning two-factor authentication on is what brings the token back. */
+export function isPaused(token: ApiToken, now: number = Date.now()): boolean {
+	return tokenBadge(token, now).label === COPY.paused;
+}
+
 /** The badge of a row: "Aktif" only for a token that still opens something. */
 export function tokenBadge(token: ApiToken, now: number = Date.now()) {
 	const state = expiryState(token, now);
-	return state.kind !== 'expired' && opensNothing(token)
-		? { label: COPY.inactive, tone: 'muted' as const }
-		: expiryBadge(state);
+	if (state.kind === 'expired') return expiryBadge(state);
+	if (opensNothing(token)) return { label: COPY.inactive, tone: 'muted' as const };
+	if (token.awaiting_two_factor) return { label: COPY.paused, tone: 'warning' as const };
+	return expiryBadge(state);
 }
 
 export type ExpiryState =
@@ -211,13 +225,19 @@ export function tokenWorkspaceName(
 }
 
 /** The workspace option: its name and the role that decides which scopes are offered. */
-export function workspaceOptionLabel(workspace: Pick<Workspace, 'name' | 'type' | 'role'>): string {
-	return `${workspaceLabel(workspace)} (${ROLE_LABELS[workspace.role]})`;
+export function workspaceOptionLabel(
+	workspace: Pick<Workspace, 'name' | 'type' | 'role' | 'you_comply'>
+): string {
+	const note = isWorkspaceOpen(workspace) ? ROLE_LABELS[workspace.role] : COPY.workspaceClosed;
+	return `${workspaceLabel(workspace)} (${note})`;
 }
 
-/** The API answers 404 to regenerating a token whose workspace is gone or was left. */
-export function canRegenerate(token: Pick<ApiToken, 'workspace'>): boolean {
-	return Boolean(token.workspace?.role);
+/**
+ * The API answers 404 to regenerating a token whose workspace is gone or was left, and 403 while the
+ * workspace waits for two-factor authentication.
+ */
+export function canRegenerate(token: Pick<ApiToken, 'workspace' | 'awaiting_two_factor'>): boolean {
+	return Boolean(token.workspace?.role) && !token.awaiting_two_factor;
 }
 
 export type InactiveNote = { sentence: string; scopes: ApiTokenScope[] } | null;
@@ -250,6 +270,8 @@ export type CreateErrorView = {
 
 /** Where a refused create shows: on its field, or above the buttons. */
 export function createErrorView(error: unknown): CreateErrorView {
+	const closed = parseWorkspaceTwoFactorRefusal(error);
+	if (closed) return { workspace: COPY.workspaceRefused(closed.name), refresh: null };
 	if (error instanceof ApiError && error.code === API_TOKEN_ERROR_CODES.scopeNotAllowed) {
 		const refusal = parseScopeRefusal(error.details);
 		return {

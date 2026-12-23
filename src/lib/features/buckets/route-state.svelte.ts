@@ -14,7 +14,7 @@ export function useBucketRoute() {
 	);
 	const bucketId = $derived(page.params.bucketId ?? '');
 	const query = createBucketQuery(
-		() => (bucketId ? workspaceId : null),
+		() => (bucketId && !workspaces.isClosed(workspaceId) ? workspaceId : null),
 		() => bucketId
 	);
 

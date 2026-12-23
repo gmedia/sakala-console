@@ -3,7 +3,7 @@
 	import { page } from '$app/state';
 	import Button from '$lib/components/ui/Button.svelte';
 	import AuthSplitLayout from '$lib/features/auth/components/AuthSplitLayout.svelte';
-	import { adminEnrolmentHref } from '$lib/features/two-factor/admin-return';
+	import { enrolmentHref } from '$lib/features/two-factor/enrolment-return';
 	import { pageTitle } from '$lib/utils/page-title';
 	import { ADMIN_TWO_FACTOR_COPY as COPY } from '../two-factor-copy';
 
@@ -17,9 +17,7 @@
 
 	let { onCheck }: Props = $props();
 
-	const enrolmentHref = $derived(
-		adminEnrolmentHref(page.url.pathname + page.url.search) as '/settings'
-	);
+	const enrolHref = $derived(enrolmentHref(page.url.pathname + page.url.search) as '/settings');
 	let checking = $state(false);
 	let outcome = $state('');
 
@@ -44,7 +42,7 @@
 <AuthSplitLayout title={COPY.gateTitle} description={COPY.gateLead}>
 	<div class="flex flex-col gap-6" data-testid="admin-two-factor-gate">
 		<p class="text-sm text-foreground">{COPY.gateBody}</p>
-		<Button size="lg" class="w-full" href={enrolmentHref}>
+		<Button size="lg" class="w-full" href={enrolHref}>
 			{COPY.gateAction}
 		</Button>
 		<div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-sm">

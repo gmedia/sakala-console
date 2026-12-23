@@ -1,0 +1,49 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": 2,
+				"name": "laptop",
+				"workspace": {
+					"id": "01a2a21b-2fd0-7f06-8fb1-5900cb6a1a27",
+					"name": "Bima Saputra",
+					"slug": "bima",
+					"role": "owner"
+				},
+				"scopes": ["projects:read"],
+				"inactive_scopes": [],
+				"awaiting_two_factor": false,
+				"expires_at": "2027-01-22T03:00:00+00:00",
+				"expired": false,
+				"last_used_at": null,
+				"last_used_ip": null,
+				"last_used_user_agent": null,
+				"created_at": "2026-12-23T03:00:00+00:00"
+			},
+			{
+				"id": 1,
+				"name": "github-actions",
+				"workspace": {
+					"id": "01a2a21b-2ffb-773b-a385-81bf78f74f1b",
+					"name": "Tim Facility",
+					"slug": "tim-facility-reporting",
+					"role": "member"
+				},
+				"scopes": ["projects:read", "logs:read", "deploy"],
+				"inactive_scopes": [],
+				"awaiting_two_factor": true,
+				"expires_at": "2027-01-22T03:00:00+00:00",
+				"expired": false,
+				"last_used_at": null,
+				"last_used_ip": null,
+				"last_used_user_agent": null,
+				"created_at": "2026-12-23T03:00:00+00:00"
+			}
+		],
+		"meta": {
+			"limit": 10,
+			"unexpired_count": 2
+		}
+	}
+}

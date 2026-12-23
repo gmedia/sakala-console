@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Verifikasi dua langkah belum tersedia di Sakala ini, jadi belum bisa diwajibkan.",
+		"code": "TWO_FACTOR_UNAVAILABLE"
+	}
+}

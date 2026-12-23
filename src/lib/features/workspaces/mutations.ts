@@ -10,6 +10,7 @@ import {
 	removeWorkspaceMember,
 	renameWorkspace,
 	revokeWorkspaceInvitation,
+	setTwoFactorRequirement,
 	updateWorkspaceMemberRole,
 	type Workspace,
 	type WorkspaceRole
@@ -55,6 +56,23 @@ export function createRenameWorkspaceMutation() {
 			void client.invalidateQueries({ queryKey: queryKeys.workspaces.list });
 			// Project cards and headers carry the workspace name.
 			void client.invalidateQueries({ queryKey: queryKeys.projects.all });
+		}
+	}));
+}
+
+/** Refused or not, who has it on and what this server offers may have changed since the page was read. */
+export function createSetTwoFactorRequirementMutation(workspaceId: () => string) {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: (required: boolean) => setTwoFactorRequirement(workspaceId(), required),
+		onSuccess: (workspace) => {
+			client.setQueryData<Workspace[]>(queryKeys.workspaces.list, (list) =>
+				list?.map((item) => (item.id === workspace.id ? workspace : item))
+			);
+		},
+		onSettled: () => {
+			void client.invalidateQueries({ queryKey: queryKeys.workspaces.list });
+			void client.invalidateQueries({ queryKey: queryKeys.workspaces.members(workspaceId()) });
 		}
 	}));
 }

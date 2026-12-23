@@ -29,7 +29,12 @@
 	import { isProjectQuotaReached } from '../../presentation';
 	import { useActiveWorkspace } from '$lib/features/workspaces/access.svelte';
 	import WorkspacePicker from '$lib/features/workspaces/components/WorkspacePicker.svelte';
-	import { canManageProjects, limitsWorkspaceId } from '$lib/features/workspaces/presentation';
+	import {
+		canManageProjects,
+		isWorkspaceOpen,
+		limitsWorkspaceId
+	} from '$lib/features/workspaces/presentation';
+	import { WIZARD_PROJECT_PARAM } from '$lib/features/projects/wizard-params';
 	import { createWorkspaceLimitsQuery } from '$lib/features/workspaces/queries';
 	import type { Repository } from '../../type';
 	import {
@@ -45,8 +50,7 @@
 	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 
 	const REPOSITORIES_PER_PAGE = 5;
-	/** Query parameters this wizard reads: the project it created, whether to deploy, an example. */
-	const PROJECT_PARAM = 'project';
+	/** Query parameters this wizard reads, next to the project it created: whether to deploy, an example. */
 	const DEPLOY_PARAM = 'deploy';
 	const EXAMPLE_PARAM = 'example';
 
@@ -63,7 +67,7 @@
 
 	// A reload after the project was created must not bring the form back: submitting it again
 	// would create a second project. The id in the URL is enough to pick up from step 3.
-	const resumedProjectId = page.url.searchParams.get(PROJECT_PARAM);
+	const resumedProjectId = page.url.searchParams.get(WIZARD_PROJECT_PARAM);
 	if (resumedProjectId) {
 		wizard.resumeCreatedProject(resumedProjectId, {
 			deploy: page.url.searchParams.get(DEPLOY_PARAM) === '1'
@@ -81,7 +85,9 @@
 	// The project goes to the active workspace when the user may create there, otherwise to the
 	// personal one. A choice made here is kept for this wizard only.
 	const workspaces = useActiveWorkspace();
-	const manageable = $derived(workspaces.workspaces.filter((item) => canManageProjects(item.role)));
+	const manageable = $derived(
+		workspaces.workspaces.filter((item) => canManageProjects(item.role) && isWorkspaceOpen(item))
+	);
 	let chosenWorkspaceId = $state<string | null>(null);
 	const targetWorkspace = $derived(
 		manageable.find((item) => item.id === chosenWorkspaceId) ??
@@ -217,7 +223,7 @@
 			);
 			wizard.startEnvSave();
 			wizard.markProjectCreated(project, { deploy: intent === 'deploy' });
-			const query = `${PROJECT_PARAM}=${encodeURIComponent(project.id)}${intent === 'deploy' ? `&${DEPLOY_PARAM}=1` : ''}`;
+			const query = `${WIZARD_PROJECT_PARAM}=${encodeURIComponent(project.id)}${intent === 'deploy' ? `&${DEPLOY_PARAM}=1` : ''}`;
 			// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolved, plus a query
 			await goto(`${resolve('/projects/new')}?${query}`, {
 				replaceState: true,

@@ -72,7 +72,9 @@
 	const workspaces = useActiveWorkspace();
 	const limitsQuery = createWorkspaceLimitsQuery(
 		() => limitsWorkspaceId(workspaces.active),
-		() => ({ enabled: Boolean(workspaces.active) })
+		() => ({
+			enabled: Boolean(workspaces.active) && !workspaces.isClosed(workspaces.active?.id ?? null)
+		})
 	);
 	const showBuckets = $derived(bucketsInUse(limitsQuery.data));
 	// Valkey the same way, and never while the server's Valkey flag is off.

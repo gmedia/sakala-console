@@ -19,11 +19,11 @@
 	import {
 		createDeleteWorkspaceMutation,
 		createInviteMutation,
-		createLeaveWorkspaceMutation,
 		createRenameWorkspaceMutation,
 		createRevokeInvitationMutation
 	} from '../mutations';
 	import { limitBadgeLabel, workspaceLimitRows } from '../limits';
+	import { TEAM_TWO_FACTOR_COPY } from '../two-factor-copy';
 	import { WORKSPACE_NAME_MAX_LENGTH, WORKSPACE_PAGE_COPY as COPY } from '../panel';
 	import {
 		ROLE_DESCRIPTIONS,
@@ -45,7 +45,9 @@
 	import ChangeRoleDialog from './ChangeRoleDialog.svelte';
 	import CreateWorkspaceDialog from './CreateWorkspaceDialog.svelte';
 	import InviteMemberDialog from './InviteMemberDialog.svelte';
+	import LeaveWorkspaceDialog from './LeaveWorkspaceDialog.svelte';
 	import RemoveMemberDialog from './RemoveMemberDialog.svelte';
+	import TwoFactorRequirementSection from './TwoFactorRequirementSection.svelte';
 	import WorkspacePanel from './WorkspacePanel.svelte';
 	import { LEARN_COPY } from '$lib/features/learn/presentation';
 	import { usageAvailable } from '$lib/features/usage/periods';
@@ -125,11 +127,9 @@
 
 	const revokeMutation = createRevokeInvitationMutation(() => workspaceId);
 	const resendMutation = createInviteMutation(() => workspaceId);
-	const leaveMutation = createLeaveWorkspaceMutation();
 	const deleteMutation = createDeleteWorkspaceMutation();
 
 	let revokeError = $state<string | null>(null);
-	let leaveError = $state<string | null>(null);
 	let deleteError = $state<string | null>(null);
 	let busy = false;
 
@@ -200,29 +200,6 @@
 		}
 	}
 
-	// Leaving or deleting ends access here. The mutation already forgot the workspace and made the
-	// personal one active (see forget.ts), so this page has nothing left to show.
-	function backToPersonal() {
-		void goto(resolve('/projects'), { replaceState: true });
-	}
-
-	async function handleLeave() {
-		if (busy || !workspace) return;
-		busy = true;
-		leaveError = null;
-		const name = workspace.name;
-		try {
-			await leaveMutation.mutateAsync(workspaceId);
-			leaveOpen = false;
-			toast.success(`Kamu sudah keluar dari ${name}.`);
-			backToPersonal();
-		} catch (error) {
-			leaveError = workspaceErrorMessage(error, 'Kamu belum bisa keluar dari workspace ini.');
-		} finally {
-			busy = false;
-		}
-	}
-
 	async function handleDelete() {
 		if (busy || !workspace) return;
 		busy = true;
@@ -232,7 +209,9 @@
 			await deleteMutation.mutateAsync(workspaceId);
 			deleteOpen = false;
 			toast.success(`Workspace ${name} dihapus.`);
-			backToPersonal();
+			// The mutation already forgot the workspace and made the personal one active (see forget.ts),
+			// so this page has nothing left to show.
+			void goto(resolve('/projects'), { replaceState: true });
 		} catch (error) {
 			deleteError = workspaceErrorMessage(error, 'Workspace belum bisa dihapus.');
 		} finally {
@@ -312,7 +291,6 @@
 						aria-describedby={leaveBlocked ? 'leave-blocked' : undefined}
 						onclick={(event) => {
 							remember(event);
-							leaveError = null;
 							leaveOpen = true;
 						}}
 					>
@@ -508,6 +486,19 @@
 							<Badge tone={member.role === 'owner' ? 'running' : 'neutral'}>
 								{ROLE_LABELS[member.role]}
 							</Badge>
+							{#if isOwner && member.user.two_factor_enabled !== undefined}
+								<Badge
+									tone={member.user.two_factor_enabled
+										? 'success'
+										: workspace.requires_two_factor
+											? 'warning'
+											: 'muted'}
+								>
+									{member.user.two_factor_enabled
+										? TEAM_TWO_FACTOR_COPY.memberOn
+										: TEAM_TWO_FACTOR_COPY.memberOff}
+								</Badge>
+							{/if}
 							{#if isOwner}
 								<div class="flex gap-2">
 									<Button
@@ -620,6 +611,7 @@
 					{/if}
 				{/if}
 			</section>
+			<TwoFactorRequirementSection {workspace} />
 		{/if}
 	</FormPageLayout>
 
@@ -682,22 +674,5 @@
 		</Dialog>
 	{/if}
 
-	<Dialog
-		bind:open={leaveOpen}
-		variant="destructive"
-		title={`Keluar dari ${workspace.name}?`}
-		confirmLabel={leaveMutation.isPending ? 'Keluar...' : 'Keluar'}
-		cancelLabel="Tetap di sini"
-		loading={leaveMutation.isPending}
-		returnFocus={() => lastTrigger}
-		onConfirm={handleLeave}
-	>
-		<div class="flex flex-col gap-3 text-sm text-foreground">
-			<p>
-				Kamu langsung kehilangan akses ke proyek di workspace ini. Untuk kembali, kamu perlu
-				undangan baru.
-			</p>
-			{@render errorNote(leaveError)}
-		</div>
-	</Dialog>
+	<LeaveWorkspaceDialog bind:open={leaveOpen} {workspace} returnFocus={() => lastTrigger} />
 {/if}

@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { apiRequest } from '../client';
+import { ApiError, TWO_FACTOR_ERROR_CODES } from '../errors';
 
 /*
  * Written from the workspace resources in sakala-api (WorkspaceResource, WorkspaceMemberResource,
@@ -61,6 +62,16 @@ export const workspaceSchema = z.object({
 	 * missing from an API before sakala-api #236, which reads as null.
 	 */
 	classroom: seatClassroomSchema.nullable().default(null),
+	/**
+	 * Whether this team requires two-factor authentication of its members. Missing from an API before
+	 * sakala-api #292, which cannot require it.
+	 */
+	requires_two_factor: z.boolean().optional(),
+	/**
+	 * False while the workspace is closed to the caller, who still has to turn on two-factor
+	 * authentication: only this resource and leaving work then.
+	 */
+	you_comply: z.boolean().default(true),
 	/** Projects in the workspace, not counting deleted ones waiting for purge. */
 	projects_count: z.number().int().nonnegative(),
 	/** Deployments queued or running there now, the number its concurrent deployment limit counts. */
@@ -89,7 +100,9 @@ export const workspaceMemberSchema = z.object({
 		username: z.string(),
 		avatar_url: z.string().nullable(),
 		/** Only owners see addresses. */
-		email: z.string().optional()
+		email: z.string().optional(),
+		/** Only for owners, and only while this server offers two-factor authentication. */
+		two_factor_enabled: z.boolean().optional()
 	})
 });
 export type WorkspaceMember = z.infer<typeof workspaceMemberSchema>;
@@ -121,6 +134,10 @@ export type AcceptErrorCode = z.infer<typeof acceptErrorCodeSchema>;
 export const workspaceInvitationDetailsSchema = workspaceInvitationSchema
 	.omit({ email: true })
 	.extend({
+		workspace: workspaceInvitationSchema.shape.workspace.extend({
+			/** The team opens only once the new member has two-factor authentication on. */
+			requires_two_factor: z.boolean().default(false)
+		}),
 		/** Owner invitations: only the account with the invited verified address can accept. */
 		restricted_to_invited_email: z.boolean(),
 		can_accept: z.boolean(),
@@ -162,6 +179,32 @@ export async function renameWorkspace(id: string, name: string): Promise<Workspa
 	return parseWorkspace(
 		await apiRequest<unknown>(workspacePath(id), { method: 'PATCH', json: { name } })
 	);
+}
+
+/**
+ * Requires two-factor authentication of the team's members, or stops requiring it. Turning it off
+ * needs a recent confirmation (`REAUTHENTICATION_REQUIRED`), so call it through `createStepUp()`.
+ */
+export async function setTwoFactorRequirement(id: string, required: boolean): Promise<Workspace> {
+	return parseWorkspace(
+		await apiRequest<unknown>(workspacePath(id), {
+			method: 'PATCH',
+			json: { require_two_factor: required }
+		})
+	);
+}
+
+const twoFactorRefusalSchema = z.object({ workspace_id: z.string(), workspace_name: z.string() });
+
+/** The workspace that `403 WORKSPACE_TWO_FACTOR_REQUIRED` closes to the caller; null for any other error. */
+export function parseWorkspaceTwoFactorRefusal(
+	error: unknown
+): Pick<Workspace, 'id' | 'name'> | null {
+	if (!(error instanceof ApiError) || error.code !== TWO_FACTOR_ERROR_CODES.requiredByWorkspace) {
+		return null;
+	}
+	const { data } = twoFactorRefusalSchema.safeParse(error.details);
+	return data ? { id: data.workspace_id, name: data.workspace_name } : null;
 }
 
 export async function deleteWorkspace(id: string): Promise<void> {

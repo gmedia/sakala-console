@@ -25,6 +25,10 @@ export const API_TOKEN_COPY = {
 	nameControl: 'Nama token tidak boleh berisi karakter kontrol.',
 	workspaceLabel: 'Workspace',
 	workspaceHint: 'Token hanya bisa membuka proyek di workspace ini.',
+	/** After an option's name: tokens cannot be made for a workspace that is closed to the account. */
+	workspaceClosed: 'perlu verifikasi dua langkah',
+	workspaceRefused: (workspace: string) =>
+		`${workspace} mewajibkan verifikasi dua langkah. Aktifkan dulu di Akun dan keamanan.`,
 	workspacesFailed: 'Daftar workspace belum bisa dimuat.',
 	scopesLabel: 'Izin',
 	presetsLabel: 'Pilihan cepat',
@@ -67,6 +71,11 @@ export const API_TOKEN_COPY = {
 	active: 'Aktif',
 	/** Not expired, but every scope is inactive, so the token opens nothing. */
 	inactive: 'Tidak berlaku',
+	/** The workspace waits for the account's two-factor authentication; the token is not revoked. */
+	paused: 'Dijeda',
+	pausedNote: (workspace: string) =>
+		`${workspace} mewajibkan verifikasi dua langkah. Token ini berfungsi lagi begitu kamu mengaktifkannya.`,
+	pausedAction: 'Aktifkan verifikasi dua langkah',
 	noExpiry: 'Tidak ada tanggal',
 	/** A token whose workspace is gone (legacy rows); the API refuses it. */
 	noWorkspace: 'Tidak ada workspace',

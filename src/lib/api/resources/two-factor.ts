@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { apiRequest } from '../client';
-import { ApiError, REAUTHENTICATION_REQUIRED } from '../errors';
+import { ApiError, REAUTHENTICATION_REQUIRED, TWO_FACTOR_ERROR_CODES } from '../errors';
 import type { components } from '../generated/schema';
 
 /*
@@ -9,13 +9,24 @@ import type { components } from '../generated/schema';
  * a mutation result, storage, or a log.
  */
 
-export type TwoFactorStatus = components['schemas']['TwoFactorStatusResource'];
+/** `required_by` stays plain strings, like the methods below. */
+export type TwoFactorStatus = Omit<
+	components['schemas']['TwoFactorStatusResource'],
+	'required_by'
+> & { required_by: string[] };
 export type TwoFactorEnrolment = components['schemas']['TwoFactorEnrolmentResource'];
+
+/** Why an account must have it (`required_by`). */
+export const REQUIRED_BY = {
+	adminRole: 'admin_role',
+	teamOwner: 'team_owner'
+} as const satisfies Record<string, components['schemas']['TwoFactorRequirement']>;
 
 /** What `403 TWO_FACTOR_REQUIRED_FOR_ADMIN` says about the account that got it. */
 export const ADMIN_WITHOUT_TWO_FACTOR: TwoFactorStatus = {
 	available: true,
 	required: true,
+	required_by: [REQUIRED_BY.adminRole],
 	enabled: false,
 	confirmed_at: null,
 	recovery_codes_generated_at: null,
@@ -55,6 +66,8 @@ const statusResponseSchema = z.object({
 		available: z.boolean(),
 		/** Missing from an API that does not require it of anyone yet. */
 		required: z.boolean().default(false),
+		/** Missing from an API before sakala-api #292, which only requires it of admins. */
+		required_by: z.array(z.string()).default([]),
 		enabled: z.boolean(),
 		confirmed_at: z.string().nullable(),
 		recovery_codes_generated_at: z.string().nullable(),
@@ -92,6 +105,19 @@ export type StepUpRequest = z.output<typeof stepUpDetailsSchema>;
 export function parseStepUpRequest(error: unknown): StepUpRequest | null {
 	if (!(error instanceof ApiError) || error.code !== REAUTHENTICATION_REQUIRED) return null;
 	return stepUpDetailsSchema.safeParse(error.details).data ?? null;
+}
+
+const disableRefusalSchema = z.object({
+	required_by: z.array(z.string()).default([]),
+	workspaces: z.array(z.object({ id: z.string(), name: z.string() })).default([])
+});
+
+/** Why `409 TWO_FACTOR_DISABLE_REFUSED` keeps it on, and which teams do; null for any other error. */
+export function parseDisableRefusal(error: unknown): z.output<typeof disableRefusalSchema> | null {
+	if (!(error instanceof ApiError) || error.code !== TWO_FACTOR_ERROR_CODES.disableRefused) {
+		return null;
+	}
+	return disableRefusalSchema.safeParse(error.details).data ?? null;
 }
 
 const PATH = 'api/v1/auth/two-factor';

@@ -3688,6 +3688,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /** One workspace as the caller's list shows it. Stays readable with `you_comply` false */
         get: operations["v1.app.workspaces.show"];
         put?: never;
         post?: never;
@@ -3695,7 +3696,11 @@ export interface paths {
         delete: operations["v1.app.workspaces.destroy"];
         options?: never;
         head?: never;
-        /** Rename a team. Owners only; the slug does not change */
+        /**
+         * Rename a team, or change whether it requires two-factor authentication of its members. Owners only. The slug does
+         *     not change. No longer requiring it needs a recent login or confirmation from an owner with two-factor
+         *     authentication
+         */
         patch: operations["v1.app.workspaces.update"];
         trace?: never;
     };
@@ -3922,7 +3927,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Members of the workspace. Any member may list them; only owners see email addresses, and nobody on a class seat */
+        /**
+         * Members of the workspace. Any member may list them; only owners see email addresses
+         *     and, while two-factor authentication is available, who has it on (`two_factor_enabled`); nobody does on a class seat
+         */
         get: operations["v1.app.workspaces.members.index"];
         put?: never;
         post?: never;
@@ -5270,6 +5278,11 @@ export interface components {
              *     longer a member.
              */
             inactive_scopes: components["schemas"]["ApiTokenScope"][];
+            /**
+             * @description Whether the token is refused for now because its workspace requires two-factor authentication and the
+             *     account has not turned it on. The same token works again once it has.
+             */
+            awaiting_two_factor: boolean;
             /** @description When the token stops working; never null for a token issued by Sakala. */
             expires_at: string | null;
             /** @description Whether the token has expired; it is listed until 30 days after `expires_at`, then pruned. */
@@ -9094,12 +9107,28 @@ export interface components {
          * @enum {string}
          */
         TwoFactorMethod: "totp" | "recovery_code";
+        /**
+         * TwoFactorRequirement
+         * @description Why an account cannot turn its second factor off (TwoFactorPolicy::requirementsOf()).
+         *     | |
+         *     |---|
+         *     | `admin_role` <br/> It has the admin role. |
+         *     | `team_owner` <br/> It owns a team that requires two-factor authentication of its members. |
+         * @enum {string}
+         */
+        TwoFactorRequirement: "admin_role" | "team_owner";
         /** TwoFactorStatusResource */
         TwoFactorStatusResource: {
             /** @description Whether an account may enrol here (SAKALA_TWO_FACTOR_ENABLED). */
             available: boolean;
-            /** @description Whether this account must have it: an admin, while `available` is true. It then cannot be turned off, and admin routes answer `403 TWO_FACTOR_REQUIRED_FOR_ADMIN` until `enabled` is true. */
+            /** @description Whether this account must have it, so it cannot be turned off; never true while `available` is false. */
             required: boolean;
+            /**
+             * @description Why, empty when `required` is false. `admin_role`: admin routes answer `403 TWO_FACTOR_REQUIRED_FOR_ADMIN`
+             *     until `enabled` is true. `team_owner`: a team the account owns requires it, and answers
+             *     `403 WORKSPACE_TWO_FACTOR_REQUIRED` until then.
+             */
+            required_by: components["schemas"]["TwoFactorRequirement"][];
             /** @description Whether this account signs in with a second factor, also while `available` is false. */
             enabled: boolean;
             confirmed_at: string | null;
@@ -9329,7 +9358,13 @@ export interface components {
         };
         /** UpdateWorkspaceRequest */
         UpdateWorkspaceRequest: {
-            name: string;
+            /** @description The new name; required unless `require_two_factor` is sent. */
+            name?: string;
+            /**
+             * @description Whether the team requires two-factor authentication of its members, from now on. Members without it keep
+             *     their membership and get `403 WORKSPACE_TWO_FACTOR_REQUIRED` until they turn it on.
+             */
+            require_two_factor?: boolean;
         };
         /**
          * UptimeFailureReason
@@ -9619,6 +9654,11 @@ export interface components {
                 id: string;
                 name: string;
                 slug: string;
+                /**
+                 * @description Whether the team requires two-factor authentication: a member without it joins, but cannot use the
+                 *     team until they turn it on.
+                 */
+                requires_two_factor: boolean;
             };
             /** @description Null once the inviter's account is deleted. */
             invited_by: {
@@ -9673,6 +9713,7 @@ export interface components {
                 username: string;
                 avatar_url: string | null;
                 email?: string;
+                two_factor_enabled?: boolean;
             };
         };
         /**
@@ -9823,6 +9864,15 @@ export interface components {
              *     available.
              */
             default_region: string | null;
+            /** @description Whether this team requires two-factor authentication of its members; an owner sets it. Always false for other types. */
+            requires_two_factor: boolean;
+            /**
+             * @description False while the workspace is closed to the caller because they have not turned on two-factor
+             *     authentication: everything in it answers `403 WORKSPACE_TWO_FACTOR_REQUIRED`, except this resource and
+             *     `POST leave`. On a class seat it can be false for the class staff, when the team hosting the class
+             *     requires it. Always true while the installation has two-factor authentication turned off.
+             */
+            you_comply: boolean;
             /** @description Projects in the workspace, not counting deleted ones waiting for purge. */
             projects_count: number;
             /**
@@ -10299,6 +10349,23 @@ export interface components {
                      */
                     code: "DATABASE_NOT_READY";
                     status: string;
+                };
+            };
+        };
+        /** @description This installation has two-factor authentication turned off, so a team cannot start requiring it. */
+        TwoFactorUnavailableException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description This installation has two-factor authentication turned off, so a team cannot start requiring it.
+                     * @enum {string}
+                     */
+                    code: "TWO_FACTOR_UNAVAILABLE";
                 };
             };
         };
@@ -11410,6 +11477,8 @@ export interface operations {
             /**
              * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
              *
+             *     The workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.
+             *
              *     Authorization error
              */
             403: {
@@ -11427,6 +11496,16 @@ export interface operations {
                         code: "REAUTHENTICATION_REQUIRED";
                         methods: string[];
                         providers: string[];
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.
+                         * @enum {string}
+                         */
+                        code: "WORKSPACE_TWO_FACTOR_REQUIRED";
+                        workspace_id: string;
+                        workspace_name: string;
                     } | {
                         /** @description Error overview. */
                         message: string;
@@ -11550,6 +11629,8 @@ export interface operations {
             /**
              * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
              *
+             *     The workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.
+             *
              *     Authorization error
              */
             403: {
@@ -11567,6 +11648,16 @@ export interface operations {
                         code: "REAUTHENTICATION_REQUIRED";
                         methods: string[];
                         providers: string[];
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.
+                         * @enum {string}
+                         */
+                        code: "WORKSPACE_TWO_FACTOR_REQUIRED";
+                        workspace_id: string;
+                        workspace_name: string;
                     } | {
                         /** @description Error overview. */
                         message: string;
@@ -22068,7 +22159,7 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["RecentAuthenticationRequiredException"];
             /**
-             * @description Two-factor authentication is required for this account, so it cannot be turned off.
+             * @description Two-factor authentication is required for this account, so it cannot be turned off. `required_by` lists why (`admin_role`, `team_owner`), and `workspaces` the teams it owns that require it.
              *
              *     Two-factor authentication is not on for this account.
              */
@@ -22081,10 +22172,16 @@ export interface operations {
                         /** @description Error overview, in Indonesian. */
                         message: string;
                         /**
-                         * @description Two-factor authentication is required for this account, so it cannot be turned off.
+                         * @description Two-factor authentication is required for this account, so it cannot be turned off. `required_by` lists why (`admin_role`, `team_owner`), and `workspaces` the teams it owns that require it.
                          * @enum {string}
                          */
                         code: "TWO_FACTOR_DISABLE_REFUSED";
+                        required_by: string[];
+                        workspaces: {
+                            id: string;
+                            name: string;
+                            slug: string;
+                        }[];
                     } | {
                         /** @description Error overview, in Indonesian. */
                         message: string;
@@ -23653,7 +23750,7 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody: {
+        requestBody?: {
             content: {
                 "application/json": components["schemas"]["UpdateWorkspaceRequest"];
             };
@@ -23671,9 +23768,74 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
+            /**
+             * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+             *
+             *     The workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.
+             *
+             *     Authorization error
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+                         * @enum {string}
+                         */
+                        code: "REAUTHENTICATION_REQUIRED";
+                        methods: string[];
+                        providers: string[];
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.
+                         * @enum {string}
+                         */
+                        code: "WORKSPACE_TWO_FACTOR_REQUIRED";
+                        workspace_id: string;
+                        workspace_name: string;
+                    } | {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
             404: components["responses"]["ModelNotFoundException"];
-            422: components["responses"]["ValidationException"];
+            409: components["responses"]["TwoFactorUnavailableException"];
+            /**
+             * @description The owner must turn on two-factor authentication on their own account before requiring it of the team.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The owner must turn on two-factor authentication on their own account before requiring it of the team.
+                         * @enum {string}
+                         */
+                        code: "TWO_FACTOR_NEEDED_TO_REQUIRE";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {
@@ -24287,7 +24449,32 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
+            /**
+             * @description Authorization error
+             *
+             *     The workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.
+                         * @enum {string}
+                         */
+                        code: "WORKSPACE_TWO_FACTOR_REQUIRED";
+                        workspace_id: string;
+                        workspace_name: string;
+                    };
+                };
+            };
             404: components["responses"]["ModelNotFoundException"];
             /** @description Too many requests */
             429: {

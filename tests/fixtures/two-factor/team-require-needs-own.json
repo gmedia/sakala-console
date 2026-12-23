@@ -1,0 +1,7 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Aktifkan dulu verifikasi dua langkah di akunmu sebelum mewajibkannya untuk tim.",
+		"code": "TWO_FACTOR_NEEDED_TO_REQUIRE"
+	}
+}

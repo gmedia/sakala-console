@@ -19,11 +19,13 @@
 	import {
 		ROLE_LABELS,
 		canManageWorkspaceOf,
+		isWorkspaceOpen,
 		projectCountLabel,
 		switcherWorkspaces,
 		workspaceLabel
 	} from '../presentation';
 	import { createMyInvitationsQuery } from '../queries';
+	import { TEAM_TWO_FACTOR_COPY } from '../two-factor-copy';
 	import CreateWorkspaceDialog from './CreateWorkspaceDialog.svelte';
 
 	let { onNavigate }: { onNavigate?: () => void } = $props();
@@ -99,7 +101,9 @@
 				<span class="flex min-w-0 flex-1 flex-col py-1.5">
 					<span class="truncate font-medium">{workspaceLabel(workspace)}</span>
 					<span class="truncate text-xs text-muted">
-						{itemLabel(workspace)} · {projectCountLabel(workspace.projects_count)}
+						{itemLabel(workspace)} · {isWorkspaceOpen(workspace)
+							? projectCountLabel(workspace.projects_count)
+							: TEAM_TWO_FACTOR_COPY.switcherClosed}
 					</span>
 				</span>
 				<Check

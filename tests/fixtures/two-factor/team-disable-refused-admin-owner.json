@@ -1,0 +1,15 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Akun admin wajib memakai verifikasi dua langkah, jadi tidak bisa dimatikan.",
+		"code": "TWO_FACTOR_DISABLE_REFUSED",
+		"required_by": ["admin_role", "team_owner"],
+		"workspaces": [
+			{
+				"id": "01a2a21b-3c9a-7137-a36f-0f5d2b053777",
+				"name": "Tim Operasi",
+				"slug": "tim-operasi"
+			}
+		]
+	}
+}

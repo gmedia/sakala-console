@@ -3,11 +3,13 @@
 	import { RotateCredentialIcon } from '$lib/components/icons';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
+	import { settingsHref } from '$lib/features/settings/tabs';
 	import { formatShortDateTime } from '$lib/utils/date';
 	import { API_TOKEN_COPY as COPY, SCOPE_LABELS } from '../copy';
 	import {
 		canRegenerate,
 		inactiveNote,
+		isPaused,
 		lastUsedText,
 		orderScopes,
 		tokenBadge,
@@ -85,7 +87,22 @@
 
 	<dl class="grid gap-x-4 gap-y-2 text-sm sm:grid-cols-[9rem_minmax(0,1fr)]">
 		<dt class="text-xs font-medium text-muted sm:text-sm">{COPY.columns.workspace}</dt>
-		<dd class="min-w-0 wrap-break-word text-foreground">{workspaceName}</dd>
+		<dd class="min-w-0 wrap-break-word text-foreground">
+			{workspaceName}
+			{#if isPaused(token, now)}
+				<p class="mt-1 text-xs text-warning-dark" data-testid="api-token-paused">
+					{COPY.pausedNote(workspaceName)}
+				</p>
+				<!-- eslint-disable svelte/no-navigation-without-resolve -- resolved, plus a query -->
+				<a
+					href={settingsHref('account')}
+					class="inline-flex min-h-6 items-center text-xs font-medium text-primary-dark underline underline-offset-2"
+				>
+					{COPY.pausedAction}
+				</a>
+				<!-- eslint-enable svelte/no-navigation-without-resolve -->
+			{/if}
+		</dd>
 
 		<dt class="text-xs font-medium text-muted sm:text-sm">{COPY.columns.scopes}</dt>
 		<dd class="min-w-0 text-foreground">

@@ -1,6 +1,6 @@
 import type { Workspace, WorkspaceSummary } from '$lib/api/resources/workspaces';
 import { useCurrentUser } from '$lib/features/auth/queries';
-import { canManageProjects, canManageWorkspace } from './presentation';
+import { canManageProjects, canManageWorkspace, isWorkspaceOpen } from './presentation';
 import { createWorkspacesQuery } from './queries';
 import { resolveActiveWorkspace, workspaceSelection } from './selection.svelte';
 
@@ -32,6 +32,15 @@ export function useActiveWorkspace() {
 		},
 		get isError(): boolean {
 			return workspacesQuery.isError;
+		},
+		/** Whether reads about a workspace would only be refused until two-factor authentication is on. */
+		isClosed(workspaceId: string | null): boolean {
+			const workspace = workspaces.find((item) => item.id === workspaceId);
+			return workspace !== undefined && !isWorkspaceOpen(workspace);
+		},
+		/** Reads the list again; resolves to whether it could be read. */
+		async refetch(): Promise<boolean> {
+			return (await workspacesQuery.refetch()).isSuccess;
 		},
 		select(workspaceId: string) {
 			workspaceSelection.select(userId, workspaceId);

@@ -1,22 +1,28 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { resolve, resolveRoute } from '$app/paths';
 	import {
 		ApiError,
 		getErrorMessage,
 		TWO_FACTOR_ERROR_CODES,
 		wasUnanswered
 	} from '$lib/api/errors';
-	import type { TwoFactorEnrolment as Enrolment } from '$lib/api/resources/two-factor';
+	import {
+		parseDisableRefusal,
+		REQUIRED_BY,
+		type TwoFactorEnrolment as Enrolment
+	} from '$lib/api/resources/two-factor';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
 	import LearnMore from '$lib/components/ui/LearnMore.svelte';
 	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 	import { useCurrentUser } from '$lib/features/auth/queries';
+	import { canManageWorkspaceOf, isWorkspaceOpen } from '$lib/features/workspaces/presentation';
+	import { createWorkspacesQuery } from '$lib/features/workspaces/queries';
 	import { settingsHref, staysOnSettingsTab } from '$lib/features/settings/tabs';
-	import { adminEnrolmentHref } from '../admin-return';
+	import { enrolmentHref, isAdminPath } from '../enrolment-return';
 	import { LOW_RECOVERY_CODES, RECOVERY_CODE_COUNT } from '../codes';
 	import { TWO_FACTOR_COPY as COPY } from '../copy';
 	import {
@@ -32,11 +38,11 @@
 	import TwoFactorEnrolment from './TwoFactorEnrolment.svelte';
 
 	type Props = {
-		/** The admin page that sent an admin here, which opens again once it is on. */
-		adminReturn?: string | null;
+		/** The page that waits for it and sent someone here; it opens again once it is on. */
+		returnTo?: string | null;
 	};
 
-	let { adminReturn = null }: Props = $props();
+	let { returnTo = null }: Props = $props();
 
 	const TITLE_ID = 'two-factor-title';
 
@@ -53,6 +59,30 @@
 	const currentUser = useCurrentUser();
 	const query = createTwoFactorStatusQuery();
 	const status = $derived(query.data);
+
+	// The status says that teams require it, and the workspace list says which.
+	const workspacesQuery = createWorkspacesQuery();
+	const workspaces = $derived(workspacesQuery.data ?? []);
+	/** From a refusal, which names the teams even when that list is older than the requirement. */
+	let refusedBy = $state.raw<{ id: string; name: string }[]>([]);
+	const byTeams = $derived(status?.required_by.includes(REQUIRED_BY.teamOwner) ?? false);
+	// An API that does not say why only requires it of admins.
+	const byAdminRole = $derived(
+		status !== undefined &&
+			status.required &&
+			(status.required_by.length === 0 || status.required_by.includes(REQUIRED_BY.adminRole))
+	);
+	const requiring = $derived(workspaces.filter((workspace) => workspace.requires_two_factor));
+	const owned = $derived(requiring.filter(canManageWorkspaceOf));
+	const ownedTeams = $derived(owned.length > 0 ? owned : refusedBy);
+	const joinNames = (items: { name: string }[]) => items.map(({ name }) => name).join(', ');
+	const closedNames = $derived(
+		joinNames(workspaces.filter((workspace) => !isWorkspaceOpen(workspace)))
+	);
+	/** The teams a plain member shuts themselves out of by turning it off. */
+	const joinedNames = $derived(
+		joinNames(requiring.filter((workspace) => !canManageWorkspaceOf(workspace)))
+	);
 
 	const stepUp = createStepUp();
 	const start = createStartEnrolmentMutation((enrolment) => {
@@ -87,14 +117,14 @@
 	// Sent here for this one section, which is below the fold of the account tab.
 	let arrived = false;
 	$effect(() => {
-		if (arrived || !adminReturn || !visible) return;
+		if (arrived || !returnTo || !visible) return;
 		arrived = true;
 		void tick().then(() => titleElement()?.focus());
 	});
 
-	/** The codes are saved, which is the end of what the admin came for. */
+	/** The codes are saved, which is the end of what they came for. */
 	function finish() {
-		if (adminReturn) return void goto(resolve(adminReturn as '/admin'));
+		if (returnTo) return void goto(resolve(returnTo as '/admin'));
 		void backToOverview();
 	}
 
@@ -109,7 +139,15 @@
 		if (failure instanceof ApiError) {
 			if (failure.code === TWO_FACTOR_ERROR_CODES.alreadyEnabled) return COPY.alreadyOn;
 			if (failure.code === TWO_FACTOR_ERROR_CODES.notEnabled) return COPY.alreadyOff;
-			if (failure.code === TWO_FACTOR_ERROR_CODES.disableRefused) return COPY.disableRefused;
+			const refusal = parseDisableRefusal(failure);
+			if (refusal) {
+				refusedBy = refusal.workspaces;
+				// Which teams, and the way out, stay on screen below this.
+				return refusal.required_by.length === 0 ||
+					refusal.required_by.includes(REQUIRED_BY.adminRole)
+					? COPY.disableRefused
+					: COPY.disableRefusedByTeams;
+			}
 			if (failure.status === 404) return COPY.notAvailable;
 		}
 		return getErrorMessage(failure, fallback);
@@ -209,20 +247,48 @@
 			{#if error}
 				<p class="text-sm text-error-dark" role="alert">{error}</p>
 			{/if}
-			{#if status.required && !error}
+			{#if byAdminRole && !error}
 				<p class="text-sm text-foreground" data-testid="two-factor-required">
 					{status.enabled ? COPY.requiredOn : COPY.requiredOff}
 				</p>
 			{/if}
+			{#if !status.enabled && closedNames}
+				<p class="text-sm wrap-anywhere text-foreground" data-testid="two-factor-closed-teams">
+					{COPY.closedTeams(closedNames)}
+				</p>
+			{:else if status.enabled && byTeams}
+				<div class="text-sm text-foreground" data-testid="two-factor-required-teams">
+					{#if ownedTeams.length > 0}
+						<p>{COPY.requiredByTeams}</p>
+						<ul class="my-1 flex list-disc flex-col gap-1 pl-5">
+							{#each ownedTeams as team (team.id)}
+								<li>
+									<!-- eslint-disable svelte/no-navigation-without-resolve -- resolveRoute() output -->
+									<a
+										href={resolveRoute('/(app)/workspaces/[workspaceId]', { workspaceId: team.id })}
+										class="inline-flex min-h-6 items-center font-medium wrap-anywhere text-primary-dark underline underline-offset-2"
+									>
+										{team.name}
+									</a>
+									<!-- eslint-enable svelte/no-navigation-without-resolve -->
+								</li>
+							{/each}
+						</ul>
+						<p>{COPY.requiredByTeamsHow}</p>
+					{:else}
+						<p>{COPY.requiredByUnknownTeams}</p>
+					{/if}
+				</div>
+			{/if}
 
 			<div class="flex flex-wrap gap-2">
 				{#if status.enabled}
-					{#if adminReturn}
+					{#if returnTo}
 						<Button
 							variant={codesUnseen ? 'secondary' : 'primary'}
-							href={resolve(adminReturn as '/admin')}
+							href={resolve(returnTo as '/admin')}
 						>
-							{COPY.backToAdmin}
+							{isAdminPath(returnTo) ? COPY.backToAdmin : COPY.backToPage}
 						</Button>
 					{/if}
 					<Button
@@ -290,6 +356,9 @@
 		{#each COPY.turnOffEffects as effect (effect)}
 			<li>{effect}</li>
 		{/each}
+		{#if joinedNames}
+			<li class="wrap-anywhere">{COPY.turnOffCloses(joinedNames)}</li>
+		{/if}
 		{#if status && !status.available}
 			<li>{COPY.turnOffNoReturn}</li>
 		{/if}
@@ -298,6 +367,6 @@
 
 <StepUpDialog
 	controller={stepUp}
-	returnTo={adminReturn ? adminEnrolmentHref(adminReturn) : settingsHref('account')}
+	returnTo={returnTo ? enrolmentHref(returnTo) : settingsHref('account')}
 	returnFocus={titleElement}
 />

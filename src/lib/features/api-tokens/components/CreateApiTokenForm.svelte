@@ -9,6 +9,7 @@
 	import FormField from '$lib/components/ui/FormField.svelte';
 	import { staysOnSettingsTab } from '$lib/features/settings/tabs';
 	import { StepUpCancelledError, type StepUp } from '$lib/features/two-factor/step-up.svelte';
+	import { isWorkspaceOpen } from '$lib/features/workspaces/presentation';
 	import { cn } from '$lib/utils/cn';
 	import { formatDate } from '$lib/utils/date';
 	import {
@@ -63,8 +64,12 @@
 	// The form starts from the props once; later changes to them do not reset what was chosen.
 	// The least the token needs: "Baca saja", trimmed to what the role allows.
 	const initial = untrack(() => {
+		const open = workspaces.filter(isWorkspaceOpen);
 		const id =
-			workspaces.find((item) => item.id === initialWorkspaceId)?.id ?? workspaces[0]?.id ?? '';
+			open.find((item) => item.id === initialWorkspaceId)?.id ??
+			open[0]?.id ??
+			workspaces[0]?.id ??
+			'';
 		return {
 			workspaceId: id,
 			scopes: allowedSelection(presetScopes(DEFAULT_PRESET), disabledFor(id)),
@@ -207,7 +212,9 @@
 					: 'api-token-workspace-hint'}
 			>
 				{#each workspaces as option (option.id)}
-					<option value={option.id}>{workspaceOptionLabel(option)}</option>
+					<option value={option.id} disabled={!isWorkspaceOpen(option)}>
+						{workspaceOptionLabel(option)}
+					</option>
 				{/each}
 			</select>
 			{#if errors.workspace}

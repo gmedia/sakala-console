@@ -1,0 +1,37 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "01a2a21b-2faa-7bef-8b51-86e2306355c4",
+				"name": "Rani Putri",
+				"slug": "rani",
+				"type": "personal",
+				"role": "owner",
+				"limit_profile": null,
+				"default_region": null,
+				"requires_two_factor": false,
+				"you_comply": true,
+				"projects_count": 0,
+				"active_deployments_count": 0,
+				"classroom": null,
+				"created_at": "2026-12-23T03:00:00+00:00"
+			},
+			{
+				"id": "01a2a21b-2ffb-773b-a385-81bf78f74f1b",
+				"name": "Tim Facility",
+				"slug": "tim-facility-reporting",
+				"type": "team",
+				"role": "owner",
+				"limit_profile": null,
+				"default_region": null,
+				"requires_two_factor": false,
+				"you_comply": true,
+				"projects_count": 1,
+				"active_deployments_count": 0,
+				"classroom": null,
+				"created_at": "2026-12-23T03:00:00+00:00"
+			}
+		]
+	}
+}

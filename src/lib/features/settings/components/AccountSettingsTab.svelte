@@ -13,15 +13,16 @@
 	} from '$lib/features/auth/availability';
 
 	import { isAdmin } from '$lib/features/admin/access';
+	import { enrolmentReturnPath } from '$lib/features/two-factor/enrolment-return';
 	import TwoFactorSection from '$lib/features/two-factor/components/TwoFactorSection.svelte';
 	import AccountDataSection from './AccountDataSection.svelte';
 
 	type Props = {
-		/** The admin page that sent an admin here to turn two-factor authentication on. */
-		adminReturn?: string | null;
+		/** The page in `?returnTo=` that sent someone here to turn two-factor authentication on. */
+		returnTo?: string | null;
 	};
 
-	let { adminReturn = null }: Props = $props();
+	let { returnTo = null }: Props = $props();
 
 	const MIN_PASSWORD_LENGTH = 8;
 
@@ -289,7 +290,7 @@
 		{/if}
 	</section>
 
-	<TwoFactorSection adminReturn={isAdmin(user) ? adminReturn : null} />
+	<TwoFactorSection returnTo={enrolmentReturnPath(returnTo, isAdmin(user))} />
 
 	<AccountDataSection />
 </div>

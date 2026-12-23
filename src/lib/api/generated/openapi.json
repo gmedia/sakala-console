@@ -7,7 +7,7 @@
     },
     "servers": [
         {
-            "url": "http://localhost/api"
+            "url": "http://api.sakala.localhost:8000/api"
         }
     ],
     "paths": {
@@ -1961,7 +1961,7 @@
                         }
                     },
                     "403": {
-                        "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.\n\nAuthorization error",
+                        "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.\n\nThe workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.\n\nAuthorization error",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -1998,6 +1998,34 @@
                                                 "code",
                                                 "methods",
                                                 "providers"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.",
+                                                    "enum": [
+                                                        "WORKSPACE_TWO_FACTOR_REQUIRED"
+                                                    ]
+                                                },
+                                                "workspace_id": {
+                                                    "type": "string"
+                                                },
+                                                "workspace_name": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "workspace_id",
+                                                "workspace_name"
                                             ]
                                         },
                                         {
@@ -2215,7 +2243,7 @@
                         }
                     },
                     "403": {
-                        "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.\n\nAuthorization error",
+                        "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.\n\nThe workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.\n\nAuthorization error",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -2252,6 +2280,34 @@
                                                 "code",
                                                 "methods",
                                                 "providers"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.",
+                                                    "enum": [
+                                                        "WORKSPACE_TWO_FACTOR_REQUIRED"
+                                                    ]
+                                                },
+                                                "workspace_id": {
+                                                    "type": "string"
+                                                },
+                                                "workspace_name": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "workspace_id",
+                                                "workspace_name"
                                             ]
                                         },
                                         {
@@ -23296,7 +23352,7 @@
                         "$ref": "#/components/responses/RecentAuthenticationRequiredException"
                     },
                     "409": {
-                        "description": "Two-factor authentication is required for this account, so it cannot be turned off.\n\nTwo-factor authentication is not on for this account.",
+                        "description": "Two-factor authentication is required for this account, so it cannot be turned off. `required_by` lists why (`admin_role`, `team_owner`), and `workspaces` the teams it owns that require it.\n\nTwo-factor authentication is not on for this account.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -23310,15 +23366,45 @@
                                                 },
                                                 "code": {
                                                     "type": "string",
-                                                    "description": "Two-factor authentication is required for this account, so it cannot be turned off.",
+                                                    "description": "Two-factor authentication is required for this account, so it cannot be turned off. `required_by` lists why (`admin_role`, `team_owner`), and `workspaces` the teams it owns that require it.",
                                                     "enum": [
                                                         "TWO_FACTOR_DISABLE_REFUSED"
                                                     ]
+                                                },
+                                                "required_by": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "workspaces": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "object",
+                                                        "properties": {
+                                                            "id": {
+                                                                "type": "string"
+                                                            },
+                                                            "name": {
+                                                                "type": "string"
+                                                            },
+                                                            "slug": {
+                                                                "type": "string"
+                                                            }
+                                                        },
+                                                        "required": [
+                                                            "id",
+                                                            "name",
+                                                            "slug"
+                                                        ]
+                                                    }
                                                 }
                                             },
                                             "required": [
                                                 "message",
-                                                "code"
+                                                "code",
+                                                "required_by",
+                                                "workspaces"
                                             ]
                                         },
                                         {
@@ -26129,6 +26215,7 @@
         "/v1/app/workspaces/{workspace}": {
             "get": {
                 "operationId": "v1.app.workspaces.show",
+                "summary": "One workspace as the caller's list shows it. Stays readable with `you_comply` false",
                 "tags": [
                     "Workspace"
                 ],
@@ -26195,7 +26282,7 @@
             },
             "patch": {
                 "operationId": "v1.app.workspaces.update",
-                "summary": "Rename a team. Owners only; the slug does not change",
+                "summary": "Rename a team, or change whether it requires two-factor authentication of its members. Owners only. The slug does\nnot change. No longer requiring it needs a recent login or confirmation from an owner with two-factor\nauthentication",
                 "tags": [
                     "Workspace"
                 ],
@@ -26212,7 +26299,6 @@
                     }
                 ],
                 "requestBody": {
-                    "required": true,
                     "content": {
                         "application/json": {
                             "schema": {
@@ -26259,17 +26345,153 @@
                             }
                         }
                     },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
+                    "403": {
+                        "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.\n\nThe workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.\n\nAuthorization error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.",
+                                                    "enum": [
+                                                        "REAUTHENTICATION_REQUIRED"
+                                                    ]
+                                                },
+                                                "methods": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "providers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "methods",
+                                                "providers"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.",
+                                                    "enum": [
+                                                        "WORKSPACE_TWO_FACTOR_REQUIRED"
+                                                    ]
+                                                },
+                                                "workspace_id": {
+                                                    "type": "string"
+                                                },
+                                                "workspace_name": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "workspace_id",
+                                                "workspace_name"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "$ref": "#/components/responses/TwoFactorUnavailableException"
+                    },
+                    "422": {
+                        "description": "The owner must turn on two-factor authentication on their own account before requiring it of the team.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The owner must turn on two-factor authentication on their own account before requiring it of the team.",
+                                                    "enum": [
+                                                        "TWO_FACTOR_NEEDED_TO_REQUIRE"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
                     },
-                    "422": {
-                        "$ref": "#/components/responses/ValidationException"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     }
                 }
             },
@@ -27448,7 +27670,7 @@
         "/v1/app/workspaces/{workspace}/members": {
             "get": {
                 "operationId": "v1.app.workspaces.members.index",
-                "summary": "Members of the workspace. Any member may list them; only owners see email addresses, and nobody on a class seat",
+                "summary": "Members of the workspace. Any member may list them; only owners see email addresses\nand, while two-factor authentication is available, who has it on (`two_factor_enabled`); nobody does on a class seat",
                 "tags": [
                     "WorkspaceMember"
                 ],
@@ -27506,7 +27728,55 @@
                         }
                     },
                     "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
+                        "description": "Authorization error\n\nThe workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The workspace requires two-factor authentication and this account has not turned it on. Turning it on opens the workspace at once.",
+                                                    "enum": [
+                                                        "WORKSPACE_TWO_FACTOR_REQUIRED"
+                                                    ]
+                                                },
+                                                "workspace_id": {
+                                                    "type": "string"
+                                                },
+                                                "workspace_name": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "workspace_id",
+                                                "workspace_name"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
@@ -32769,6 +33039,10 @@
                             "$ref": "#/components/schemas/ApiTokenScope"
                         }
                     },
+                    "awaiting_two_factor": {
+                        "type": "boolean",
+                        "description": "Whether the token is refused for now because its workspace requires two-factor authentication and the\naccount has not turned it on. The same token works again once it has."
+                    },
                     "expires_at": {
                         "type": [
                             "string",
@@ -32815,6 +33089,7 @@
                     "workspace",
                     "scopes",
                     "inactive_scopes",
+                    "awaiting_two_factor",
                     "expires_at",
                     "expired",
                     "last_used_at",
@@ -43118,6 +43393,15 @@
                 ],
                 "title": "TwoFactorMethod"
             },
+            "TwoFactorRequirement": {
+                "type": "string",
+                "description": "Why an account cannot turn its second factor off (TwoFactorPolicy::requirementsOf()).\n| |\n|---|\n| `admin_role` <br/> It has the admin role. |\n| `team_owner` <br/> It owns a team that requires two-factor authentication of its members. |",
+                "enum": [
+                    "admin_role",
+                    "team_owner"
+                ],
+                "title": "TwoFactorRequirement"
+            },
             "TwoFactorStatusResource": {
                 "type": "object",
                 "properties": {
@@ -43127,7 +43411,14 @@
                     },
                     "required": {
                         "type": "boolean",
-                        "description": "Whether this account must have it: an admin, while `available` is true. It then cannot be turned off, and admin routes answer `403 TWO_FACTOR_REQUIRED_FOR_ADMIN` until `enabled` is true."
+                        "description": "Whether this account must have it, so it cannot be turned off; never true while `available` is false."
+                    },
+                    "required_by": {
+                        "type": "array",
+                        "description": "Why, empty when `required` is false. `admin_role`: admin routes answer `403 TWO_FACTOR_REQUIRED_FOR_ADMIN`\nuntil `enabled` is true. `team_owner`: a team the account owns requires it, and answers\n`403 WORKSPACE_TWO_FACTOR_REQUIRED` until then.",
+                        "items": {
+                            "$ref": "#/components/schemas/TwoFactorRequirement"
+                        }
                     },
                     "enabled": {
                         "type": "boolean",
@@ -43153,6 +43444,7 @@
                 "required": [
                     "available",
                     "required",
+                    "required_by",
                     "enabled",
                     "confirmed_at",
                     "recovery_codes_generated_at",
@@ -43654,12 +43946,14 @@
                 "properties": {
                     "name": {
                         "type": "string",
+                        "description": "The new name; required unless `require_two_factor` is sent.",
                         "maxLength": 100
+                    },
+                    "require_two_factor": {
+                        "type": "boolean",
+                        "description": "Whether the team requires two-factor authentication of its members, from now on. Members without it keep\ntheir membership and get `403 WORKSPACE_TWO_FACTOR_REQUIRED` until they turn it on."
                     }
                 },
-                "required": [
-                    "name"
-                ],
                 "title": "UpdateWorkspaceRequest"
             },
             "UptimeFailureReason": {
@@ -44318,12 +44612,17 @@
                             },
                             "slug": {
                                 "type": "string"
+                            },
+                            "requires_two_factor": {
+                                "type": "boolean",
+                                "description": "Whether the team requires two-factor authentication: a member without it joins, but cannot use the\nteam until they turn it on."
                             }
                         },
                         "required": [
                             "id",
                             "name",
-                            "slug"
+                            "slug",
+                            "requires_two_factor"
                         ]
                     },
                     "invited_by": {
@@ -44506,6 +44805,9 @@
                             },
                             "email": {
                                 "type": "string"
+                            },
+                            "two_factor_enabled": {
+                                "type": "boolean"
                             }
                         },
                         "required": [
@@ -44897,6 +45199,14 @@
                         ],
                         "description": "The region projects and managed databases of this workspace use when they do not name one, from the limit\nprofile, for example `jkt`. Null for any region. One of `GET /api/v1/app/regions` when a node there is\navailable."
                     },
+                    "requires_two_factor": {
+                        "type": "boolean",
+                        "description": "Whether this team requires two-factor authentication of its members; an owner sets it. Always false for other types."
+                    },
+                    "you_comply": {
+                        "type": "boolean",
+                        "description": "False while the workspace is closed to the caller because they have not turned on two-factor\nauthentication: everything in it answers `403 WORKSPACE_TWO_FACTOR_REQUIRED`, except this resource and\n`POST leave`. On a class seat it can be false for the class staff, when the team hosting the class\nrequires it. Always true while the installation has two-factor authentication turned off."
+                    },
                     "projects_count": {
                         "type": "integer",
                         "description": "Projects in the workspace, not counting deleted ones waiting for purge."
@@ -44965,6 +45275,8 @@
                     "role",
                     "limit_profile",
                     "default_region",
+                    "requires_two_factor",
+                    "you_comply",
                     "projects_count",
                     "active_deployments_count",
                     "classroom",
@@ -46011,6 +46323,33 @@
                                 "message",
                                 "code",
                                 "status"
+                            ]
+                        }
+                    }
+                }
+            },
+            "TwoFactorUnavailableException": {
+                "description": "This installation has two-factor authentication turned off, so a team cannot start requiring it.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview, in Indonesian."
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "description": "This installation has two-factor authentication turned off, so a team cannot start requiring it.",
+                                    "enum": [
+                                        "TWO_FACTOR_UNAVAILABLE"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "code"
                             ]
                         }
                     }

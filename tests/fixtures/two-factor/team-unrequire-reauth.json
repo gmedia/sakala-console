@@ -1,0 +1,9 @@
+{
+	"status": 403,
+	"body": {
+		"message": "Demi keamanan, konfirmasi dulu bahwa ini kamu, lalu ulangi langkah ini.",
+		"code": "REAUTHENTICATION_REQUIRED",
+		"methods": ["totp", "recovery_code"],
+		"providers": []
+	}
+}
