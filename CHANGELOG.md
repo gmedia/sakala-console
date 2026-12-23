@@ -4,6 +4,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ## [Unreleased]
 
+## [0.18.0] - 2026-12-23
+
 ### Added
 
 - Pemakaian page for every workspace (requires gmedia/sakala-api#288; hidden for an API without it). It shows current use against each limit, with what stops and what to do near one, and, while `SAKALA_USAGE_METERING_ENABLED` is on, use per day over 7, 30, or 90 days: containers, workers, jobs, builds, database, bucket, and Valkey, with the split per project. Days that were missed, not counted yet, or only partly seen are drawn and named as such, never as zero, and a purged project has no name. Every member reads it, viewers and class staff included; admins read any workspace from its admin page. `/workspaces/{id}` of a personal workspace, where quota emails link to, now opens it.
@@ -446,7 +448,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - `static/icons/load.svg`, whose origin is not recorded, the 1.26 MB `bg.png`, and unused logo files.
 - Dead code: `ApiStatusCard`, `ConfirmDialog`, `Select`, the system status resource, and `api/envelope.ts`.
 
-[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.17.0...HEAD
+[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.18.0...HEAD
+[0.18.0]: https://github.com/gmedia/sakala-console/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/gmedia/sakala-console/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/gmedia/sakala-console/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/gmedia/sakala-console/compare/v0.14.0...v0.15.0
