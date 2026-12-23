@@ -1,0 +1,268 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"workspace_id": "01a2a187-8d7b-73be-a4b2-e0035f8f3d03",
+			"period": {
+				"from": "2027-01-28",
+				"to": "2027-02-03",
+				"timezone": "Asia/Jakarta",
+				"is_final": false,
+				"closed_days": 4,
+				"metered_days": 1,
+				"pending_days": 2,
+				"missed_days": 0,
+				"unavailable_days": 0
+			},
+			"totals": {
+				"compute": {
+					"web_container_minutes": 17375,
+					"worker_container_minutes": 7190,
+					"job_seconds": 4920,
+					"build_seconds": 991,
+					"memory_mb_minutes": 6288640,
+					"cpu_core_minutes": 368.475,
+					"coverage_ratio": 0.9986,
+					"is_complete": true,
+					"incomplete_days": 0
+				},
+				"storage": {
+					"database": {
+						"bytes_max": 390070272,
+						"byte_hours": 45298483200
+					},
+					"bucket": {
+						"bytes_max": 220200960,
+						"byte_hours": 21139292160
+					},
+					"valkey": {
+						"used_bytes_max": 11534336,
+						"reserved_byte_hours": 8053063680
+					},
+					"coverage_ratio": 1,
+					"is_complete": true,
+					"incomplete_days": 0
+				}
+			},
+			"days": [
+				{
+					"day": "2027-01-28",
+					"state": "closed",
+					"computed_at": "2027-01-28T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3415,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 402,
+						"memory_mb_minutes": 1242368,
+						"cpu_core_minutes": 72.795,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 364904448,
+							"byte_hours": 8757706752
+						},
+						"bucket": {
+							"bytes_max": 132120576,
+							"byte_hours": 3170893824
+						},
+						"valkey": {
+							"used_bytes_max": 11534336,
+							"reserved_byte_hours": 1610612736
+						},
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-29",
+					"state": "closed",
+					"computed_at": "2027-01-29T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3355,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 0,
+						"memory_mb_minutes": 1227008,
+						"cpu_core_minutes": 71.895,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 371195904,
+							"byte_hours": 8908701696
+						},
+						"bucket": {
+							"bytes_max": 154140672,
+							"byte_hours": 3699376128
+						},
+						"valkey": {
+							"used_bytes_max": 11534336,
+							"reserved_byte_hours": 1610612736
+						},
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-30",
+					"state": "closed",
+					"computed_at": "2027-01-30T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3595,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 187,
+						"memory_mb_minutes": 1288448,
+						"cpu_core_minutes": 75.495,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 377487360,
+							"byte_hours": 9059696640
+						},
+						"bucket": {
+							"bytes_max": 176160768,
+							"byte_hours": 4227858432
+						},
+						"valkey": {
+							"used_bytes_max": 11534336,
+							"reserved_byte_hours": 1610612736
+						},
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-31",
+					"state": "closed",
+					"computed_at": "2027-01-31T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3535,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 0,
+						"memory_mb_minutes": 1273088,
+						"cpu_core_minutes": 74.595,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 383778816,
+							"byte_hours": 9210691584
+						},
+						"bucket": {
+							"bytes_max": 198180864,
+							"byte_hours": 4756340736
+						},
+						"valkey": {
+							"used_bytes_max": 11534336,
+							"reserved_byte_hours": 1610612736
+						},
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-02-01",
+					"state": "metered",
+					"computed_at": "2027-02-01T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3475,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 402,
+						"memory_mb_minutes": 1257728,
+						"cpu_core_minutes": 73.695,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 390070272,
+							"byte_hours": 9361686528
+						},
+						"bucket": {
+							"bytes_max": 220200960,
+							"byte_hours": 5284823040
+						},
+						"valkey": {
+							"used_bytes_max": 11534336,
+							"reserved_byte_hours": 1610612736
+						},
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-02-02",
+					"state": "pending",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-02-03",
+					"state": "pending",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				}
+			],
+			"projects": [
+				{
+					"project_id": "01a1cb4a-0001-7000-8000-000000000001",
+					"state": "present",
+					"name": "Toko Kue",
+					"slug": "toko-kue",
+					"web_container_minutes": 14380,
+					"worker_container_minutes": 0,
+					"job_seconds": 4920,
+					"build_seconds": 187,
+					"memory_mb_minutes": 3681280,
+					"cpu_core_minutes": 215.7,
+					"coverage_ratio": 0.9986,
+					"is_complete": true,
+					"incomplete_days": 0
+				},
+				{
+					"project_id": "01a1cb4a-0001-7000-8000-000000000002",
+					"state": "present",
+					"name": "Facility Reporting",
+					"slug": "facility-reporting",
+					"web_container_minutes": 2995,
+					"worker_container_minutes": 7190,
+					"job_seconds": 0,
+					"build_seconds": 804,
+					"memory_mb_minutes": 2607360,
+					"cpu_core_minutes": 152.775,
+					"coverage_ratio": 0.9986,
+					"is_complete": true,
+					"incomplete_days": 0
+				},
+				{
+					"project_id": "01a1cb4a-0001-7000-8000-000000000003",
+					"state": "present",
+					"name": "Landing Page",
+					"slug": "landing-page",
+					"web_container_minutes": 0,
+					"worker_container_minutes": 0,
+					"job_seconds": 0,
+					"build_seconds": 0,
+					"memory_mb_minutes": 0,
+					"cpu_core_minutes": 0,
+					"coverage_ratio": null,
+					"is_complete": null,
+					"incomplete_days": 0
+				}
+			],
+			"projects_count": 3
+		}
+	}
+}

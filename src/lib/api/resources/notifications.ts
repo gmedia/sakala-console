@@ -71,13 +71,15 @@ export async function markAllNotificationsRead(): Promise<void> {
 
 /**
  * The categories sakala-api can email (`email` in NotificationPreferenceResource, gmedia/sakala-api#177),
- * and `project_uptime` since uptime alerts (gmedia/sakala-api#247).
+ * `project_uptime` since uptime alerts (gmedia/sakala-api#247), and `quota` since quota notices
+ * (gmedia/sakala-api#289).
  */
 export const EMAIL_NOTIFICATION_CATEGORIES = [
 	'deployment_success',
 	'deployment_failure',
 	'project_issue',
-	'project_uptime'
+	'project_uptime',
+	'quota'
 ] as const;
 
 export type EmailNotificationCategory = (typeof EMAIL_NOTIFICATION_CATEGORIES)[number];
@@ -86,12 +88,20 @@ export type EmailNotificationCategory = (typeof EMAIL_NOTIFICATION_CATEGORIES)[n
  * The API's defaults: email for failures and app problems, the bell only for a success. An API
  * from before email notifications sends no `email`, and these are what it would have stored.
  */
-const EMAIL_DEFAULTS: Record<EmailNotificationCategory, boolean> = {
+const EMAIL_DEFAULTS: Record<Exclude<EmailNotificationCategory, 'quota'>, boolean> = {
 	deployment_success: false,
 	deployment_failure: true,
 	project_issue: true,
 	project_uptime: true
 };
+
+type GeneratedPreferences = components['schemas']['NotificationPreferenceResource'];
+/** `quota` stays optional: an API before gmedia/sakala-api#289 does not send it. */
+type PreferencesContract = Omit<GeneratedPreferences, 'quota' | 'email'> &
+	Partial<Pick<GeneratedPreferences, 'quota'>> & {
+		email: Omit<GeneratedPreferences['email'], 'quota'> &
+			Partial<Pick<GeneratedPreferences['email'], 'quota'>>;
+	};
 
 /** Written from NotificationPreferenceResource in sakala-api, which stays the final check. */
 const notificationPreferencesSchema = z.object({
@@ -109,15 +119,22 @@ const notificationPreferencesSchema = z.object({
 	 * API, which is also what an API before uptime alerts would have stored.
 	 */
 	project_uptime: z.boolean().default(true),
+	/**
+	 * A workspace the account manages has nearly or fully used a quota (gmedia/sakala-api#289). Left
+	 * out by an API without quota notices, and the settings then have no switch for it: that API
+	 * would refuse the change.
+	 */
+	quota: z.boolean().optional(),
 	email: z
 		.object({
 			deployment_success: z.boolean(),
 			deployment_failure: z.boolean(),
 			project_issue: z.boolean(),
-			project_uptime: z.boolean().default(EMAIL_DEFAULTS.project_uptime)
+			project_uptime: z.boolean().default(EMAIL_DEFAULTS.project_uptime),
+			quota: z.boolean().optional()
 		})
 		.default(EMAIL_DEFAULTS)
-}) satisfies z.ZodType<components['schemas']['NotificationPreferenceResource'], unknown>;
+}) satisfies z.ZodType<PreferencesContract, unknown>;
 
 export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
 /** The bell categories: every flat boolean. */

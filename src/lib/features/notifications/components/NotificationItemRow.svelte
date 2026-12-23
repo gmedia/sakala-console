@@ -4,6 +4,7 @@
 	import Heartbeat from 'phosphor-svelte/lib/Heartbeat';
 	import ShieldCheck from 'phosphor-svelte/lib/ShieldCheck';
 	import UsersThree from 'phosphor-svelte/lib/UsersThree';
+	import { UsageIcon } from '$lib/components/icons';
 	import WarningCircle from 'phosphor-svelte/lib/WarningCircle';
 	import type { Notification } from '$lib/api/resources/notifications';
 	import { cn } from '$lib/utils/cn';
@@ -32,6 +33,9 @@
 			// Down and back up share the category, so the title says which; the icon stays neutral.
 			case 'project_uptime':
 				return { icon: Heartbeat, tone: 'bg-primary-50 text-primary-dark' };
+			// Nearly full and full share the category; the title says which.
+			case 'quota':
+				return { icon: UsageIcon, tone: 'bg-accent-soft text-warning' };
 			default:
 				return { icon: Bell, tone: 'bg-background-soft text-foreground/70' };
 		}

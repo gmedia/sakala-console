@@ -13,6 +13,8 @@
 	import { ADMIN_PANEL_COPY, deriveAdminWorkspaceSteps } from '../../panel';
 	import { createAdminWorkspaceQuery, createLimitProfileOptionsQuery } from '../../queries';
 	import { createAssignLimitProfileMutation } from '../../mutations';
+	import { createPilotLimitsQuery } from '$lib/features/projects/queries';
+	import { usageAvailable } from '$lib/features/usage/periods';
 	import { useListUrl } from '../../list-url.svelte';
 	import { ASSIGN_PROFILE_PARAM } from '../../return-to';
 	import {
@@ -66,7 +68,11 @@
 		}
 	}
 
-	const steps = $derived(detail ? deriveAdminWorkspaceSteps(detail) : []);
+	// The admin menu already reads these; they say whether this API reports usage.
+	const limitsQuery = createPilotLimitsQuery();
+	const steps = $derived(
+		detail ? deriveAdminWorkspaceSteps(detail, usageAvailable(limitsQuery.data)) : []
+	);
 	const defaultLabel = $derived(workspace?.type === 'team' ? 'Default tim' : 'Default pribadi');
 </script>
 

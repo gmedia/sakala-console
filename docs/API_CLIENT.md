@@ -99,6 +99,15 @@ Alur lengkap referensi berada di:
 - `src/lib/features/projects/components/create/PilotQuotaNotice.svelte`: UI yang memakainya.
 - `src/lib/api/resources/pilot-limits.spec.ts`: contract parser test.
 
+## Pemakaian Workspace
+
+`src/lib/api/resources/usage.ts` membaca `workspaces/{id}/quotas` (pemakaian sekarang terhadap batas) dan `workspaces/{id}/usage` (per hari WIB) dari gmedia/sakala-api#288. Admin memakai rute `admin/workspaces/...` dengan bentuk yang sama; API menolak admin di rute anggota.
+
+- `usage_metering` di `pilot-limits` menentukan tampilannya. Tidak ada: API lama, jadi tidak ada menu Pemakaian. `enabled: false`: hanya batas yang tampil, dan `usage` (404) tidak diminta.
+- `state` harian dibaca sebelum angkanya, dan `null` tidak pernah menjadi nol. Pemetaannya ada di `features/usage/days.ts`.
+- `state`, `quota`, dan `level` tetap `string` di Zod. State baru tampil sebagai "tidak diketahui", dan kuota baru dilewati.
+- Tanpa `from`, API menjawab 30 hari terakhir. Rentang lain mengirim `from` saja, dihitung dari hari WIB sekarang.
+
 ## Deployment Logs
 
 `GET /deployments/{id}/logs?order=desc&per_page=200` mengembalikan baris terbaru lebih dulu, dan `next_cursor` berjalan mundur ke baris yang lebih lama. `features/deployments/use-deployment-logs.svelte.ts` memakai bentuk ini, jadi baris terakhir log yang gagal tampil dari satu request, sepanjang apa pun lognya. Baris lama dimuat kalau user memintanya. Cache menyimpan paling banyak 10 halaman (2.000 baris).

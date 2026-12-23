@@ -1,0 +1,795 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"workspace_id": "01a2a187-8d7b-73be-a4b2-e0035f8f3d03",
+			"period": {
+				"from": "2027-01-05",
+				"to": "2027-02-03",
+				"timezone": "Asia/Jakarta",
+				"is_final": false,
+				"closed_days": 21,
+				"metered_days": 1,
+				"pending_days": 2,
+				"missed_days": 2,
+				"unavailable_days": 4
+			},
+			"totals": {
+				"compute": {
+					"web_container_minutes": 61480,
+					"worker_container_minutes": 22465,
+					"job_seconds": 20664,
+					"build_seconds": 3756,
+					"memory_mb_minutes": 21489920,
+					"cpu_core_minutes": 1259.175,
+					"coverage_ratio": 0.4166,
+					"is_complete": false,
+					"incomplete_days": 2
+				},
+				"storage": {
+					"database": {
+						"bytes_max": 390070272,
+						"byte_hours": 162111946752
+					},
+					"bucket": {
+						"bytes_max": 220200960,
+						"byte_hours": 28471984128
+					},
+					"valkey": {
+						"used_bytes_max": 11534336,
+						"reserved_byte_hours": 11274289152
+					},
+					"coverage_ratio": 0.4166,
+					"is_complete": false,
+					"incomplete_days": 2
+				}
+			},
+			"days": [
+				{
+					"day": "2027-01-05",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-06",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-07",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-08",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-09",
+					"state": "closed",
+					"computed_at": "2027-01-09T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 1010,
+						"worker_container_minutes": 0,
+						"job_seconds": 984,
+						"build_seconds": 187,
+						"memory_mb_minutes": 258560,
+						"cpu_core_minutes": 15.15,
+						"coverage_ratio": 0.4166,
+						"is_complete": false
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 245366784,
+							"byte_hours": 2453667840
+						},
+						"bucket": null,
+						"valkey": null,
+						"coverage_ratio": 0.4166,
+						"is_complete": false
+					}
+				},
+				{
+					"day": "2027-01-10",
+					"state": "closed",
+					"computed_at": "2027-01-10T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 2995,
+						"worker_container_minutes": 0,
+						"job_seconds": 984,
+						"build_seconds": 0,
+						"memory_mb_minutes": 766720,
+						"cpu_core_minutes": 44.925,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 251658240,
+							"byte_hours": 6039797760
+						},
+						"bucket": null,
+						"valkey": null,
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-11",
+					"state": "closed",
+					"computed_at": "2027-01-11T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 2935,
+						"worker_container_minutes": 0,
+						"job_seconds": 984,
+						"build_seconds": 0,
+						"memory_mb_minutes": 751360,
+						"cpu_core_minutes": 44.025,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 257949696,
+							"byte_hours": 6190792704
+						},
+						"bucket": null,
+						"valkey": null,
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-12",
+					"state": "closed",
+					"computed_at": "2027-01-12T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 2516,
+						"worker_container_minutes": 0,
+						"job_seconds": 984,
+						"build_seconds": 624,
+						"memory_mb_minutes": 644096,
+						"cpu_core_minutes": 37.74,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 264241152,
+							"byte_hours": 6341787648
+						},
+						"bucket": null,
+						"valkey": null,
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-13",
+					"state": "closed",
+					"computed_at": "2027-01-13T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 2456,
+						"worker_container_minutes": 0,
+						"job_seconds": 984,
+						"build_seconds": 0,
+						"memory_mb_minutes": 628736,
+						"cpu_core_minutes": 36.84,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 270532608,
+							"byte_hours": 6492782592
+						},
+						"bucket": null,
+						"valkey": null,
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-14",
+					"state": "closed",
+					"computed_at": "2027-01-14T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 2396,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 0,
+						"memory_mb_minutes": 981504,
+						"cpu_core_minutes": 57.51,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 276824064,
+							"byte_hours": 6643777536
+						},
+						"bucket": null,
+						"valkey": null,
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-15",
+					"state": "closed",
+					"computed_at": "2027-01-15T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 2636,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 187,
+						"memory_mb_minutes": 1042944,
+						"cpu_core_minutes": 61.11,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 283115520,
+							"byte_hours": 6794772480
+						},
+						"bucket": null,
+						"valkey": null,
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-16",
+					"state": "closed",
+					"computed_at": "2027-01-16T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 2097,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 402,
+						"memory_mb_minutes": 904960,
+						"cpu_core_minutes": 53.025,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 289406976,
+							"byte_hours": 6945767424
+						},
+						"bucket": null,
+						"valkey": null,
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-17",
+					"state": "missed",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-18",
+					"state": "missed",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-19",
+					"state": "closed",
+					"computed_at": "2027-01-19T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 1917,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 0,
+						"memory_mb_minutes": 858880,
+						"cpu_core_minutes": 50.325,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 308281344,
+							"byte_hours": 7398752256
+						},
+						"bucket": null,
+						"valkey": null,
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-20",
+					"state": "closed",
+					"computed_at": "2027-01-20T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3595,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 402,
+						"memory_mb_minutes": 1288448,
+						"cpu_core_minutes": 75.495,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 314572800,
+							"byte_hours": 7549747200
+						},
+						"bucket": {
+							"bytes_max": 0,
+							"byte_hours": 0
+						},
+						"valkey": null,
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-21",
+					"state": "closed",
+					"computed_at": "2027-01-21T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3535,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 187,
+						"memory_mb_minutes": 1273088,
+						"cpu_core_minutes": 74.595,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 320864256,
+							"byte_hours": 7700742144
+						},
+						"bucket": {
+							"bytes_max": 0,
+							"byte_hours": 0
+						},
+						"valkey": null,
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-22",
+					"state": "closed",
+					"computed_at": "2027-01-22T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 0,
+						"worker_container_minutes": 0,
+						"job_seconds": 0,
+						"build_seconds": 0,
+						"memory_mb_minutes": 0,
+						"cpu_core_minutes": 0,
+						"coverage_ratio": 1,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 327155712,
+							"byte_hours": 7851737088
+						},
+						"bucket": {
+							"bytes_max": 0,
+							"byte_hours": 0
+						},
+						"valkey": null,
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-23",
+					"state": "closed",
+					"computed_at": "2027-01-23T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3415,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 0,
+						"memory_mb_minutes": 1242368,
+						"cpu_core_minutes": 72.795,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 333447168,
+							"byte_hours": 8002732032
+						},
+						"bucket": {
+							"bytes_max": 22020096,
+							"byte_hours": 528482304
+						},
+						"valkey": null,
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-24",
+					"state": "closed",
+					"computed_at": "2027-01-24T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3355,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 589,
+						"memory_mb_minutes": 1227008,
+						"cpu_core_minutes": 71.895,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 339738624,
+							"byte_hours": 8153726976
+						},
+						"bucket": {
+							"bytes_max": 44040192,
+							"byte_hours": 1056964608
+						},
+						"valkey": null,
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-25",
+					"state": "closed",
+					"computed_at": "2027-01-25T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 2237,
+						"worker_container_minutes": 895,
+						"job_seconds": 984,
+						"build_seconds": 0,
+						"memory_mb_minutes": 801792,
+						"cpu_core_minutes": 46.98,
+						"coverage_ratio": 0.6215,
+						"is_complete": false
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 346030080,
+							"byte_hours": 5190451200
+						},
+						"bucket": {
+							"bytes_max": 66060288,
+							"byte_hours": 990904320
+						},
+						"valkey": null,
+						"coverage_ratio": 0.625,
+						"is_complete": false
+					}
+				},
+				{
+					"day": "2027-01-26",
+					"state": "closed",
+					"computed_at": "2027-01-26T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3535,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 0,
+						"memory_mb_minutes": 1273088,
+						"cpu_core_minutes": 74.595,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 352321536,
+							"byte_hours": 8455716864
+						},
+						"bucket": {
+							"bytes_max": 88080384,
+							"byte_hours": 2113929216
+						},
+						"valkey": {
+							"used_bytes_max": null,
+							"reserved_byte_hours": 1610612736
+						},
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-27",
+					"state": "closed",
+					"computed_at": "2027-01-27T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3475,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 187,
+						"memory_mb_minutes": 1257728,
+						"cpu_core_minutes": 73.695,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 358612992,
+							"byte_hours": 8606711808
+						},
+						"bucket": {
+							"bytes_max": 110100480,
+							"byte_hours": 2642411520
+						},
+						"valkey": {
+							"used_bytes_max": null,
+							"reserved_byte_hours": 1610612736
+						},
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-28",
+					"state": "closed",
+					"computed_at": "2027-01-28T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3415,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 402,
+						"memory_mb_minutes": 1242368,
+						"cpu_core_minutes": 72.795,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 364904448,
+							"byte_hours": 8757706752
+						},
+						"bucket": {
+							"bytes_max": 132120576,
+							"byte_hours": 3170893824
+						},
+						"valkey": {
+							"used_bytes_max": 11534336,
+							"reserved_byte_hours": 1610612736
+						},
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-29",
+					"state": "closed",
+					"computed_at": "2027-01-29T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3355,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 0,
+						"memory_mb_minutes": 1227008,
+						"cpu_core_minutes": 71.895,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 371195904,
+							"byte_hours": 8908701696
+						},
+						"bucket": {
+							"bytes_max": 154140672,
+							"byte_hours": 3699376128
+						},
+						"valkey": {
+							"used_bytes_max": 11534336,
+							"reserved_byte_hours": 1610612736
+						},
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-30",
+					"state": "closed",
+					"computed_at": "2027-01-30T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3595,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 187,
+						"memory_mb_minutes": 1288448,
+						"cpu_core_minutes": 75.495,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 377487360,
+							"byte_hours": 9059696640
+						},
+						"bucket": {
+							"bytes_max": 176160768,
+							"byte_hours": 4227858432
+						},
+						"valkey": {
+							"used_bytes_max": 11534336,
+							"reserved_byte_hours": 1610612736
+						},
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-01-31",
+					"state": "closed",
+					"computed_at": "2027-01-31T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3535,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 0,
+						"memory_mb_minutes": 1273088,
+						"cpu_core_minutes": 74.595,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 383778816,
+							"byte_hours": 9210691584
+						},
+						"bucket": {
+							"bytes_max": 198180864,
+							"byte_hours": 4756340736
+						},
+						"valkey": {
+							"used_bytes_max": 11534336,
+							"reserved_byte_hours": 1610612736
+						},
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-02-01",
+					"state": "metered",
+					"computed_at": "2027-02-01T17:30:00+00:00",
+					"compute": {
+						"web_container_minutes": 3475,
+						"worker_container_minutes": 1438,
+						"job_seconds": 984,
+						"build_seconds": 402,
+						"memory_mb_minutes": 1257728,
+						"cpu_core_minutes": 73.695,
+						"coverage_ratio": 0.9986,
+						"is_complete": true
+					},
+					"storage": {
+						"database": {
+							"bytes_max": 390070272,
+							"byte_hours": 9361686528
+						},
+						"bucket": {
+							"bytes_max": 220200960,
+							"byte_hours": 5284823040
+						},
+						"valkey": {
+							"used_bytes_max": 11534336,
+							"reserved_byte_hours": 1610612736
+						},
+						"coverage_ratio": 1,
+						"is_complete": true
+					}
+				},
+				{
+					"day": "2027-02-02",
+					"state": "pending",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-02-03",
+					"state": "pending",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				}
+			],
+			"projects": [
+				{
+					"project_id": "01a1cb4a-0001-7000-8000-000000000001",
+					"state": "present",
+					"name": "Toko Kue",
+					"slug": "toko-kue",
+					"web_container_minutes": 45530,
+					"worker_container_minutes": 0,
+					"job_seconds": 20664,
+					"build_seconds": 1309,
+					"memory_mb_minutes": 11655680,
+					"cpu_core_minutes": 682.95,
+					"coverage_ratio": 0.4166,
+					"is_complete": false,
+					"incomplete_days": 2
+				},
+				{
+					"project_id": "01a1cb4a-0001-7000-8000-000000000002",
+					"state": "present",
+					"name": "Facility Reporting",
+					"slug": "facility-reporting",
+					"web_container_minutes": 12008,
+					"worker_container_minutes": 22465,
+					"job_seconds": 0,
+					"build_seconds": 2412,
+					"memory_mb_minutes": 8825088,
+					"cpu_core_minutes": 517.095,
+					"coverage_ratio": 0.4166,
+					"is_complete": false,
+					"incomplete_days": 2
+				},
+				{
+					"project_id": "01a1cb4a-0001-7000-8000-000000000004",
+					"state": "deleted",
+					"name": "Blog Lama",
+					"slug": "blog-lama",
+					"web_container_minutes": 3074,
+					"worker_container_minutes": 0,
+					"job_seconds": 0,
+					"build_seconds": 0,
+					"memory_mb_minutes": 786944,
+					"cpu_core_minutes": 46.11,
+					"coverage_ratio": 0.4166,
+					"is_complete": false,
+					"incomplete_days": 1
+				},
+				{
+					"project_id": "01a1cb4a-0001-7000-8000-00000000c3d4",
+					"state": "gone",
+					"name": null,
+					"slug": null,
+					"web_container_minutes": 868,
+					"worker_container_minutes": 0,
+					"job_seconds": 0,
+					"build_seconds": 0,
+					"memory_mb_minutes": 222208,
+					"cpu_core_minutes": 13.02,
+					"coverage_ratio": 0.4166,
+					"is_complete": false,
+					"incomplete_days": 1
+				},
+				{
+					"project_id": "01a1cb4a-0001-7000-8000-000000000003",
+					"state": "present",
+					"name": "Landing Page",
+					"slug": "landing-page",
+					"web_container_minutes": 0,
+					"worker_container_minutes": 0,
+					"job_seconds": 0,
+					"build_seconds": 35,
+					"memory_mb_minutes": 0,
+					"cpu_core_minutes": 0,
+					"coverage_ratio": null,
+					"is_complete": null,
+					"incomplete_days": 0
+				}
+			],
+			"projects_count": 5
+		}
+	}
+}

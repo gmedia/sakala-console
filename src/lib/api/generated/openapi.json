@@ -17311,7 +17311,8 @@
                                 "deployment_success",
                                 "deployment_failure",
                                 "project_issue",
-                                "project_uptime"
+                                "project_uptime",
+                                "quota"
                             ]
                         }
                     },
@@ -22019,6 +22020,97 @@
                 }
             }
         },
+        "/v1/app/projects/{project}/usage": {
+            "get": {
+                "operationId": "v1.app.projects.usage.show",
+                "description": "Whoever may view the project may read it. 404 while usage metering is off (`usage_metering.enabled` in\n`GET app/pilot-limits`).",
+                "summary": "Metered usage of a project per WIB day",
+                "tags": [
+                    "ProjectUsage"
+                ],
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "First WIB day, `YYYY-MM-DD`. Default: 29 days before `to`, or the oldest day kept if that is later. Not\nolder than the retention (`usage_metering.retention_months` in `GET app/pilot-limits`).",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "Last WIB day, included, at most 91 days after `from`. Default and latest: today.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ProjectUsageResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ProjectUsageResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    }
+                }
+            }
+        },
         "/v1/public/projects/{slug}/wake": {
             "post": {
                 "operationId": "v1.public.projects.wake",
@@ -26596,6 +26688,165 @@
                 }
             }
         },
+        "/v1/admin/workspaces/{workspace}/usage": {
+            "get": {
+                "operationId": "workspace.usage",
+                "summary": "Metered usage of any workspace, shaped like `GET app/workspaces/{workspace}/usage`. 404 while usage metering is off",
+                "tags": [
+                    "Workspace"
+                ],
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "First WIB day, `YYYY-MM-DD`. Default: 29 days before `to`, or the oldest day kept if that is later. Not\nolder than the retention (`usage_metering.retention_months` in `GET app/pilot-limits`).",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "Last WIB day, included, at most 91 days after `from`. Default and latest: today.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`WorkspaceUsageResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/WorkspaceUsageResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/admin/workspaces/{workspace}/quotas": {
+            "get": {
+                "operationId": "workspace.quotas",
+                "summary": "What any workspace uses now of each of its limits, shaped like `GET app/workspaces/{workspace}/quotas`",
+                "tags": [
+                    "Workspace"
+                ],
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`WorkspaceQuotasResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/WorkspaceQuotasResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/admin/workspaces/{workspace}/limit-profile": {
             "put": {
                 "operationId": "workspace.assignLimitProfile",
@@ -27429,6 +27680,167 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/workspaces/{workspace}/quotas": {
+            "get": {
+                "operationId": "v1.app.workspaces.quotas.show",
+                "description": "Any member may read it, like `GET app/pilot-limits`, whose figures these are. Works with usage metering off.",
+                "summary": "What the workspace uses now of each of its limits",
+                "tags": [
+                    "WorkspaceQuota"
+                ],
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`WorkspaceQuotasResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/WorkspaceQuotasResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/workspaces/{workspace}/usage": {
+            "get": {
+                "operationId": "v1.app.workspaces.usage.show",
+                "description": "Any member may read it. 404 while usage metering is off (`usage_metering.enabled` in `GET app/pilot-limits`).",
+                "summary": "Metered usage of a workspace per WIB day, and per project over the period",
+                "tags": [
+                    "WorkspaceUsage"
+                ],
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "from",
+                        "in": "query",
+                        "description": "First WIB day, `YYYY-MM-DD`. Default: 29 days before `to`, or the oldest day kept if that is later. Not\nolder than the retention (`usage_metering.retention_months` in `GET app/pilot-limits`).",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    },
+                    {
+                        "name": "to",
+                        "in": "query",
+                        "description": "Last WIB day, included, at most 91 days after `from`. Default and latest: today.",
+                        "schema": {
+                            "type": "string",
+                            "format": "date"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`WorkspaceUsageResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/WorkspaceUsageResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     }
                 }
             }
@@ -28431,6 +28843,146 @@
                             ]
                         }
                     },
+                    "workspace_usage_days": {
+                        "type": "array",
+                        "description": "Metered usage per WIB day (`day`), newest first: of the personal workspace, of every team the account is\nin, and of its own class seats, never of a seat it only teaches. Bytes are totals of 24 hourly samples\n(`*_byte_hours`) or the largest one. A ratio is the share of the day that was seen; below 0.95 the\nfigures are a lower bound, and a null one means that no container ran or should have run. A size of 0 may\nbe one nobody knew while `storage_coverage_ratio` is below 1.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "workspace_id": {
+                                    "type": "string"
+                                },
+                                "day": {
+                                    "type": "string"
+                                },
+                                "web_container_minutes": {
+                                    "type": "integer"
+                                },
+                                "worker_container_minutes": {
+                                    "type": "integer"
+                                },
+                                "job_seconds": {
+                                    "type": "integer"
+                                },
+                                "build_seconds": {
+                                    "type": "integer"
+                                },
+                                "memory_mb_minutes": {
+                                    "type": "integer"
+                                },
+                                "cpu_core_minutes": {
+                                    "type": "number"
+                                },
+                                "coverage_ratio": {
+                                    "type": [
+                                        "number",
+                                        "null"
+                                    ]
+                                },
+                                "database_bytes_max": {
+                                    "type": "integer"
+                                },
+                                "database_byte_hours": {
+                                    "type": "integer"
+                                },
+                                "bucket_bytes_max": {
+                                    "type": "integer"
+                                },
+                                "bucket_byte_hours": {
+                                    "type": "integer"
+                                },
+                                "valkey_used_bytes_max": {
+                                    "type": "integer"
+                                },
+                                "valkey_reserved_byte_hours": {
+                                    "type": "integer"
+                                },
+                                "storage_coverage_ratio": {
+                                    "type": "number"
+                                },
+                                "computed_at": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "workspace_id",
+                                "day",
+                                "web_container_minutes",
+                                "worker_container_minutes",
+                                "job_seconds",
+                                "build_seconds",
+                                "memory_mb_minutes",
+                                "cpu_core_minutes",
+                                "coverage_ratio",
+                                "database_bytes_max",
+                                "database_byte_hours",
+                                "bucket_bytes_max",
+                                "bucket_byte_hours",
+                                "valkey_used_bytes_max",
+                                "valkey_reserved_byte_hours",
+                                "storage_coverage_ratio",
+                                "computed_at"
+                            ]
+                        }
+                    },
+                    "project_usage_days": {
+                        "type": "array",
+                        "description": "The same per project, of the personal workspace and the account's own class seats. A purged project is\nonly its ID.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "project_id": {
+                                    "type": "string"
+                                },
+                                "workspace_id": {
+                                    "type": "string"
+                                },
+                                "day": {
+                                    "type": "string"
+                                },
+                                "web_container_minutes": {
+                                    "type": "integer"
+                                },
+                                "worker_container_minutes": {
+                                    "type": "integer"
+                                },
+                                "job_seconds": {
+                                    "type": "integer"
+                                },
+                                "build_seconds": {
+                                    "type": "integer"
+                                },
+                                "memory_mb_minutes": {
+                                    "type": "integer"
+                                },
+                                "cpu_core_minutes": {
+                                    "type": "number"
+                                },
+                                "coverage_ratio": {
+                                    "type": [
+                                        "number",
+                                        "null"
+                                    ]
+                                },
+                                "computed_at": {
+                                    "type": "string"
+                                }
+                            },
+                            "required": [
+                                "project_id",
+                                "workspace_id",
+                                "day",
+                                "web_container_minutes",
+                                "worker_container_minutes",
+                                "job_seconds",
+                                "build_seconds",
+                                "memory_mb_minutes",
+                                "cpu_core_minutes",
+                                "coverage_ratio",
+                                "computed_at"
+                            ]
+                        }
+                    },
                     "feedback": {
                         "type": "array",
                         "items": {
@@ -28533,6 +29085,8 @@
                     "environment_variables",
                     "notifications",
                     "api_tokens",
+                    "workspace_usage_days",
+                    "project_usage_days",
                     "feedback"
                 ],
                 "title": "AccountExportResource"
@@ -37523,6 +38077,10 @@
                         "type": "boolean",
                         "description": "A running app stopped answering its uptime checks, or answered again. Default true."
                     },
+                    "quota": {
+                        "type": "boolean",
+                        "description": "A workspace the account manages has nearly or fully used a quota. Default true."
+                    },
                     "email": {
                         "type": "object",
                         "description": "Email, independent of the in-app switch above. Only categories that can be emailed are listed:\n`account_security` and `workspace` have no email preference.",
@@ -37542,13 +38100,18 @@
                             "project_uptime": {
                                 "type": "boolean",
                                 "description": "Default true. A running app that stopped answering, and its recovery when the first was emailed."
+                            },
+                            "quota": {
+                                "type": "boolean",
+                                "description": "Default true. A quota of a workspace the account owns."
                             }
                         },
                         "required": [
                             "deployment_success",
                             "deployment_failure",
                             "project_issue",
-                            "project_uptime"
+                            "project_uptime",
+                            "quota"
                         ]
                     }
                 },
@@ -37559,6 +38122,7 @@
                     "account_security",
                     "workspace",
                     "project_uptime",
+                    "quota",
                     "email"
                 ],
                 "title": "NotificationPreferenceResource"
@@ -37649,7 +38213,8 @@
                             "deployment_success",
                             "deployment_failure",
                             "project_issue",
-                            "project_uptime"
+                            "project_uptime",
+                            "quota"
                         ]
                     },
                     "email": {
@@ -38282,6 +38847,26 @@
                             "scopes",
                             "presets"
                         ]
+                    },
+                    "usage_metering": {
+                        "type": "object",
+                        "description": "Usage metering on this installation. `enabled` follows `SAKALA_USAGE_METERING_ENABLED`; while it is false\n`workspaces/{workspace}/usage` and `projects/{project}/usage` answer 404 and the Console hides the usage\ncharts. `retention_months` is how long daily usage is kept, `max_period_days` the longest period one\nrequest covers. `workspaces/{workspace}/quotas` works either way.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean"
+                            },
+                            "retention_months": {
+                                "type": "integer"
+                            },
+                            "max_period_days": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "enabled",
+                            "retention_months",
+                            "max_period_days"
+                        ]
                     }
                 },
                 "required": [
@@ -38304,7 +38889,8 @@
                     "learn",
                     "runtime_log_search",
                     "uptime",
-                    "api_tokens"
+                    "api_tokens",
+                    "usage_metering"
                 ],
                 "title": "PilotLimitsResource"
             },
@@ -40216,6 +40802,205 @@
                 ],
                 "title": "ProjectUptimeResource"
             },
+            "ProjectUsageResource": {
+                "type": "object",
+                "properties": {
+                    "project_id": {
+                        "type": "string"
+                    },
+                    "period": {
+                        "type": "object",
+                        "description": "As in the workspace's usage, plus `moved_days`.",
+                        "properties": {
+                            "from": {
+                                "type": "string"
+                            },
+                            "to": {
+                                "type": "string"
+                            },
+                            "timezone": {
+                                "type": "string"
+                            },
+                            "is_final": {
+                                "type": "boolean"
+                            },
+                            "closed_days": {
+                                "type": "integer"
+                            },
+                            "metered_days": {
+                                "type": "integer"
+                            },
+                            "pending_days": {
+                                "type": "integer"
+                            },
+                            "missed_days": {
+                                "type": "integer"
+                            },
+                            "unavailable_days": {
+                                "type": "integer"
+                            },
+                            "moved_days": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "from",
+                            "to",
+                            "timezone",
+                            "is_final",
+                            "closed_days",
+                            "metered_days",
+                            "pending_days",
+                            "missed_days",
+                            "unavailable_days",
+                            "moved_days"
+                        ]
+                    },
+                    "totals": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Sums over the counted days (`closed` and `metered`); `null` while there is none.",
+                        "properties": {
+                            "web_container_minutes": {
+                                "type": "integer"
+                            },
+                            "worker_container_minutes": {
+                                "type": "integer"
+                            },
+                            "job_seconds": {
+                                "type": "integer"
+                            },
+                            "build_seconds": {
+                                "type": "integer"
+                            },
+                            "memory_mb_minutes": {
+                                "type": "integer"
+                            },
+                            "cpu_core_minutes": {
+                                "type": "number"
+                            },
+                            "coverage_ratio": {
+                                "type": [
+                                    "number",
+                                    "null"
+                                ]
+                            },
+                            "is_complete": {
+                                "type": [
+                                    "boolean",
+                                    "null"
+                                ]
+                            },
+                            "incomplete_days": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "web_container_minutes",
+                            "worker_container_minutes",
+                            "job_seconds",
+                            "build_seconds",
+                            "memory_mb_minutes",
+                            "cpu_core_minutes",
+                            "coverage_ratio",
+                            "is_complete",
+                            "incomplete_days"
+                        ]
+                    },
+                    "days": {
+                        "type": "array",
+                        "description": "Every day of the period, oldest first, with the states of the workspace's usage and one more: `moved`,\na day counted for the workspace the project was moved out of. Storage belongs to the workspace, so it\nis not here.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "day": {
+                                    "type": "string"
+                                },
+                                "state": {
+                                    "type": "string",
+                                    "enum": [
+                                        "closed",
+                                        "metered",
+                                        "pending",
+                                        "missed",
+                                        "unavailable",
+                                        "moved"
+                                    ]
+                                },
+                                "computed_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "compute": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "properties": {
+                                        "web_container_minutes": {
+                                            "type": "integer"
+                                        },
+                                        "worker_container_minutes": {
+                                            "type": "integer"
+                                        },
+                                        "job_seconds": {
+                                            "type": "integer"
+                                        },
+                                        "build_seconds": {
+                                            "type": "integer"
+                                        },
+                                        "memory_mb_minutes": {
+                                            "type": "integer"
+                                        },
+                                        "cpu_core_minutes": {
+                                            "type": "number"
+                                        },
+                                        "coverage_ratio": {
+                                            "type": [
+                                                "number",
+                                                "null"
+                                            ]
+                                        },
+                                        "is_complete": {
+                                            "type": [
+                                                "boolean",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "web_container_minutes",
+                                        "worker_container_minutes",
+                                        "job_seconds",
+                                        "build_seconds",
+                                        "memory_mb_minutes",
+                                        "cpu_core_minutes",
+                                        "coverage_ratio",
+                                        "is_complete"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "day",
+                                "state",
+                                "computed_at",
+                                "compute"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "project_id",
+                    "period",
+                    "totals",
+                    "days"
+                ],
+                "title": "ProjectUsageResource"
+            },
             "ProvisionedAgentResource": {
                 "type": "object",
                 "properties": {
@@ -40232,6 +41017,15 @@
                     "token"
                 ],
                 "title": "ProvisionedAgentResource"
+            },
+            "QuotaLevel": {
+                "type": "string",
+                "description": "How close to its limit a quota is.\n| |\n|---|\n| `warning` <br/> WARNING_PERCENT of the limit or more, but below it. |\n| `reached` <br/> The limit or more. |",
+                "enum": [
+                    "warning",
+                    "reached"
+                ],
+                "title": "QuotaLevel"
             },
             "RecentAuthenticationResource": {
                 "type": "object",
@@ -42392,7 +43186,8 @@
                             "deployment_success",
                             "deployment_failure",
                             "project_issue",
-                            "project_uptime"
+                            "project_uptime",
+                            "quota"
                         ]
                     }
                 },
@@ -42622,6 +43417,9 @@
                     "project_uptime": {
                         "type": "boolean"
                     },
+                    "quota": {
+                        "type": "boolean"
+                    },
                     "email": {
                         "type": "object",
                         "properties": {
@@ -42635,6 +43433,9 @@
                                 "type": "boolean"
                             },
                             "project_uptime": {
+                                "type": "boolean"
+                            },
+                            "quota": {
                                 "type": "boolean"
                             }
                         }
@@ -43723,6 +44524,28 @@
                 ],
                 "title": "WorkspaceMemberResource"
             },
+            "WorkspaceQuota": {
+                "type": "string",
+                "description": "What a workspace, or one of its buckets or Valkey stores, has a limit for.\n| |\n|---|\n| `projects` <br/>  |\n| `active_containers` <br/>  |\n| `worker_containers` <br/> Part of ActiveContainers, with a limit of its own (ADR-022). |\n| `schedules` <br/>  |\n| `custom_domains` <br/>  |\n| `active_deployments` <br/> Deployments queued or running at once. |\n| `builds_per_hour` <br/> Deployments that built an image in the last 60 minutes. |\n| `databases` <br/>  |\n| `database_storage` <br/> Size of all databases together. |\n| `buckets` <br/>  |\n| `bucket_allocation` <br/> Sum of the bucket quotas: allocated, not used. |\n| `bucket_usage` <br/> What one bucket holds, of its own quota. |\n| `valkeys` <br/>  |\n| `valkey_allocation` <br/> Sum of the store sizes: allocated, not used. |\n| `valkey_usage` <br/> What one store holds, of its own `maxmemory`. |",
+                "enum": [
+                    "projects",
+                    "active_containers",
+                    "worker_containers",
+                    "schedules",
+                    "custom_domains",
+                    "active_deployments",
+                    "builds_per_hour",
+                    "databases",
+                    "database_storage",
+                    "buckets",
+                    "bucket_allocation",
+                    "bucket_usage",
+                    "valkeys",
+                    "valkey_allocation",
+                    "valkey_usage"
+                ],
+                "title": "WorkspaceQuota"
+            },
             "WorkspaceQuotaResource": {
                 "type": "object",
                 "properties": {
@@ -43930,6 +44753,91 @@
                 ],
                 "title": "WorkspaceQuotaResource"
             },
+            "WorkspaceQuotasResource": {
+                "type": "object",
+                "properties": {
+                    "workspace_id": {
+                        "type": "string"
+                    },
+                    "warning_percent": {
+                        "type": "integer",
+                        "description": "Share of a limit, in percent, from which `level` is `warning`."
+                    },
+                    "quotas": {
+                        "type": "array",
+                        "description": "One entry per quota, always all thirteen of the workspace itself, then `bucket_usage` for each bucket and\n`valkey_usage` for each Valkey store, with that `resource` (`null` for the others). `unit` is `count` or `bytes`. `used` is `null` for a bucket or store its node has not measured yet.\n`limit` is `null` when there is no limit and `0` when the workspace may have none. `level` is `warning`\nfrom `warning_percent`, `reached` at the limit or above, and `null` below, without a limit, or when\nnothing is used. `bucket_allocation` and `valkey_allocation` are what is reserved, not what is stored.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "quota": {
+                                    "$ref": "#/components/schemas/WorkspaceQuota"
+                                },
+                                "unit": {
+                                    "type": "string",
+                                    "enum": [
+                                        "count",
+                                        "bytes"
+                                    ]
+                                },
+                                "used": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "limit": {
+                                    "type": [
+                                        "integer",
+                                        "null"
+                                    ]
+                                },
+                                "level": {
+                                    "anyOf": [
+                                        {
+                                            "$ref": "#/components/schemas/QuotaLevel"
+                                        },
+                                        {
+                                            "type": "null"
+                                        }
+                                    ]
+                                },
+                                "resource": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "properties": {
+                                        "id": {
+                                            "type": "string"
+                                        },
+                                        "name": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "id",
+                                        "name"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "quota",
+                                "unit",
+                                "used",
+                                "limit",
+                                "level",
+                                "resource"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "workspace_id",
+                    "warning_percent",
+                    "quotas"
+                ],
+                "title": "WorkspaceQuotasResource"
+            },
             "WorkspaceResource": {
                 "type": "object",
                 "properties": {
@@ -44083,6 +44991,486 @@
                     "class_seat"
                 ],
                 "title": "WorkspaceType"
+            },
+            "WorkspaceUsageResource": {
+                "type": "object",
+                "properties": {
+                    "workspace_id": {
+                        "type": "string"
+                    },
+                    "period": {
+                        "type": "object",
+                        "description": "The WIB days read, and how many are in each state. `is_final` is true once no day of the period can\nchange any more: none is `metered` or `pending`.",
+                        "properties": {
+                            "from": {
+                                "type": "string"
+                            },
+                            "to": {
+                                "type": "string"
+                            },
+                            "timezone": {
+                                "type": "string"
+                            },
+                            "is_final": {
+                                "type": "boolean"
+                            },
+                            "closed_days": {
+                                "type": "integer"
+                            },
+                            "metered_days": {
+                                "type": "integer"
+                            },
+                            "pending_days": {
+                                "type": "integer"
+                            },
+                            "missed_days": {
+                                "type": "integer"
+                            },
+                            "unavailable_days": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "from",
+                            "to",
+                            "timezone",
+                            "is_final",
+                            "closed_days",
+                            "metered_days",
+                            "pending_days",
+                            "missed_days",
+                            "unavailable_days"
+                        ]
+                    },
+                    "totals": {
+                        "type": "object",
+                        "description": "Sums over the counted days (`closed` and `metered`); `null` while there is none, which is unknown, not\nzero. `coverage_ratio` is the lowest day, `incomplete_days` how many counted days are below 0.95: their\nfigures are a lower bound.",
+                        "properties": {
+                            "compute": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "web_container_minutes": {
+                                        "type": "integer"
+                                    },
+                                    "worker_container_minutes": {
+                                        "type": "integer"
+                                    },
+                                    "job_seconds": {
+                                        "type": "integer"
+                                    },
+                                    "build_seconds": {
+                                        "type": "integer"
+                                    },
+                                    "memory_mb_minutes": {
+                                        "type": "integer"
+                                    },
+                                    "cpu_core_minutes": {
+                                        "type": "number"
+                                    },
+                                    "coverage_ratio": {
+                                        "type": [
+                                            "number",
+                                            "null"
+                                        ]
+                                    },
+                                    "is_complete": {
+                                        "type": [
+                                            "boolean",
+                                            "null"
+                                        ]
+                                    },
+                                    "incomplete_days": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "web_container_minutes",
+                                    "worker_container_minutes",
+                                    "job_seconds",
+                                    "build_seconds",
+                                    "memory_mb_minutes",
+                                    "cpu_core_minutes",
+                                    "coverage_ratio",
+                                    "is_complete",
+                                    "incomplete_days"
+                                ]
+                            },
+                            "storage": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "database": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "bytes_max": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "byte_hours": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "bytes_max",
+                                            "byte_hours"
+                                        ]
+                                    },
+                                    "bucket": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "bytes_max": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "byte_hours": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "bytes_max",
+                                            "byte_hours"
+                                        ]
+                                    },
+                                    "valkey": {
+                                        "type": [
+                                            "object",
+                                            "null"
+                                        ],
+                                        "properties": {
+                                            "used_bytes_max": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "reserved_byte_hours": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            }
+                                        },
+                                        "required": [
+                                            "used_bytes_max",
+                                            "reserved_byte_hours"
+                                        ]
+                                    },
+                                    "coverage_ratio": {
+                                        "type": "number"
+                                    },
+                                    "is_complete": {
+                                        "type": "boolean"
+                                    },
+                                    "incomplete_days": {
+                                        "type": "integer"
+                                    }
+                                },
+                                "required": [
+                                    "database",
+                                    "bucket",
+                                    "valkey",
+                                    "coverage_ratio",
+                                    "is_complete",
+                                    "incomplete_days"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "compute",
+                            "storage"
+                        ]
+                    },
+                    "days": {
+                        "type": "array",
+                        "description": "Every day of the period, oldest first. `compute` and `storage` are `null` unless the day is `closed`\n(final) or `metered` (may still change): a `pending` day is not counted yet, a `missed` one never can\nbe, and an `unavailable` one is from before metering began. In `compute`, `coverage_ratio` and\n`is_complete` are `null` when no container ran or should have run. In `storage`, a kind is `null` when\nthe workspace had nothing of it, and its figures are `null` when it had, but no size was ever known.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "day": {
+                                    "type": "string"
+                                },
+                                "state": {
+                                    "type": "string",
+                                    "enum": [
+                                        "closed",
+                                        "metered",
+                                        "pending",
+                                        "missed",
+                                        "unavailable"
+                                    ]
+                                },
+                                "computed_at": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "compute": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "properties": {
+                                        "web_container_minutes": {
+                                            "type": "integer"
+                                        },
+                                        "worker_container_minutes": {
+                                            "type": "integer"
+                                        },
+                                        "job_seconds": {
+                                            "type": "integer"
+                                        },
+                                        "build_seconds": {
+                                            "type": "integer"
+                                        },
+                                        "memory_mb_minutes": {
+                                            "type": "integer"
+                                        },
+                                        "cpu_core_minutes": {
+                                            "type": "number"
+                                        },
+                                        "coverage_ratio": {
+                                            "type": [
+                                                "number",
+                                                "null"
+                                            ]
+                                        },
+                                        "is_complete": {
+                                            "type": [
+                                                "boolean",
+                                                "null"
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "web_container_minutes",
+                                        "worker_container_minutes",
+                                        "job_seconds",
+                                        "build_seconds",
+                                        "memory_mb_minutes",
+                                        "cpu_core_minutes",
+                                        "coverage_ratio",
+                                        "is_complete"
+                                    ]
+                                },
+                                "storage": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "properties": {
+                                        "database": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "bytes_max": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "byte_hours": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "bytes_max",
+                                                "byte_hours"
+                                            ]
+                                        },
+                                        "bucket": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "bytes_max": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "byte_hours": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "bytes_max",
+                                                "byte_hours"
+                                            ]
+                                        },
+                                        "valkey": {
+                                            "type": [
+                                                "object",
+                                                "null"
+                                            ],
+                                            "properties": {
+                                                "used_bytes_max": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                },
+                                                "reserved_byte_hours": {
+                                                    "type": [
+                                                        "integer",
+                                                        "null"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "used_bytes_max",
+                                                "reserved_byte_hours"
+                                            ]
+                                        },
+                                        "coverage_ratio": {
+                                            "type": "number"
+                                        },
+                                        "is_complete": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "database",
+                                        "bucket",
+                                        "valkey",
+                                        "coverage_ratio",
+                                        "is_complete"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "day",
+                                "state",
+                                "computed_at",
+                                "compute",
+                                "storage"
+                            ]
+                        }
+                    },
+                    "projects": {
+                        "type": "array",
+                        "description": "Projects with any counted day, the most container time first, at most 100. `present` is in the\nworkspace, `deleted` waits to be purged, and `gone` was purged or moved to another workspace: then\n`name` and `slug` are `null`.",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "project_id": {
+                                    "type": "string"
+                                },
+                                "state": {
+                                    "type": "string",
+                                    "enum": [
+                                        "present",
+                                        "deleted",
+                                        "gone"
+                                    ]
+                                },
+                                "name": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "slug": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "web_container_minutes": {
+                                    "type": "integer"
+                                },
+                                "worker_container_minutes": {
+                                    "type": "integer"
+                                },
+                                "job_seconds": {
+                                    "type": "integer"
+                                },
+                                "build_seconds": {
+                                    "type": "integer"
+                                },
+                                "memory_mb_minutes": {
+                                    "type": "integer"
+                                },
+                                "cpu_core_minutes": {
+                                    "type": "number"
+                                },
+                                "coverage_ratio": {
+                                    "type": [
+                                        "number",
+                                        "null"
+                                    ]
+                                },
+                                "is_complete": {
+                                    "type": [
+                                        "boolean",
+                                        "null"
+                                    ]
+                                },
+                                "incomplete_days": {
+                                    "type": "integer"
+                                }
+                            },
+                            "required": [
+                                "project_id",
+                                "state",
+                                "name",
+                                "slug",
+                                "web_container_minutes",
+                                "worker_container_minutes",
+                                "job_seconds",
+                                "build_seconds",
+                                "memory_mb_minutes",
+                                "cpu_core_minutes",
+                                "coverage_ratio",
+                                "is_complete",
+                                "incomplete_days"
+                            ]
+                        }
+                    },
+                    "projects_count": {
+                        "type": "integer",
+                        "description": "All projects with any counted day; more than `projects` holds when it was cut at 100."
+                    }
+                },
+                "required": [
+                    "workspace_id",
+                    "period",
+                    "totals",
+                    "days",
+                    "projects",
+                    "projects_count"
+                ],
+                "title": "WorkspaceUsageResource"
             }
         },
         "responses": {

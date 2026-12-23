@@ -179,6 +179,29 @@ describe('NotificationSettingsTab', () => {
 			.not.toBeInTheDocument();
 	});
 
+	it('has no quota row for an API without the category', async () => {
+		await renderTab();
+		await expect.element(bell('Masalah proyek')).toBeVisible();
+		await expect.element(page.getByTestId('notification-row-quota')).not.toBeInTheDocument();
+	});
+
+	it('saves the quota bell and email of an API that has the category', async () => {
+		const withQuota = { ...saved, quota: true, email: { ...saved.email, quota: true } };
+		vi.mocked(getNotificationPreferences).mockResolvedValue(withQuota);
+		vi.mocked(updateNotificationPreferences).mockResolvedValue({
+			...withQuota,
+			email: { ...withQuota.email, quota: false }
+		});
+		await renderTab();
+
+		await expect.element(bell('Kuota hampir habis')).toHaveAttribute('aria-checked', 'true');
+		await email('Kuota hampir habis').click();
+		await vi.waitFor(() =>
+			expect(updateNotificationPreferences).toHaveBeenCalledWith({ email: { quota: false } })
+		);
+		await expect.element(email('Kuota hampir habis')).toHaveAttribute('aria-checked', 'false');
+	});
+
 	it('saves the uptime email, and the master switch covers the uptime bell', async () => {
 		vi.mocked(getPilotLimits).mockResolvedValue(
 			limitsOn.body.data as Awaited<ReturnType<typeof getPilotLimits>>

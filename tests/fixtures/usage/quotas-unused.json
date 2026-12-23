@@ -1,0 +1,115 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"workspace_id": "01a2a187-9534-711a-8d01-e88dcc7d19f2",
+			"warning_percent": 80,
+			"quotas": [
+				{
+					"quota": "projects",
+					"unit": "count",
+					"used": 0,
+					"limit": 2,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "active_containers",
+					"unit": "count",
+					"used": 0,
+					"limit": 2,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "worker_containers",
+					"unit": "count",
+					"used": 0,
+					"limit": 1,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "schedules",
+					"unit": "count",
+					"used": 0,
+					"limit": 2,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "custom_domains",
+					"unit": "count",
+					"used": 0,
+					"limit": 1,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "active_deployments",
+					"unit": "count",
+					"used": 0,
+					"limit": 1,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "builds_per_hour",
+					"unit": "count",
+					"used": 0,
+					"limit": 20,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "databases",
+					"unit": "count",
+					"used": 0,
+					"limit": 2,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "database_storage",
+					"unit": "bytes",
+					"used": 0,
+					"limit": 536870912,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "buckets",
+					"unit": "count",
+					"used": 0,
+					"limit": 0,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "bucket_allocation",
+					"unit": "bytes",
+					"used": 0,
+					"limit": 0,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "valkeys",
+					"unit": "count",
+					"used": 0,
+					"limit": 0,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "valkey_allocation",
+					"unit": "bytes",
+					"used": 0,
+					"limit": 0,
+					"level": null,
+					"resource": null
+				}
+			]
+		}
+	}
+}

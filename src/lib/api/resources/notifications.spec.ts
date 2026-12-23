@@ -13,6 +13,7 @@ import {
 import { applyPreferencesChange, valuesForChange } from '$lib/features/notifications/preferences';
 import uptimePreferences from '../../../../tests/fixtures/log-uptime/notification-preferences.json';
 import uptimeEmailOff from '../../../../tests/fixtures/log-uptime/notification-preferences-uptime-email-off.json';
+import quotaPreferences from '../../../../tests/fixtures/usage/notification-preferences.json';
 
 vi.mock('../client', () => ({ apiRequest: vi.fn() }));
 const mockedApiRequest = vi.mocked(apiRequest);
@@ -44,6 +45,17 @@ const preferences = {
 };
 
 beforeEach(() => mockedApiRequest.mockReset());
+
+describe('the quota category (sakala-api #289)', () => {
+	it('is read for the bell and email, and stays unknown for an API without it', async () => {
+		mockedApiRequest.mockResolvedValue(quotaPreferences.body);
+		expect(await getNotificationPreferences()).toEqual(quotaPreferences.body.data);
+		mockedApiRequest.mockResolvedValue(uptimePreferences.body);
+		const older = await getNotificationPreferences();
+		expect(older.quota).toBeUndefined();
+		expect(older.email.quota).toBeUndefined();
+	});
+});
 
 describe('notifications resource', () => {
 	it('lists under /app, sends the unread filter as 1, and accepts null fields', async () => {

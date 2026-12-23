@@ -64,4 +64,15 @@ describe('notificationHref', () => {
 			notificationHref({ category: 'project_uptime', project_id: 'p-1', deployment_id: 'd-1' })
 		).toBe('/projects/p-1/monitoring');
 	});
+
+	it('opens Pemakaian for a quota notice, where the limits are', () => {
+		expect(
+			notificationHref({
+				category: 'quota',
+				project_id: null,
+				deployment_id: null,
+				workspace_id: 'w-1'
+			})
+		).toBe('/workspaces/w-1/usage');
+	});
 });
