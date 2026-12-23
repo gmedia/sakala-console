@@ -51,7 +51,7 @@
 	const isStale = $derived(problem?.kind === 'stale');
 	const onNote = $derived(Boolean(getFieldError(error, 'note')));
 
-	/** `bank-masuk` of `bank-masuk.sakala.app`: usually the project's slug. */
+	/** The first label of the reported host: usually the project's slug. */
 	const guess = $derived(target?.project ? '' : (target?.target_host?.split('.')[0] ?? ''));
 
 	async function confirm(note: string) {
