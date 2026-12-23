@@ -14,7 +14,7 @@ export function useValkeyRoute() {
 	);
 	const valkeyId = $derived(page.params.valkeyId ?? '');
 	const query = createValkeyQuery(
-		() => (valkeyId ? workspaceId : null),
+		() => (valkeyId && !workspaces.isClosed(workspaceId) ? workspaceId : null),
 		() => valkeyId
 	);
 

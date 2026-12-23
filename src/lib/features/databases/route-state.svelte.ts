@@ -15,7 +15,7 @@ export function useDatabaseRoute() {
 	);
 	const databaseId = $derived(page.params.databaseId ?? '');
 	const query = createDatabaseQuery(
-		() => (databaseId ? workspaceId : null),
+		() => (databaseId && !workspaces.isClosed(workspaceId) ? workspaceId : null),
 		() => databaseId
 	);
 

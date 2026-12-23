@@ -1,4 +1,4 @@
-import { ApiError, getErrorMessage } from '$lib/api/errors';
+import { ApiError, getErrorMessage, TWO_FACTOR_ERROR_CODES } from '$lib/api/errors';
 import type {
 	AcceptErrorCode,
 	Workspace,
@@ -29,6 +29,14 @@ export function canManageProjects(role: WorkspaceRole | null | undefined): boole
 
 export function canManageWorkspace(role: WorkspaceRole | null | undefined): boolean {
 	return role === 'owner';
+}
+
+/**
+ * Whether the caller may use the workspace now. A team that requires two-factor authentication stays
+ * closed to a member who has not turned it on, whatever their role.
+ */
+export function isWorkspaceOpen(workspace: Pick<Workspace, 'you_comply'>): boolean {
+	return workspace.you_comply;
 }
 
 /** A personal workspace is named after its owner, so it is labelled by what it is. */
@@ -143,6 +151,9 @@ export function workspaceErrorMessage(error: unknown, fallback: string): string 
 		switch (error.code) {
 			case 'LAST_WORKSPACE_OWNER':
 				return 'Workspace tim harus selalu punya pemilik. Jadikan anggota lain pemilik dulu, lalu coba lagi.';
+			// Its message names the team and what to do, unlike the plain 403 below.
+			case TWO_FACTOR_ERROR_CODES.requiredByWorkspace:
+				return error.message;
 			case 'EMAIL_VERIFICATION_REQUIRED':
 				return 'Verifikasi email kamu dulu sebelum membuat atau bergabung ke workspace tim. Buka tautan verifikasi yang dikirim ke email kamu, lalu coba lagi.';
 			// The API names what is left: projects, databases, or both.

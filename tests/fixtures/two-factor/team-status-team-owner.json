@@ -1,0 +1,14 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"available": true,
+			"required": true,
+			"required_by": ["team_owner"],
+			"enabled": true,
+			"confirmed_at": "2026-12-23T03:00:00+00:00",
+			"recovery_codes_generated_at": "2026-12-23T03:00:00+00:00",
+			"recovery_codes_remaining": 0
+		}
+	}
+}

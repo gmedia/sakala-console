@@ -326,8 +326,20 @@ export const TWO_FACTOR_ERROR_CODES = {
 	notEnabled: 'TWO_FACTOR_NOT_ENABLED',
 	/** 403 on every admin route: this admin has to turn it on first. */
 	requiredForAdmin: 'TWO_FACTOR_REQUIRED_FOR_ADMIN',
-	/** 409: turning it off on an account that must have it (`required`). */
+	/**
+	 * 409: turning it off on an account that must have it. Carries `required_by` and `workspaces`, read
+	 * through `parseDisableRefusal()` in `api/resources/two-factor.ts`.
+	 */
 	disableRefused: 'TWO_FACTOR_DISABLE_REFUSED',
+	/**
+	 * 403 on everything in a team that requires it, for a member without it. Carries `workspace_id` and
+	 * `workspace_name`, read through `parseWorkspaceTwoFactorRefusal()` in `api/resources/workspaces.ts`.
+	 */
+	requiredByWorkspace: 'WORKSPACE_TWO_FACTOR_REQUIRED',
+	/** 422: an owner requiring it of a team without having it on their own account. */
+	neededToRequire: 'TWO_FACTOR_NEEDED_TO_REQUIRE',
+	/** 409: a team starting to require it while this server does not offer it. */
+	unavailable: 'TWO_FACTOR_UNAVAILABLE',
 	/** 409: an admin resetting their own account. */
 	selfReset: 'TWO_FACTOR_SELF_RESET',
 	/** 409: an admin resetting another admin, whose role has to go first. */

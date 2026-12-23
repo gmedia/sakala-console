@@ -21,10 +21,12 @@
 	import Badge from '$lib/components/ui/Badge.svelte';
 
 	type Props = {
+		/** The page's workspace is closed to the user, so nothing in it is named here. */
+		closed?: boolean;
 		onToggleMobile?: () => void;
 	};
 
-	let { onToggleMobile }: Props = $props();
+	let { closed = false, onToggleMobile }: Props = $props();
 
 	const currentUser = useCurrentUser();
 	const unreadCountQuery = createUnreadNotificationCountQuery();
@@ -87,7 +89,9 @@
 			<SakalaLogo lockup="mark" class="size-7 lg:hidden" />
 
 			<h1 class="flex min-w-0 flex-wrap items-center gap-x-1.5 text-base sm:text-xl">
-				{#if page.params.id}
+				{#if closed}
+					<span class="text-foreground">{pageTitle}</span>
+				{:else if page.params.id}
 					<a href={resolve('/projects')} class="font-medium text-muted hover:text-foreground">
 						Proyek
 					</a>

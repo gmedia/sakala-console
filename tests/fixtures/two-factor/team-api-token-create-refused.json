@@ -1,0 +1,9 @@
+{
+	"status": 403,
+	"body": {
+		"message": "Tim Facility mewajibkan verifikasi dua langkah. Aktifkan dulu di pengaturan akun, lalu coba lagi.",
+		"code": "WORKSPACE_TWO_FACTOR_REQUIRED",
+		"workspace_id": "01a2a21b-2ffb-773b-a385-81bf78f74f1b",
+		"workspace_name": "Tim Facility"
+	}
+}

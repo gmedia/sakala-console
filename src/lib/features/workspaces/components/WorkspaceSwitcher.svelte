@@ -19,14 +19,22 @@
 	import {
 		ROLE_LABELS,
 		canManageWorkspaceOf,
+		isWorkspaceOpen,
 		projectCountLabel,
 		switcherWorkspaces,
 		workspaceLabel
 	} from '../presentation';
 	import { createMyInvitationsQuery } from '../queries';
+	import { TEAM_TWO_FACTOR_COPY } from '../two-factor-copy';
 	import CreateWorkspaceDialog from './CreateWorkspaceDialog.svelte';
 
-	let { onNavigate }: { onNavigate?: () => void } = $props();
+	type Props = {
+		/** The page on screen is closed, so choosing the workspace that is already active leaves it. */
+		closed?: boolean;
+		onNavigate?: () => void;
+	};
+
+	let { closed = false, onNavigate }: Props = $props();
 
 	const workspaces = useActiveWorkspace();
 	const invitationsQuery = createMyInvitationsQuery();
@@ -74,7 +82,7 @@
 	// The project list follows the active workspace, so switching lands there. Unsaved input on
 	// the page is asked about first, before the workspace changes under it.
 	function handleSelect(id: string) {
-		if (id === active?.id) return;
+		if (id === active?.id && !closed) return;
 		confirmLeave(() => {
 			workspaces.select(id);
 			onNavigate?.();
@@ -94,12 +102,21 @@
 
 {#snippet workspaceItems(items: Workspace[])}
 	{#each items as workspace (workspace.id)}
-		<DropdownMenu.RadioItem value={workspace.id} class={itemClass}>
+		<!-- The radio group reports only a changed value. -->
+		<DropdownMenu.RadioItem
+			value={workspace.id}
+			class={itemClass}
+			onSelect={() => {
+				if (workspace.id === active?.id) handleSelect(workspace.id);
+			}}
+		>
 			{#snippet children({ checked })}
 				<span class="flex min-w-0 flex-1 flex-col py-1.5">
 					<span class="truncate font-medium">{workspaceLabel(workspace)}</span>
 					<span class="truncate text-xs text-muted">
-						{itemLabel(workspace)} · {projectCountLabel(workspace.projects_count)}
+						{itemLabel(workspace)} · {isWorkspaceOpen(workspace)
+							? projectCountLabel(workspace.projects_count)
+							: TEAM_TWO_FACTOR_COPY.switcherClosed}
 					</span>
 				</span>
 				<Check

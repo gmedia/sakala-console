@@ -1,0 +1,78 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "2d886d31-cfd0-42cb-ab4a-993af23ccc7e",
+				"category": "workspace",
+				"title": "Aktifkan verifikasi dua langkah",
+				"message": "Rani Putri mewajibkan verifikasi dua langkah untuk semua anggota Tim Facility. Akunmu belum memakainya, jadi tim itu dan token API-mu di sana tidak bisa dipakai dulu. Aktifkan di pengaturan akun, dan aksesmu langsung kembali. Aplikasi yang sedang berjalan tidak terganggu.",
+				"project_id": null,
+				"deployment_id": null,
+				"invitation_id": null,
+				"workspace_id": "01a2a21b-2ffb-773b-a385-81bf78f74f1b",
+				"read_at": null,
+				"created_at": "2026-12-23T03:00:00+00:00"
+			},
+			{
+				"id": "fb858c15-302d-482e-ae76-0b220b103e5f",
+				"category": "account_security",
+				"title": "Token API baru dibuat",
+				"message": "Token API baru dibuat: laptop untuk workspace Bima Saputra, berlaku sampai 22 Januari 2027 pukul 10.00 WIB. Kalau bukan kamu, cabut token itu di Console lalu ganti kata sandimu.",
+				"project_id": null,
+				"deployment_id": null,
+				"invitation_id": null,
+				"workspace_id": null,
+				"read_at": null,
+				"created_at": "2026-12-23T03:00:00+00:00"
+			},
+			{
+				"id": "88eb95b7-09b0-484f-8da4-3591ea5bfbc5",
+				"category": "account_security",
+				"title": "Token API baru dibuat",
+				"message": "Token API baru dibuat: github-actions untuk workspace Tim Facility, berlaku sampai 22 Januari 2027 pukul 10.00 WIB. Kalau bukan kamu, cabut token itu di Console lalu ganti kata sandimu.",
+				"project_id": null,
+				"deployment_id": null,
+				"invitation_id": null,
+				"workspace_id": null,
+				"read_at": null,
+				"created_at": "2026-12-23T03:00:00+00:00"
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/app/notifications?page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/app/notifications?page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/app/notifications?page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/app/notifications",
+			"per_page": 20,
+			"to": 3,
+			"total": 3
+		}
+	}
+}

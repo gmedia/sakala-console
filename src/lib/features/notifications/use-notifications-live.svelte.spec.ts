@@ -57,6 +57,18 @@ describe('useNotificationsLive', () => {
 		stop();
 	});
 
+	it('reads the workspaces again for workspace news only, which can close or open one', () => {
+		const stop = mount(7);
+		const list = { queryKey: queryKeys.workspaces.list };
+
+		channelCall().events['.notification.created']({ category: 'deployment_failure' });
+		channelCall().events['.notification.created'](null);
+		expect(client.invalidateQueries).not.toHaveBeenCalledWith(list);
+		channelCall().events['.notification.created']({ category: 'workspace' });
+		expect(client.invalidateQueries).toHaveBeenCalledWith(list);
+		stop();
+	});
+
 	it('catches up after a reconnect, because events sent while offline are lost', () => {
 		const stop = mount(7);
 		flushSync();

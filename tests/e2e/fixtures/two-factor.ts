@@ -4,7 +4,7 @@ import { signedInUser } from './all-routes';
 
 type Captured = { status: number; body: unknown; headers?: Record<string, string> };
 
-/** Bodies captured from sakala-api main a9bc30a and #278 (tests/fixtures/two-factor). */
+/** Bodies captured from sakala-api (tests/fixtures/two-factor); docs/TESTING.md says from which commit. */
 export function capturedTwoFactor(name: string): Captured {
 	const file = new URL(`../../fixtures/two-factor/${name}.json`, import.meta.url);
 	return JSON.parse(readFileSync(file, 'utf8')) as Captured;
@@ -49,6 +49,8 @@ export async function mockTwoFactorApi(
 		expiresIn?: number;
 		/** An admin must have it while the server offers it, and cannot turn it off. */
 		role?: 'user' | 'admin';
+		/** An owner of a team that requires it must have it too (`two-factor-team.ts`). */
+		ownsRequiringTeam?: () => boolean;
 	} = {}
 ) {
 	const state = {
@@ -74,7 +76,9 @@ export async function mockTwoFactorApi(
 		status: 200,
 		body: { data: { ...signedInUser, role: state.role } }
 	};
-	const required = () => state.available && state.role === 'admin';
+	const isAdmin = () => state.available && state.role === 'admin';
+	const isTeamOwner = () => state.available && (options.ownsRequiringTeam?.() ?? false);
+	const required = () => isAdmin() || isTeamOwner();
 	const unauthenticated: Captured = { status: 401, body: { message: 'Unauthenticated.' } };
 
 	function accepts(body: { code?: string; recovery_code?: string }): boolean {
@@ -86,11 +90,9 @@ export async function mockTwoFactorApi(
 	}
 
 	function status(): Captured {
-		if (!state.enabled) {
-			if (required()) return capturedTwoFactor('status-required-off');
-			return capturedTwoFactor(state.available ? 'status-off' : 'status-unavailable');
-		}
-		const { data } = capturedTwoFactor('status-on').body as { data: object };
+		const { data } = capturedTwoFactor(
+			state.enabled ? 'status-on' : state.available ? 'status-off' : 'status-unavailable'
+		).body as { data: object };
 		return {
 			status: 200,
 			body: {
@@ -98,6 +100,10 @@ export async function mockTwoFactorApi(
 					...data,
 					available: state.available,
 					required: required(),
+					required_by: [
+						...(isAdmin() ? ['admin_role'] : []),
+						...(isTeamOwner() ? ['team_owner'] : [])
+					],
 					recovery_codes_remaining: state.unused.length
 				}
 			}
@@ -146,7 +152,9 @@ export async function mockTwoFactorApi(
 			return capturedTwoFactor('recovery-codes');
 		}
 		if (endpoint === 'DELETE two-factor') {
-			if (required()) return capturedTwoFactor('disable-refused');
+			if (required()) {
+				return capturedTwoFactor(isAdmin() ? 'disable-refused' : 'team-disable-refused-team-owner');
+			}
 			state.enabled = false;
 			state.unused = [];
 			state.session = 'guest';

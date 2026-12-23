@@ -1,0 +1,14 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Workspace tim harus punya setidaknya satu pemilik. Jadikan anggota lain pemilik dulu.",
+		"code": "LAST_WORKSPACE_OWNER",
+		"workspaces": [
+			{
+				"id": "01a2a21b-2ffb-773b-a385-81bf78f74f1b",
+				"name": "Tim Facility",
+				"slug": "tim-facility-reporting"
+			}
+		]
+	}
+}

@@ -56,6 +56,11 @@ export const apiTokenSchema = z.object({
 	scopes: knownScopesSchema,
 	/** Scopes the owner's current role no longer allows; every scope once they left the workspace. */
 	inactive_scopes: knownScopesSchema,
+	/**
+	 * Refused for now, because its workspace requires two-factor authentication and the account has not
+	 * turned it on; the same token works again after that. Missing from an API before sakala-api #292.
+	 */
+	awaiting_two_factor: z.boolean().default(false),
 	/** Never null for a token Sakala issued. */
 	expires_at: z.string().nullable(),
 	/** Listed until 30 days after `expires_at`, then pruned by the API. */

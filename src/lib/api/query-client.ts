@@ -1,13 +1,25 @@
-import { hashKey, MutationCache, QueryCache, QueryClient } from '@tanstack/svelte-query';
+import {
+	hashKey,
+	MutationCache,
+	QueryCache,
+	QueryClient,
+	type QueryKey
+} from '@tanstack/svelte-query';
 import { ApiError, LEGAL_ACCEPTANCE_REQUIRED, TWO_FACTOR_ERROR_CODES } from './errors';
 import { queryKeys, workspaceIdOfQueryKey } from './query-keys';
 import { ADMIN_WITHOUT_TWO_FACTOR } from './resources/two-factor';
+import { parseWorkspaceTwoFactorRefusal, type Workspace } from './resources/workspaces';
 
 type SessionExpiredHandler = () => void;
 type WorkspaceAccessHandler = (workspaceId: string) => void;
+type WorkspaceClosedHandler = (
+	workspace: Pick<Workspace, 'id' | 'name'>,
+	queryKey: QueryKey
+) => void;
 
 let sessionExpiredHandler: SessionExpiredHandler | null = null;
 let workspaceAccessHandler: WorkspaceAccessHandler | null = null;
+let workspaceClosedHandler: WorkspaceClosedHandler | null = null;
 
 /** The handler lives in features/auth, so this layer needs no router. */
 export function setSessionExpiredHandler(handler: SessionExpiredHandler | null): void {
@@ -21,6 +33,7 @@ export function setSessionExpiredHandler(handler: SessionExpiredHandler | null):
  */
 export function reportApiError(error: unknown, meta?: Record<string, unknown>): void {
 	if (!(error instanceof ApiError)) return;
+	if (reportWorkspaceClosed(error)) return;
 	// The terms changed during this session. Re-reading the user brings up the acceptance screen.
 	if (error.code === LEGAL_ACCEPTANCE_REQUIRED) {
 		void queryClient.invalidateQueries({ queryKey: queryKeys.auth.currentUser });
@@ -34,6 +47,30 @@ export function reportApiError(error: unknown, meta?: Record<string, unknown>): 
 	}
 	if (!error.isUnauthenticated || meta?.handlesUnauthenticated) return;
 	sessionExpiredHandler?.();
+}
+
+/** The handler lives in features/workspaces, which knows which page the refused read belongs to. */
+export function setWorkspaceClosedHandler(handler: WorkspaceClosedHandler | null): void {
+	workspaceClosedHandler = handler;
+}
+
+/**
+ * A team that requires two-factor authentication refused this member. The cached list then says so at
+ * once, which replaces the workspace's pages and stops their reads (`useWorkspaceClosure`). Nothing is
+ * asked again, so a refusal can never start a loop. Returns whether the error was that refusal.
+ */
+export function reportWorkspaceClosed(error: unknown, queryKey?: QueryKey): boolean {
+	const refused = parseWorkspaceTwoFactorRefusal(error);
+	if (!refused) return false;
+	queryClient.setQueryData<Workspace[]>(queryKeys.workspaces.list, (list) =>
+		list?.map((workspace) =>
+			workspace.id === refused.id
+				? { ...workspace, requires_two_factor: true, you_comply: false }
+				: workspace
+		)
+	);
+	if (queryKey) workspaceClosedHandler?.(refused, queryKey);
+	return true;
 }
 
 /** The handler lives in features/workspaces, which owns the toast and the navigation. */
@@ -59,6 +96,8 @@ const AUTH_OPTIONS_HASH = hashKey(queryKeys.auth.options);
 export const queryClient = new QueryClient({
 	queryCache: new QueryCache({
 		onError: (error, query) => {
+			// Still a member, so the check for a lost workspace below has nothing to find.
+			if (reportWorkspaceClosed(error, query.queryKey)) return;
 			reportApiError(error, query.meta);
 			reportWorkspaceQueryError(error, query.queryKey);
 		}
@@ -73,7 +112,10 @@ export const queryClient = new QueryClient({
 			retry: (failureCount, error) =>
 				!(
 					error instanceof ApiError &&
-					(error.isUnauthenticated || error.isRateLimited || error.isGithubRateLimited)
+					(error.isUnauthenticated ||
+						error.isRateLimited ||
+						error.isGithubRateLimited ||
+						error.code === TWO_FACTOR_ERROR_CODES.requiredByWorkspace)
 				) && failureCount < 1,
 			refetchOnWindowFocus: false
 		},

@@ -10,6 +10,7 @@ import {
 	removeWorkspaceMember,
 	renameWorkspace,
 	revokeWorkspaceInvitation,
+	setTwoFactorRequirement,
 	updateWorkspaceMemberRole,
 	type Workspace,
 	type WorkspaceRole
@@ -59,6 +60,23 @@ export function createRenameWorkspaceMutation() {
 	}));
 }
 
+/** Refused or not, who has it on and what this server offers may have changed since the page was read. */
+export function createSetTwoFactorRequirementMutation(workspaceId: () => string) {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: (required: boolean) => setTwoFactorRequirement(workspaceId(), required),
+		onSuccess: (workspace) => {
+			client.setQueryData<Workspace[]>(queryKeys.workspaces.list, (list) =>
+				list?.map((item) => (item.id === workspace.id ? workspace : item))
+			);
+		},
+		onSettled: () => {
+			void client.invalidateQueries({ queryKey: queryKeys.workspaces.list });
+			void client.invalidateQueries({ queryKey: queryKeys.workspaces.members(workspaceId()) });
+		}
+	}));
+}
+
 export function createDeleteWorkspaceMutation() {
 	const client = useQueryClient();
 	return createMutation(() => ({
@@ -70,12 +88,20 @@ export function createDeleteWorkspaceMutation() {
 	}));
 }
 
-export function createLeaveWorkspaceMutation() {
+/**
+ * `goAway` leaves the page first: it still shows the workspace, and would say "not found" or ask about
+ * it once the workspace is forgotten.
+ */
+export function createLeaveWorkspaceMutation(goAway: () => Promise<void>) {
 	const client = useQueryClient();
 	return createMutation(() => ({
 		mutationFn: (workspaceId: string) => leaveWorkspace(workspaceId),
-		onSuccess: (_result, workspaceId) => {
-			forgetWorkspace(client, workspaceId);
+		onSuccess: async (_result, workspaceId) => {
+			try {
+				await goAway();
+			} finally {
+				forgetWorkspace(client, workspaceId);
+			}
 		}
 	}));
 }

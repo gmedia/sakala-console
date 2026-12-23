@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest';
+import type { Notification } from '$lib/api/resources/notifications';
+import memberNotifications from '../../../../tests/fixtures/two-factor/team-notifications-member.json';
 import { notificationHref } from './presentation';
 
 describe('notificationHref', () => {
@@ -51,6 +53,13 @@ describe('notificationHref', () => {
 				workspace_id: 'team-1'
 			})
 		).toBe('/workspaces/team-1');
+	});
+
+	it('opens the team that now requires two-factor authentication, whose page leads to turning it on', () => {
+		const notice = memberNotifications.body.data.find(
+			({ title }) => title === 'Aktifkan verifikasi dua langkah'
+		) as Notification;
+		expect(notificationHref(notice)).toBe(`/workspaces/${notice.workspace_id}`);
 	});
 
 	it('opens the invitation list for an older workspace notice without IDs', () => {

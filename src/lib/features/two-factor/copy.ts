@@ -150,6 +150,18 @@ export const TWO_FACTOR_COPY = {
 	requiredOn: 'Wajib untuk akun admin, jadi tidak bisa dimatikan.',
 	disableRefused: 'Tidak dimatikan: akun admin wajib memakai verifikasi dua langkah.',
 	backToAdmin: 'Kembali ke area admin',
+	/** Owners of teams that require it (`team_owner`). The names follow as links to the teams. */
+	requiredByTeams: 'Tidak bisa dimatikan, karena tim yang kamu miliki mewajibkannya:',
+	requiredByTeamsHow: 'Untuk mematikannya, berhenti mewajibkannya di pengaturan tim itu dulu.',
+	/** The same while the names cannot be read. */
+	requiredByUnknownTeams:
+		'Tidak bisa dimatikan, karena tim yang kamu miliki mewajibkannya. Berhenti mewajibkannya di pengaturan tim itu dulu.',
+	disableRefusedByTeams: 'Verifikasi dua langkah tidak dimatikan.',
+	closedTeams: (names: string) => `Dibutuhkan untuk membuka ${names}.`,
+	closedSeats: 'Dibutuhkan untuk membuka ruang peserta di kelasmu.',
+	turnOffCloses: (names: string) =>
+		`${names} mewajibkannya, jadi tertutup untukmu sampai kamu mengaktifkannya lagi.`,
+	backToPage: 'Kembali ke halaman tadi',
 	turnedOff: 'Verifikasi dua langkah sudah dimatikan. Masuk lagi untuk melanjutkan.',
 
 	// Step-up
