@@ -293,12 +293,14 @@ test('resets the second factor of someone who lost it, after confirming who asks
 	await expect(page.getByText('Aktif sejak 23 Des 2026')).toBeVisible();
 	await page.getByRole('button', { name: 'Reset verifikasi' }).click();
 	const dialog = resetDialog(page);
-	await expect(dialog.getByLabel('Alasan')).toBeFocused();
+	// What it does is on screen first, also on a phone, where the reason is below the fold.
+	await expect(dialog.getByRole('heading', { level: 2 })).toBeInViewport();
+	await expect(dialog.getByLabel('Alasan')).not.toBeFocused();
 	await expect(dialog).toContainText('Akun ini dikeluarkan dari semua perangkat.');
 	await expect(dialog).toContainText('Semua token API-nya dicabut');
 	await expect(dialog).toContainText('terbuka hanya dengan kata sandi, GitHub, atau Google');
 	await expect(dialog).toContainText('Pastikan dulu ini pemiliknya');
-	await page.keyboard.type('Video call, tiket 412');
+	await dialog.getByLabel('Alasan').fill('Video call, tiket 412');
 
 	api.stale = true;
 	await dialog.getByRole('button', { name: 'Reset verifikasi' }).click();
@@ -325,6 +327,29 @@ test('resets the second factor of someone who lost it, after confirming who asks
 		method: 'POST',
 		body: { reason: 'Video call, tiket 412' }
 	});
+});
+
+for (const status of [404, 500]) {
+	test(`the admin area stays usable when the status answers ${status}`, async ({ page }) => {
+		await mockGuardedAdmin(page);
+		let reads = 0;
+		await page.route('**/api/v1/auth/two-factor', (route) => {
+			reads += 1;
+			return reply(route, { status, body: { message: 'x' } });
+		});
+		await page.goto(USER_PAGE);
+		await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rani Putri');
+		await page.waitForLoadState('networkidle');
+		expect(reads).toBe(1);
+	});
+}
+
+test('a return address means nothing for someone who is not an admin', async ({ page }) => {
+	await mockEveryRoute(page);
+	await mockTwoFactorApi(page, { enabled: true });
+	await page.goto('/settings?tab=account&returnTo=%2Fadmin%2Fusers');
+	await expect(section(page)).toContainText('10 dari 10 kode cadangan tersisa');
+	await expect(section(page).getByRole('link', { name: 'Kembali ke area admin' })).toHaveCount(0);
 });
 
 const STEPS: { name: string; open: (page: Page) => Promise<void> }[] = [

@@ -19,12 +19,15 @@
 	// and the API's own `TWO_FACTOR_REQUIRED_FOR_ADMIN` sets this status (`query-client.ts`), which
 	// also covers a server that starts to require it while the page is open.
 	const twoFactor = createTwoFactorStatusQuery(() => admin);
+	// Only the first read holds the page. After a failed one the query is pending again whenever it
+	// is read again, and closing the admin area for that would throw away what is open in it.
+	const waiting = $derived(twoFactor.isLoading && !twoFactor.isFetched);
 	const mustEnrol = $derived(twoFactor.data?.required === true && !twoFactor.data.enabled);
 </script>
 
 {#if !admin}
 	<AdminForbidden />
-{:else if twoFactor.isLoading}
+{:else if waiting}
 	<main
 		id="main-content"
 		tabindex="-1"
@@ -33,7 +36,7 @@
 		<LoadingSkeleton />
 	</main>
 {:else if mustEnrol}
-	<AdminTwoFactorGate onCheck={() => twoFactor.refetch()} />
+	<AdminTwoFactorGate onCheck={async () => (await twoFactor.refetch()).isSuccess} />
 {:else}
 	{@render children()}
 {/if}

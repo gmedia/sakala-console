@@ -15,5 +15,7 @@ export function adminEnrolmentHref(path: string): string {
 export function adminReturnPath(value: string | null): string | null {
 	if (!value || !isValidInternalPath(value)) return null;
 	const { pathname, search } = new URL(value, 'http://sakala-internal.local');
-	return ADMIN_PATH.test(pathname) ? pathname + search : null;
+	if (!ADMIN_PATH.test(pathname)) return null;
+	// `resolve()` reads `[name]` as a route parameter, and throws without a value for it.
+	return (pathname + search).replaceAll('[', '%5B').replaceAll(']', '%5D');
 }

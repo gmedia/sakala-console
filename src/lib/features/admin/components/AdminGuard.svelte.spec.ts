@@ -75,6 +75,26 @@ describe('AdminGuard', () => {
 		await expect.element(area()).toBeVisible();
 	});
 
+	it('stays open when a page inside reads the status again and that fails too', async () => {
+		status = () => Promise.reject(apiErrorFromResponse(404));
+		await open();
+		await expect.element(area()).toBeVisible();
+		const shown = area().element();
+		await client.refetchQueries({ queryKey: queryKeys.auth.twoFactor });
+		expect(shown.isConnected).toBe(true);
+
+		let fail = () => {};
+		status = () => new Promise((_, reject) => (fail = () => reject(new NetworkError())));
+		const again = client.refetchQueries({ queryKey: queryKeys.auth.twoFactor });
+		await vi.waitFor(() =>
+			expect(client.getQueryState(queryKeys.auth.twoFactor)?.fetchStatus).toBe('fetching')
+		);
+		await expect.element(area()).toBeVisible();
+		expect(shown.isConnected).toBe(true);
+		fail();
+		await again;
+	});
+
 	it('takes the open admin area away when the API starts to refuse it', async () => {
 		status = () => answerFromFixture('status-off');
 		await open();
@@ -89,6 +109,10 @@ describe('AdminGuard', () => {
 		await open();
 		await page.getByRole('button', { name: COPY.gateCheck }).click();
 		await expect.element(page.getByRole('status')).toHaveTextContent(COPY.gateStillOff);
+		await expect.element(page.getByRole('button', { name: COPY.gateCheck })).toHaveFocus();
+		status = () => Promise.reject(new NetworkError());
+		await page.getByRole('button', { name: COPY.gateCheck }).click();
+		await expect.element(page.getByRole('status')).toHaveTextContent(COPY.gateCheckFailed);
 		status = () => answerFromFixture('status-required-on');
 		await page.getByRole('button', { name: COPY.gateCheck }).click();
 		await expect.element(area()).toBeVisible();

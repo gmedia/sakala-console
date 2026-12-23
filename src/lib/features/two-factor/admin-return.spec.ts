@@ -15,6 +15,10 @@ describe('the admin page to come back to', () => {
 		}
 	);
 
+	it('has no part that would read as a route parameter', () => {
+		expect(adminReturnPath('/admin/[x]?search=[y]')).toBe('/admin/%5Bx%5D?search=%5By%5D');
+	});
+
 	it.each([
 		null,
 		'',

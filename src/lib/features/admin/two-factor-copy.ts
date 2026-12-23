@@ -16,6 +16,7 @@ export const ADMIN_TWO_FACTOR_COPY = {
 	gateCheck: 'Sudah aktif? Periksa lagi',
 	gateChecking: 'Memeriksa...',
 	gateStillOff: 'Belum aktif di akun ini.',
+	gateCheckFailed: 'Statusnya belum bisa diperiksa. Cek koneksimu, lalu coba lagi.',
 
 	// The user list and detail
 	on: 'Aktif',

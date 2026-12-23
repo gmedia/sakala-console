@@ -8,8 +8,11 @@
 	import { ADMIN_TWO_FACTOR_COPY as COPY } from '../two-factor-copy';
 
 	type Props = {
-		/** Reads the status again, for someone who turned it on in another tab or on another device. */
-		onCheck: () => Promise<unknown>;
+		/**
+		 * Reads the status again, for someone who turned it on in another tab or on another device.
+		 * Resolves to whether it could be read; when it is on, this page is gone by then.
+		 */
+		onCheck: () => Promise<boolean>;
 	};
 
 	let { onCheck }: Props = $props();
@@ -18,8 +21,7 @@
 		adminEnrolmentHref(page.url.pathname + page.url.search) as '/settings'
 	);
 	let checking = $state(false);
-	/** Said after a check that changed nothing: this page is still here, so it is still off. */
-	let stillOff = $state(false);
+	let outcome = $state('');
 
 	// It can replace an open admin page, and the element that had focus with it.
 	$effect(() => {
@@ -31,13 +33,9 @@
 	async function check() {
 		if (checking) return;
 		checking = true;
-		stillOff = false;
-		try {
-			await onCheck();
-		} finally {
-			checking = false;
-			stillOff = true;
-		}
+		outcome = '';
+		outcome = (await onCheck()) ? COPY.gateStillOff : COPY.gateCheckFailed;
+		checking = false;
 	}
 </script>
 
@@ -56,12 +54,13 @@
 			>
 				{COPY.gateLeave}
 			</a>
-			<Button variant="link" disabled={checking} onclick={check}>
+			<!-- Not `disabled`, which would drop keyboard focus while it checks. -->
+			<Button variant="link" aria-disabled={checking} onclick={check}>
 				{checking ? COPY.gateChecking : COPY.gateCheck}
 			</Button>
 		</div>
 		<p class="text-sm text-foreground empty:hidden" role="status">
-			{stillOff ? COPY.gateStillOff : ''}
+			{outcome}
 		</p>
 	</div>
 </AuthSplitLayout>

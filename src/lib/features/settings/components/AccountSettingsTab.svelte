@@ -12,6 +12,7 @@
 		resolveAuthAvailability
 	} from '$lib/features/auth/availability';
 
+	import { isAdmin } from '$lib/features/admin/access';
 	import TwoFactorSection from '$lib/features/two-factor/components/TwoFactorSection.svelte';
 	import AccountDataSection from './AccountDataSection.svelte';
 
@@ -288,7 +289,7 @@
 		{/if}
 	</section>
 
-	<TwoFactorSection {adminReturn} />
+	<TwoFactorSection adminReturn={isAdmin(user) ? adminReturn : null} />
 
 	<AccountDataSection />
 </div>

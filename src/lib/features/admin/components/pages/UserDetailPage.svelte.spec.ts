@@ -1,11 +1,13 @@
+import { QueryClient } from '@tanstack/svelte-query';
 import { page, userEvent } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { toast } from 'svelte-sonner';
 import { apiRequest } from '$lib/api/client';
 import { apiErrorFromResponse } from '$lib/api/errors';
+import { queryKeys } from '$lib/api/query-keys';
 import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
-import { answerFromFixture } from '$lib/testing/two-factor-fixtures';
+import { answerFromFixture, getTwoFactorFixture } from '$lib/testing/two-factor-fixtures';
 import adminFixture from '../../../../../../tests/fixtures/admin/current-user.json';
 import detailOff from '../../../../../../tests/fixtures/admin/user-detail.json';
 import detailOn from '../../../../../../tests/fixtures/admin/user-detail-two-factor.json';
@@ -52,7 +54,6 @@ beforeEach(() => {
 	answers = {
 		[`GET api/v1/admin/users/${ID}`]: detail(),
 		'GET api/v1/auth/user': async () => adminFixture.body,
-		'GET api/v1/auth/two-factor': () => answerFromFixture('status-required-on'),
 		'POST api/v1/auth/confirm': () => answerFromFixture('reauth-confirmed'),
 		[RESET]: async () => reset.body,
 		[ROLE]: async () => promoted.body
@@ -63,8 +64,15 @@ beforeEach(() => {
 	});
 });
 
-const open = () =>
-	render(QueryTestHost, { props: { component: UserDetailPage, props: { id: ID } } });
+/** `AdminGuard` has read the admin's own status before this page renders. */
+function open() {
+	const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+	const { data } = getTwoFactorFixture('status-required-on').body as { data: object };
+	client.setQueryData(queryKeys.auth.twoFactor, data);
+	return render(QueryTestHost, {
+		props: { component: UserDetailPage, props: { id: ID }, client }
+	});
+}
 const resetButton = () =>
 	page.getByTestId('admin-danger-zone').getByRole('button', { name: COPY.reset });
 const dialog = () => page.getByRole('dialog', { name: COPY.resetTitle });
@@ -121,8 +129,10 @@ describe('resetting it', () => {
 	it('says what happens and how to verify the person, and needs a reason', async () => {
 		await open();
 		await resetButton().click();
-		await expect.element(reason()).toHaveFocus();
-		await expect.element(dialog()).toHaveTextContent('Rani Putri (@rani)');
+		// It starts at the top: what happens and how to verify come before the reason.
+		await vi.waitFor(() =>
+			expect(document.activeElement?.textContent).toContain('Rani Putri (@rani)')
+		);
 		await expect.element(dialog()).toHaveTextContent(COPY.resetConsequence);
 		for (const effect of COPY.resetEffects) {
 			await expect.element(dialog()).toHaveTextContent(effect);

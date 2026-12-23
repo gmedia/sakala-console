@@ -54,8 +54,8 @@
 	const resetTwoFactorMutation = createResetTwoFactorMutation();
 	/** A role change and a reset ask the admin to confirm who they are when the login is old. */
 	const stepUp = createStepUp();
-	/** `available`: this server offers it, and then admins must have it (read by `AdminGuard`). */
-	const twoFactorHere = createTwoFactorStatusQuery();
+	/** `available`: this server offers it, and then admins must have it. `AdminGuard` reads it. */
+	const twoFactorHere = createTwoFactorStatusQuery(() => false);
 	const teamLimitMutation = createUserTeamLimitMutation();
 	const profileMutation = createAssignLimitProfileMutation();
 
@@ -343,6 +343,7 @@
 		confirmLabel={TWO_FACTOR.reset}
 		variant="destructive"
 		reasonHint={TWO_FACTOR.resetReasonHint}
+		readFirst
 		error={dialogError}
 		onCancel={() => (dialog = null)}
 		onConfirm={(reason) =>

@@ -31,6 +31,8 @@
 		fieldsProblem?: string | null;
 		/** Replaces the fields and the reason when the action cannot happen from here at all. */
 		unavailable?: Snippet;
+		/** Starts at the top instead of in the reason, for a dialog whose text must be read first. */
+		readFirst?: boolean;
 		/** Why a reason is asked, shown above the field. */
 		reasonHint?: string;
 		id?: string;
@@ -50,6 +52,7 @@
 		fields,
 		fieldsProblem = null,
 		unavailable,
+		readFirst = false,
 		reasonHint = REASON_HINT,
 		id = 'admin-reason'
 	}: Props = $props();
@@ -59,6 +62,7 @@
 	let attempted = $state(false);
 	let textarea = $state<HTMLTextAreaElement | null>(null);
 	let body = $state<HTMLDivElement | null>(null);
+	let subjectBox = $state<HTMLDivElement | null>(null);
 	/** What opened it, unless the action takes that button away. */
 	let opener: Element | null = null;
 
@@ -142,7 +146,8 @@
 	loading={submitting}
 	hideConfirm={Boolean(unavailable)}
 	confirmDescribedBy={blockedText ? `${id}-blocked` : undefined}
-	initialFocus={() => textarea ?? body?.querySelector<HTMLElement>('a[href], button')}
+	initialFocus={() =>
+		(readFirst ? subjectBox : textarea) ?? body?.querySelector<HTMLElement>('a[href], button')}
 	class="max-w-lg"
 	titleClass="text-left"
 	footerClass="flex-col-reverse sm:flex-row"
@@ -151,7 +156,11 @@
 	{onCancel}
 >
 	<div bind:this={body} class="flex flex-col gap-4 text-left">
-		<div class="rounded-control border border-border bg-background px-4 py-3">
+		<div
+			bind:this={subjectBox}
+			tabindex="-1"
+			class="rounded-control border border-border bg-background px-4 py-3 focus:outline-none"
+		>
 			<p class="text-xs text-muted">Berlaku untuk</p>
 			<p class="text-sm font-semibold wrap-anywhere text-foreground">{subject}</p>
 		</div>
