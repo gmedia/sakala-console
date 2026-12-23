@@ -452,3 +452,84 @@ describe('for an admin sent here from the admin area', () => {
 			.toHaveAttribute('href', '/admin/users?role=admin');
 	});
 });
+
+describe('for members and owners of teams that require it', () => {
+	const WORKSPACES = 'GET /api/v1/app/workspaces';
+	const teams = () => page.getByTestId('two-factor-required-teams');
+	const TEAM = 'Tim Facility';
+	const teamLink = () => page.getByRole('link', { name: TEAM });
+
+	it('keeps it on for the owner, names the team, and links to where that changes', async () => {
+		answers[STATUS] = fixture('team-status-team-owner');
+		answers[WORKSPACES] = fixture('team-workspaces-required');
+		await open();
+		await expect.element(teams()).toHaveTextContent(COPY.requiredByTeams);
+		await expect
+			.element(teamLink())
+			.toHaveAttribute('href', expect.stringMatching(/^\/workspaces\/[0-9a-f-]{36}$/));
+		await expect.element(button(/^Matikan/)).not.toBeInTheDocument();
+		await expect.element(page.getByTestId('two-factor-required')).not.toBeInTheDocument();
+	});
+
+	it('says so without names while the workspaces cannot be read', async () => {
+		answers[STATUS] = fixture('team-status-team-owner');
+		answers[WORKSPACES] = () => Promise.reject(new NetworkError());
+		await open();
+		await expect.element(teams()).toHaveTextContent(COPY.requiredByUnknownTeams);
+	});
+
+	it('gives an admin who owns such a team both reasons', async () => {
+		answers[STATUS] = fixture('team-status-admin-owner');
+		answers[WORKSPACES] = fixture('team-workspaces-required');
+		await open();
+		await expect
+			.element(page.getByTestId('two-factor-required'))
+			.toHaveTextContent(COPY.requiredOn);
+		await expect.element(teamLink()).toBeVisible();
+	});
+
+	it('names the teams of a refusal that is newer than the page', async () => {
+		answers[STATUS] = fixture('status-on');
+		answers[WORKSPACES] = fixture('team-workspaces-optional');
+		answers[DISABLE] = async () => {
+			answers[STATUS] = fixture('team-status-team-owner');
+			return answerFromFixture('team-disable-refused-team-owner');
+		};
+		await open();
+		await button(/^Matikan/).click();
+		await inDialog(COPY.turnOffConfirm).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent(COPY.disableRefusedByTeams);
+		await expect.element(teamLink()).toBeVisible();
+		await expect.element(button(/^Matikan/)).not.toBeInTheDocument();
+	});
+
+	it('warns a plain member which team turning it off closes', async () => {
+		answers[STATUS] = fixture('status-on');
+		answers[WORKSPACES] = async () => {
+			const { data } = getTwoFactorFixture('team-workspaces-closed').body as Data<object[]>;
+			return { data: data.map((workspace) => ({ ...workspace, you_comply: true })) };
+		};
+		await open();
+		await vi.waitFor(() => expect(client.getQueryData(['workspaces', 'list'])).toBeDefined());
+		await button(/^Matikan/).click();
+		await expect.element(page.getByRole('dialog')).toHaveTextContent(COPY.turnOffCloses(TEAM));
+	});
+
+	it('says what it opens, and opens it as soon as the first code is accepted', async () => {
+		answers[WORKSPACES] = fixture('team-workspaces-closed');
+		await open({ returnTo: '/projects/p1?tab=x' });
+		await expect
+			.element(page.getByTestId('two-factor-closed-teams'))
+			.toHaveTextContent(COPY.closedTeams(TEAM));
+		await turnOn().click();
+		await firstCode().fill('123456');
+		// The next read is still on its way when the person goes back.
+		answers[WORKSPACES] = () => new Promise(() => {});
+		await button(COPY.confirm).click();
+		await page.getByRole('checkbox', { name: COPY.saved }).click();
+		const list = client.getQueryData<{ you_comply: boolean }[]>(['workspaces', 'list'])!;
+		expect(list.every((workspace) => workspace.you_comply)).toBe(true);
+		await button(COPY.done).click();
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/projects/p1?tab=x'));
+	});
+});

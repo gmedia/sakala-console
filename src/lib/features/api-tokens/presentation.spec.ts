@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { apiErrorFromResponse } from '$lib/api/errors';
 import { parseApiTokenList } from '$lib/api/resources/api-tokens';
 import { parsePilotLimitsResponse } from '$lib/api/resources/pilot-limits';
+import { errorFromTwoFactorFixture, getTwoFactorFixture } from '$lib/testing/two-factor-fixtures';
 import limitRefusal from '../../../../tests/fixtures/api-tokens/create-limit-exceeded.json';
 import scopeRefusal from '../../../../tests/fixtures/api-tokens/create-scope-not-allowed.json';
 import validation from '../../../../tests/fixtures/api-tokens/create-validation.json';
@@ -10,6 +11,7 @@ import limitsOff from '../../../../tests/fixtures/api-tokens/pilot-limits-off.js
 import limitsOn from '../../../../tests/fixtures/api-tokens/pilot-limits-on.json';
 import {
 	allowedSelection,
+	canRegenerate,
 	apiTokenSettings,
 	apiTokensEnabled,
 	createErrorView,
@@ -17,6 +19,7 @@ import {
 	expiryBadge,
 	expiryState,
 	inactiveNote,
+	isPaused,
 	lastUsedText,
 	matchingPreset,
 	nameProblem,
@@ -134,6 +137,36 @@ describe('api token rules', () => {
 		expect(createErrorView(refusal(validation))).toMatchObject({
 			name: 'Kolom nama wajib diisi.',
 			scopes: 'Pilih paling tidak satu izin.'
+		});
+	});
+});
+
+describe('a token whose workspace waits for two-factor authentication', () => {
+	const awaiting = parseApiTokenList(getTwoFactorFixture('team-api-tokens-awaiting').body).data;
+	const paused = awaiting.find((token) => token.awaiting_two_factor)!;
+	const other = awaiting.find((token) => !token.awaiting_two_factor)!;
+
+	it('is paused, not active and not revoked, and cannot be regenerated', () => {
+		const now = Date.parse('2026-12-23T03:00:00Z');
+		expect(tokenBadge(paused, now)).toEqual({ label: 'Dijeda', tone: 'warning' });
+		expect(isPaused(paused, now)).toBe(true);
+		expect(canRegenerate(paused)).toBe(false);
+		expect(isPaused(other, now)).toBe(false);
+		expect(canRegenerate(other)).toBe(true);
+	});
+
+	it('says what ended it for good before what only pauses it', () => {
+		expect(tokenBadge({ ...paused, expired: true }).label).toBe('Sudah berakhir');
+		expect(tokenBadge({ ...paused, workspace: { ...paused.workspace!, role: null } }).label).toBe(
+			'Tidak berlaku'
+		);
+	});
+
+	it('names the workspace on its field when creating one is refused', () => {
+		expect(createErrorView(errorFromTwoFactorFixture('team-api-token-create-refused'))).toEqual({
+			workspace:
+				'Tim Facility mewajibkan verifikasi dua langkah. Aktifkan dulu di Akun dan keamanan.',
+			refresh: null
 		});
 	});
 });

@@ -65,11 +65,13 @@ describe('managing two-factor authentication', () => {
 		'status-unavailable',
 		'status-on-unavailable',
 		'status-required-off',
-		'status-required-on'
+		'status-required-on',
+		'team-status-team-owner'
 	])('reads %s as it is', async (name) => {
 		answerWith(name);
-		const { data } = getTwoFactorFixture(name).body as { data: unknown };
-		await expect(getTwoFactorStatus()).resolves.toEqual(data);
+		const { data } = getTwoFactorFixture(name).body as { data: object };
+		// An API before sakala-api #292 does not say why it is required.
+		await expect(getTwoFactorStatus()).resolves.toEqual({ required_by: [], ...data });
 	});
 
 	it('reads an API that requires it of nobody yet', async () => {

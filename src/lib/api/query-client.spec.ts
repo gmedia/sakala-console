@@ -4,10 +4,14 @@ import {
 	clearSessionCache,
 	queryClient,
 	reportApiError,
+	reportWorkspaceClosed,
 	setSessionExpiredHandler,
-	setWorkspaceAccessHandler
+	setWorkspaceAccessHandler,
+	setWorkspaceClosedHandler
 } from './query-client';
 import { queryKeys } from './query-keys';
+import { parseWorkspaceList, type Workspace } from './resources/workspaces';
+import { errorFromTwoFactorFixture, getTwoFactorFixture } from '$lib/testing/two-factor-fixtures';
 
 const handler = vi.fn();
 
@@ -15,6 +19,7 @@ afterEach(() => {
 	handler.mockReset();
 	setSessionExpiredHandler(null);
 	setWorkspaceAccessHandler(null);
+	setWorkspaceClosedHandler(null);
 	queryClient.clear();
 });
 
@@ -191,5 +196,72 @@ describe('clearSessionCache', () => {
 		clearSessionCache();
 
 		expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
+	});
+});
+
+describe('a team that starts to require two-factor authentication', () => {
+	const open = parseWorkspaceList(getTwoFactorFixture('team-workspaces-optional').body);
+	const team = open.find((workspace) => workspace.type === 'team')!;
+	const refusal = errorFromTwoFactorFixture('team-closed');
+	const projectKey = queryKeys.projects.detail('p1');
+
+	it('is closed in the list at once by the refusal of any read, and nothing is asked again', async () => {
+		const accessLost = vi.fn();
+		setWorkspaceAccessHandler(accessLost);
+		setSessionExpiredHandler(handler);
+		const closed = vi.fn();
+		setWorkspaceClosedHandler(closed);
+		queryClient.setQueryData(queryKeys.workspaces.list, open);
+		const fetches = vi.spyOn(queryClient, 'fetchQuery');
+		const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+		const queryFn = vi.fn().mockRejectedValue(refusal);
+
+		await queryClient
+			.getQueryCache()
+			.build(queryClient, { queryKey: projectKey, queryFn })
+			.fetch()
+			.catch(() => {});
+		await queryClient
+			.getQueryCache()
+			.build(queryClient, { queryKey: queryKeys.workspaces.members(team.id), queryFn })
+			.fetch()
+			.catch(() => {});
+
+		const list = queryClient.getQueryData<Workspace[]>(queryKeys.workspaces.list)!;
+		expect(list.map(({ id, you_comply }) => [id, you_comply])).toEqual(
+			open.map(({ id }) => [id, id !== team.id])
+		);
+		expect(closed).toHaveBeenCalledWith({ id: team.id, name: team.name }, projectKey);
+		// One request each: a refusal does not pass by itself.
+		expect(queryFn).toHaveBeenCalledTimes(2);
+		expect(fetches).not.toHaveBeenCalled();
+		expect(invalidate).not.toHaveBeenCalled();
+		expect(accessLost).not.toHaveBeenCalled();
+		expect(handler).not.toHaveBeenCalled();
+		fetches.mockRestore();
+		invalidate.mockRestore();
+	});
+
+	it('is closed by a refused action too, and by a refused realtime channel', () => {
+		for (const report of [reportApiError, reportWorkspaceClosed]) {
+			queryClient.setQueryData(queryKeys.workspaces.list, open);
+			report(errorFromTwoFactorFixture('team-channel-closed'));
+			expect(
+				queryClient
+					.getQueryData<Workspace[]>(queryKeys.workspaces.list)
+					?.find(({ id }) => id === team.id)
+			).toMatchObject({ requires_two_factor: true, you_comply: false });
+		}
+	});
+
+	it('does not invent a list that was not read yet', () => {
+		expect(reportWorkspaceClosed(refusal)).toBe(true);
+		expect(queryClient.getQueryData(queryKeys.workspaces.list)).toBeUndefined();
+	});
+
+	it('leaves every other 403 alone', () => {
+		queryClient.setQueryData(queryKeys.workspaces.list, open);
+		expect(reportWorkspaceClosed(apiErrorFromResponse(403))).toBe(false);
+		expect(queryClient.getQueryData(queryKeys.workspaces.list)).toEqual(open);
 	});
 });

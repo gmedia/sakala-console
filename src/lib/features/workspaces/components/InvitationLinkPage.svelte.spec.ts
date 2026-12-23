@@ -8,7 +8,10 @@ import {
 	parseInvitationDetails
 } from '$lib/api/resources/workspaces';
 import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
+import { getTwoFactorFixture } from '$lib/testing/two-factor-fixtures';
 import { errorFromFixture, getWorkspaceFixture } from '$lib/testing/workspace-fixtures';
+import { getTwoFactorStatus } from '$lib/api/resources/two-factor';
+import { TEAM_TWO_FACTOR_COPY } from '../two-factor-copy';
 import InvitationLinkPage from './InvitationLinkPage.svelte';
 
 vi.mock('$app/navigation', () => ({
@@ -25,6 +28,11 @@ vi.mock('$lib/api/resources/workspaces', async (importOriginal) => ({
 	acceptWorkspaceInvitation: vi.fn(),
 	declineWorkspaceInvitation: vi.fn(),
 	listWorkspaces: vi.fn().mockResolvedValue([])
+}));
+
+vi.mock('$lib/api/resources/two-factor', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/api/resources/two-factor')>()),
+	getTwoFactorStatus: vi.fn()
 }));
 
 const details = (name: string) => parseInvitationDetails(getWorkspaceFixture(name).body);
@@ -119,5 +127,32 @@ describe('InvitationLinkPage', () => {
 		await expect
 			.element(page.getByTestId('invitation-problem'))
 			.toHaveTextContent('Undangan sudah dibatalkan');
+	});
+
+	it.each([
+		['what joining will ask', 'status-off', TEAM_TWO_FACTOR_COPY.invitation],
+		['that nothing is left to do', 'status-on', TEAM_TWO_FACTOR_COPY.invitationReady]
+	])('says of a team that requires two-factor authentication %s', async (_, status, sentence) => {
+		const { data } = getTwoFactorFixture(status).body as {
+			data: Awaited<ReturnType<typeof getTwoFactorStatus>>;
+		};
+		vi.mocked(getTwoFactorStatus).mockResolvedValue(data);
+		vi.mocked(getWorkspaceInvitation).mockResolvedValue(
+			parseInvitationDetails(getTwoFactorFixture('team-invitation-details').body)
+		);
+		await renderPage({ invitationId: 'inv-1' });
+
+		await expect.element(page.getByTestId('invitation-two-factor')).toHaveTextContent(sentence);
+		await expect.element(page.getByRole('button', { name: 'Terima undangan' })).toBeEnabled();
+	});
+
+	it('says nothing about it, and asks nothing, for any other team', async () => {
+		vi.mocked(getTwoFactorStatus).mockReset();
+		vi.mocked(getWorkspaceInvitation).mockResolvedValue(details('invitation-details'));
+		await renderPage({ invitationId: 'inv-1' });
+
+		await expect.element(page.getByRole('button', { name: 'Terima undangan' })).toBeEnabled();
+		await expect.element(page.getByTestId('invitation-two-factor')).not.toBeInTheDocument();
+		expect(getTwoFactorStatus).not.toHaveBeenCalled();
 	});
 });
