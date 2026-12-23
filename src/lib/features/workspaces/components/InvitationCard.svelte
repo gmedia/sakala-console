@@ -50,10 +50,7 @@
 	const restricted = $derived(
 		'restricted_to_invited_email' in invitation && invitation.restricted_to_invited_email
 	);
-	// Only the read says so; the list of invitations does not.
-	const requiresTwoFactor = $derived(
-		'requires_two_factor' in invitation.workspace && invitation.workspace.requires_two_factor
-	);
+	const requiresTwoFactor = $derived(invitation.workspace.requires_two_factor);
 	const twoFactor = createTwoFactorStatusQuery(() => requiresTwoFactor);
 	// Known before anyone clicks: the read says when this account cannot accept, and why.
 	const blocked = $derived.by(() => {
@@ -171,8 +168,11 @@
 			{/if}
 		</div>
 	{:else}
-		<!-- Not enforced while the server does not offer it, and nobody could turn it on. -->
-		{#if requiresTwoFactor && !twoFactor.isPending && twoFactor.data?.available !== false}
+		<!--
+			Not enforced while the server does not offer it, and nobody could turn it on. Said while the
+			account's status is still loading too: "Terima undangan" already works then.
+		-->
+		{#if requiresTwoFactor && twoFactor.data?.available !== false}
 			<p class="text-sm text-foreground" data-testid="invitation-two-factor">
 				{twoFactor.data?.enabled
 					? TEAM_TWO_FACTOR_COPY.invitationReady
