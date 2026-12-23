@@ -51,6 +51,13 @@
 		description: 'Aplikasi berhenti menjawab pemeriksaan, lalu menjawab lagi.',
 		email: true
 	};
+	/** Only for an API that has the category (sakala-api #289). */
+	const QUOTA_ROW: Row = {
+		category: 'quota',
+		title: 'Kuota hampir habis',
+		description: 'Pemakaian workspace mendekati atau mencapai batasnya. Email hanya untuk pemilik.',
+		email: true
+	};
 	const TEAM_ROW: Row = {
 		category: 'workspace',
 		title: 'Undangan dan keanggotaan tim',
@@ -64,13 +71,20 @@
 		email: false
 	};
 	const limitsQuery = createPilotLimitsQuery();
+	const preferencesQuery = createNotificationPreferencesQuery();
+	const current = $derived(preferencesQuery.data);
 	const projectRows = $derived(
 		uptimeEnabled(limitsQuery.data) ? [...PROJECT_ROWS, UPTIME_ROW] : PROJECT_ROWS
 	);
+	const hasQuotaCategory = $derived(current?.quota !== undefined);
 	/** One card, three groups: the switches line up under one pair of column names. */
 	const groups = $derived<{ id: string; title: string; rows: Row[] }[]>([
 		{ id: 'projects', title: 'Aktivitas proyek', rows: projectRows },
-		{ id: 'team', title: 'Tim', rows: [TEAM_ROW] },
+		{
+			id: 'team',
+			title: hasQuotaCategory ? 'Workspace' : 'Tim',
+			rows: hasQuotaCategory ? [QUOTA_ROW, TEAM_ROW] : [TEAM_ROW]
+		},
 		{ id: 'security', title: 'Keamanan akun', rows: [SECURITY_ROW] }
 	]);
 	/** The rows on screen: "Semua notifikasi lonceng" never moves a switch nobody can see. */
@@ -81,9 +95,7 @@
 	const ALL_ROW = 'all';
 
 	const uid = $props.id();
-	const preferencesQuery = createNotificationPreferencesQuery();
 	const updatePreferences = useUpdateNotificationPreferences();
-	const current = $derived(preferencesQuery.data);
 	const allBellEnabled = $derived(
 		current ? bellCategories.every((category) => current[category]) : false
 	);
@@ -170,7 +182,7 @@
 				<Switch
 					label={`Lonceng: ${item.title}`}
 					describedBy={descriptionId}
-					checked={current[item.category]}
+					checked={current[item.category] === true}
 					busy={feedback.get(item.category)?.kind === 'saving'}
 					onToggle={() => toggleBell(item.category)}
 				/>
@@ -182,7 +194,7 @@
 					<Switch
 						label={`Email: ${item.title}`}
 						describedBy={descriptionId}
-						checked={current.email[category]}
+						checked={current.email[category] === true}
 						busy={feedback.get(category)?.kind === 'saving'}
 						onToggle={() => toggleEmail(category)}
 					/>

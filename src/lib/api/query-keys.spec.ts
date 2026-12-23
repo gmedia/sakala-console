@@ -49,6 +49,8 @@ describe('workspaceIdOfQueryKey', () => {
 		['databases', queryKeys.workspaces.databases('w1')],
 		['one database', queryKeys.workspaces.database('w1', 'db-1')],
 		['limits', queryKeys.workspaces.limits('w1')],
+		['quotas', queryKeys.workspaces.quotas('w1')],
+		['usage', queryKeys.workspaces.usage('w1', 30)],
 		['a project list filtered to it', queryKeys.projects.list({ page: 1, workspace_id: 'w1' })]
 	])('names the workspace of its %s', (_name, key) => {
 		expect(workspaceIdOfQueryKey(key)).toBe('w1');

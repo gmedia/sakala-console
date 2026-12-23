@@ -17,6 +17,7 @@
 	import { LEARN_COPY, seatClassName } from '$lib/features/learn/presentation';
 	import { useActiveWorkspace } from '$lib/features/workspaces/access.svelte';
 	import { isClassSeat } from '$lib/features/workspaces/presentation';
+	import { USAGE_COPY } from '$lib/features/usage/copy';
 	import Badge from '$lib/components/ui/Badge.svelte';
 
 	type Props = {
@@ -59,7 +60,8 @@
 		if (path.startsWith('/feedback')) return 'Kirim masukan';
 		if (path.startsWith('/projects/new')) return 'Proyek baru';
 		if (path.startsWith('/workspace-invitations')) return 'Undangan workspace';
-		if (path.startsWith('/workspaces')) return 'Workspace';
+		if (path.startsWith('/workspaces'))
+			return path.endsWith('/usage') ? USAGE_COPY.title : 'Workspace';
 		if (path.startsWith('/databases')) return 'Database';
 		if (path.startsWith('/buckets')) return 'Bucket';
 		if (path.startsWith('/valkeys')) return 'Valkey';

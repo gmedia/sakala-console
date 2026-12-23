@@ -34,7 +34,9 @@
 	import { VALKEY_COPY, valkeysInUse } from '$lib/features/valkeys/presentation';
 	import { LEARN_COPY, classroomsInUse } from '$lib/features/learn/presentation';
 	import { forgetLegacySeatMemory } from '$lib/features/learn/participant-context.svelte';
-	import { ClassroomIcon } from '$lib/components/icons';
+	import { ClassroomIcon, UsageIcon } from '$lib/components/icons';
+	import { USAGE_COPY } from '$lib/features/usage/copy';
+	import { usageAvailable } from '$lib/features/usage/periods';
 	import { useActiveWorkspace } from '$lib/features/workspaces/access.svelte';
 	import { limitsWorkspaceId } from '$lib/features/workspaces/presentation';
 	import { createWorkspaceLimitsQuery } from '$lib/features/workspaces/queries';
@@ -77,6 +79,10 @@
 	const showValkeys = $derived(valkeysInUse(limitsQuery.data));
 	// Kelas the same way: a team opened for classes, and never while the server's Learn flag is off.
 	const showClassrooms = $derived(classroomsInUse(limitsQuery.data, workspaces.active));
+	// Pemakaian of the workspace being worked in, once the API reports usage.
+	const usageWorkspaceId = $derived(
+		usageAvailable(limitsQuery.data) ? (workspaces.active?.id ?? null) : null
+	);
 	// A participant's own class seat leads to its class page (`classroom` on the workspace).
 	const seatClassroomId = $derived(
 		workspaces.active?.type === 'class_seat' && workspaces.active.role === 'owner'
@@ -95,6 +101,15 @@
 		...(showClassrooms ? [{ href: '/kelas', label: LEARN_COPY.nav, icon: ClassroomIcon }] : []),
 		...(seatClassroomId
 			? [{ href: `/kelas/${seatClassroomId}`, label: LEARN_COPY.nav, icon: ClassroomIcon }]
+			: []),
+		...(usageWorkspaceId
+			? [
+					{
+						href: `/workspaces/${usageWorkspaceId}/usage`,
+						label: USAGE_COPY.title,
+						icon: UsageIcon
+					}
+				]
 			: []),
 		{
 			href: feedbackPath('/feedback', {

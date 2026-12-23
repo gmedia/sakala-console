@@ -12,6 +12,7 @@ describe('unsubscribe links', () => {
 		expect(emailCategoryLabel('deployment_failure')).toBe('Deployment gagal');
 		expect(emailCategoryLabel('project_issue')).toMatch(/^Masalah proyek \(.*custom domain/);
 		expect(emailCategoryLabel('project_uptime')).toBe('Aplikasi tidak menjawab');
+		expect(emailCategoryLabel('quota')).toBe('Kuota hampir habis');
 		expect(emailCategoryLabel('workspace')).toBeNull();
 		expect(emailCategoryLabel(null)).toBeNull();
 	});

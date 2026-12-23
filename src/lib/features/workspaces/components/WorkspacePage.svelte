@@ -48,6 +48,9 @@
 	import RemoveMemberDialog from './RemoveMemberDialog.svelte';
 	import WorkspacePanel from './WorkspacePanel.svelte';
 	import { LEARN_COPY } from '$lib/features/learn/presentation';
+	import { usageAvailable } from '$lib/features/usage/periods';
+	import { workspaceUsageHref } from '$lib/features/usage/routes';
+	import WorkspaceNav from './WorkspaceNav.svelte';
 
 	let { workspaceId }: { workspaceId: string } = $props();
 
@@ -82,6 +85,18 @@
 		)
 	);
 	const limitRows = $derived(limitsQuery.data ? workspaceLimitRows(limitsQuery.data) : []);
+
+	const showUsage = $derived(usageAvailable(limitsQuery.data));
+	const isPersonal = $derived(workspace?.type === 'personal');
+
+	// A personal workspace has no members to show, but emails about its limits link here: open what
+	// they are about. An API without usage keeps the explanation below.
+	$effect(() => {
+		if (isPersonal && showUsage) {
+			// eslint-disable-next-line svelte/no-navigation-without-resolve -- resolveRoute() output
+			void goto(workspaceUsageHref(workspaceId), { replaceState: true });
+		}
+	});
 
 	const RENAME_EDITOR_ID = 'workspace-rename';
 	const renameMutation = createRenameWorkspaceMutation();
@@ -245,7 +260,7 @@
 	{/if}
 {/snippet}
 
-{#if !workspaces.isSettled}
+{#if !workspaces.isSettled || (isPersonal && (limitsQuery.isPending || showUsage))}
 	<div class="flex flex-col gap-4" role="status" aria-label="Memuat workspace">
 		<div class="skeleton h-10 w-1/3"></div>
 		<div class="skeleton h-40 w-full"></div>
@@ -422,6 +437,9 @@
 						</li>
 					{/each}
 				</ul>
+			{/if}
+			{#if showUsage}
+				<WorkspaceNav {workspaceId} current="members" />
 			{/if}
 		</section>
 

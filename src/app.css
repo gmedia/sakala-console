@@ -66,6 +66,11 @@
 	--color-avatar-5: #6d28d9;
 	--color-avatar-6: #86198f;
 	--color-avatar-7: #475569;
+	/*
+	 * The second series beside primary in a stacked chart. 4:1 on white, and apart from primary under
+	 * every kind of colour blindness; the bars also carry a texture, so colour is never the only sign.
+	 */
+	--color-chart-second: #8b5cf6;
 
 	--font-sans: 'Inter', 'Segoe UI', system-ui, sans-serif;
 	--font-display: 'Montserrat', 'Inter', 'Segoe UI', system-ui, sans-serif;

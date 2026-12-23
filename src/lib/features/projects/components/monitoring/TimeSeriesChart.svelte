@@ -27,6 +27,7 @@
 <script lang="ts">
 	import uPlot from 'uplot';
 	import 'uplot/dist/uPlot.min.css';
+	import { AXIS_FONT_SIZE_PX, axisSize } from '$lib/components/charts/axis';
 	import type { AlignedColumns } from '../../monitoring/chart-data';
 	import { MONITORING_COPY } from '../../monitoring/format';
 
@@ -78,9 +79,6 @@
 	const BAR_SIZE: [factor: number, max: number, min: number] = [0.7, 24, 2];
 	/** Room for the newest value above the highest point. */
 	const HEADROOM = 1.15;
-	const AXIS_FONT_SIZE_PX = 12;
-	/** Space between a value label and the plot, past the tick. */
-	const AXIS_LABEL_GAP_PX = 8;
 	const NO_VALUE = '–';
 	/** Least room between ticks on a compact chart, in px: about three times and two values. */
 	const COMPACT_TICK_SPACE = { x: 48, y: 28 } as const;
@@ -113,16 +111,6 @@
 		if (kind === 'bars') return uPlot.paths.bars?.({ size: BAR_SIZE, align: 0 });
 		return undefined;
 	}
-
-	/** As wide as the longest label, which uPlot does not measure for a custom formatter. */
-	const axisSize: uPlot.Axis.Size = (plot, values, axisIndex, cycle) => {
-		const axis = plot.axes[axisIndex];
-		if (cycle > 1) return (axis as { _size?: number })._size ?? 0;
-		const longest = (values ?? []).reduce((a, b) => (b.length > a.length ? b : a), '');
-		plot.ctx.font = String(axis.font?.[0] ?? '');
-		const text = longest ? plot.ctx.measureText(longest).width / devicePixelRatio : 0;
-		return Math.ceil((axis.ticks?.size ?? 0) + AXIS_LABEL_GAP_PX + text);
-	};
 
 	/**
 	 * Off the plot the readout shows the newest point, so it says something before anyone hovers;

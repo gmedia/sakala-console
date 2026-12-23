@@ -4,6 +4,7 @@ import type { AdminProjectDetail } from '$lib/api/resources/admin/projects';
 import type { AdminUserDetail, AdminWorkspaceDetail } from '$lib/api/resources/admin/accounts';
 import type { AdminAgent } from '$lib/api/resources/admin/agents';
 import type { AdminDeployment } from '$lib/api/resources/admin/deployments';
+import { adminWorkspaceUsageHref } from '$lib/features/usage/routes';
 import { userClaimsHref } from './campus';
 
 /**
@@ -19,7 +20,8 @@ export const ADMIN_PANEL_COPY = {
 	personalWorkspace: 'Buka workspace pribadi',
 	failedCommands: 'Lihat command gagal',
 	similarFailures: 'Lihat kegagalan serupa',
-	campusClaims: 'Lihat klaim kampus'
+	campusClaims: 'Lihat klaim kampus',
+	usage: 'Lihat pemakaian'
 } as const;
 
 /** The audit log filtered to one subject (`AUDIT_ALIASES` names the types the API knows). */
@@ -93,9 +95,19 @@ type WorkspaceStepDetail = {
 	workspace: Pick<AdminWorkspaceDetail['workspace'], 'id' | 'limit_profile'>;
 };
 
-export function deriveAdminWorkspaceSteps(detail: WorkspaceStepDetail): PanelStep[] {
+export function deriveAdminWorkspaceSteps(
+	detail: WorkspaceStepDetail,
+	hasUsage: boolean = false
+): PanelStep[] {
 	const { workspace } = detail;
 	const steps: PanelStep[] = [];
+	if (hasUsage) {
+		steps.push({
+			id: 'usage',
+			label: ADMIN_PANEL_COPY.usage,
+			href: adminWorkspaceUsageHref(workspace.id)
+		});
+	}
 	if (workspace.limit_profile) {
 		steps.push({
 			id: 'limit-profile',

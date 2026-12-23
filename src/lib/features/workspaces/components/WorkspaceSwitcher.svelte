@@ -60,9 +60,12 @@
 	 * The workspace pages have no item in the navigation: the switcher is how people get there, so
 	 * it marks that section as where they are, the way "Proyek" stays active on every project page.
 	 */
+	const USAGE_ROUTE = '/(app)/workspaces/[workspaceId]/usage';
 	const WORKSPACE_ROUTES = ['/(app)/workspaces/', '/(app)/workspace-invitations'];
 	const isWorkspaceLocation = $derived(
-		WORKSPACE_ROUTES.some((route) => page.route.id?.startsWith(route) ?? false)
+		WORKSPACE_ROUTES.some((route) => page.route.id?.startsWith(route) ?? false) &&
+			// Pemakaian of the active workspace has its own item in the navigation.
+			!(page.route.id === USAGE_ROUTE && page.params.workspaceId === active?.id)
 	);
 
 	const itemClass =
