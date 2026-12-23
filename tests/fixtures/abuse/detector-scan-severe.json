@@ -1,0 +1,227 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"report": {
+				"id": "01a2a50a-8e3d-7a83-8bc9-2428f433d4c6",
+				"reference": "LP-SHYEUC8DHP",
+				"source": "detector_egress",
+				"category": "scanning",
+				"status": "new",
+				"severity": "high",
+				"target_url": null,
+				"target_host": null,
+				"project": {
+					"id": "01a2a50a-8cf0-72c4-ad94-931b1a94fe50",
+					"name": "Cek Tautan",
+					"slug": "cek-tautan",
+					"status": "suspended"
+				},
+				"workspace_id": "01a2a50a-8ce0-7d68-9c6a-7830d6c405e4",
+				"occurrences": 4,
+				"first_seen_at": "2026-12-24T01:00:00+00:00",
+				"last_seen_at": "2026-12-24T01:05:00+00:00",
+				"has_reporter_contact": false,
+				"assigned_to": {
+					"id": 1,
+					"name": "Bagus Admin"
+				},
+				"resolved_at": null,
+				"created_at": "2026-12-24T01:02:00+00:00"
+			},
+			"description": null,
+			"reporter": {
+				"name": null,
+				"email": null
+			},
+			"evidence": {
+				"rule": "scan_severe",
+				"severity": "high",
+				"thresholds": {
+					"off_web_pairs": 300,
+					"minutes": 3
+				},
+				"peak": {
+					"new_conns": 600,
+					"distinct_dst_ips": 550,
+					"distinct_dst_pairs": 600,
+					"distinct_dst_ports": 600,
+					"off_web_pairs": 594
+				},
+				"top_dst_ports": [
+					{
+						"protocol": "tcp",
+						"port": 22,
+						"new_conns": 1
+					},
+					{
+						"protocol": "tcp",
+						"port": 80,
+						"new_conns": 1
+					},
+					{
+						"protocol": "tcp",
+						"port": 443,
+						"new_conns": 1
+					},
+					{
+						"protocol": "tcp",
+						"port": 3306,
+						"new_conns": 1
+					},
+					{
+						"protocol": "tcp",
+						"port": 5432,
+						"new_conns": 1
+					}
+				],
+				"minutes": [
+					{
+						"ended_at": "2026-12-24T01:01:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 600,
+						"distinct_dst_ips": 550,
+						"distinct_dst_pairs": 551,
+						"distinct_dst_ports": 3,
+						"off_web_pairs": 0,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:02:00Z",
+						"observed_seconds": 38,
+						"lost_events": 12,
+						"containers": 1,
+						"new_conns": 330,
+						"distinct_dst_ips": 290,
+						"distinct_dst_pairs": 291,
+						"distinct_dst_ports": 3,
+						"off_web_pairs": 0,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:03:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 600,
+						"distinct_dst_ips": 1,
+						"distinct_dst_pairs": 600,
+						"distinct_dst_ports": 600,
+						"off_web_pairs": 594,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:04:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 600,
+						"distinct_dst_ips": 1,
+						"distinct_dst_pairs": 600,
+						"distinct_dst_ports": 600,
+						"off_web_pairs": 594,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:05:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 600,
+						"distinct_dst_ips": 1,
+						"distinct_dst_pairs": 600,
+						"distinct_dst_ports": 600,
+						"off_web_pairs": 594,
+						"distinct_capped": false
+					}
+				]
+			},
+			"reason_template": "Proyek ini memindai atau menyerang sistem lain dari server Sakala.",
+			"appeal": null,
+			"resolution": null,
+			"resolved_by": null,
+			"duplicate_of": null,
+			"workspace": {
+				"id": "01a2a50a-8ce0-7d68-9c6a-7830d6c405e4",
+				"name": "Pribadi Dimas",
+				"type": "personal"
+			},
+			"owners": [
+				{
+					"id": 2,
+					"name": "Dimas Pemilik",
+					"username": "dimas-pemilik",
+					"projects": [
+						{
+							"id": "01a2a50a-8cf0-72c4-ad94-931b1a94fe50",
+							"name": "Cek Tautan",
+							"slug": "cek-tautan",
+							"status": "suspended",
+							"workspace": {
+								"id": "01a2a50a-8ce0-7d68-9c6a-7830d6c405e4",
+								"name": "Pribadi Dimas",
+								"type": "personal"
+							}
+						}
+					]
+				}
+			],
+			"domains": [],
+			"buckets": [],
+			"valkeys": [],
+			"events": [
+				{
+					"id": 1,
+					"type": "detected",
+					"actor": null,
+					"note": null,
+					"metadata": {
+						"rule": "scan_suspect",
+						"severity": "medium"
+					},
+					"created_at": "2026-12-24T01:02:00+00:00"
+				},
+				{
+					"id": 2,
+					"type": "triaged",
+					"actor": {
+						"id": 1,
+						"name": "Bagus Admin"
+					},
+					"note": "Kulihat dulu.",
+					"metadata": {
+						"severity": "medium",
+						"project_id": "01a2a50a-8cf0-72c4-ad94-931b1a94fe50"
+					},
+					"created_at": "2026-12-24T01:02:00+00:00"
+				},
+				{
+					"id": 3,
+					"type": "escalated",
+					"actor": null,
+					"note": null,
+					"metadata": {
+						"rule": "scan_severe",
+						"severity": "high"
+					},
+					"created_at": "2026-12-24T01:05:00+00:00"
+				},
+				{
+					"id": 4,
+					"type": "project_suspended",
+					"actor": null,
+					"note": "Proyek ini terus membuka koneksi ke ratusan alamat atau port berbeda setiap menit, pola yang biasanya berasal dari pemindaian ke sistem lain. Penangguhan ini otomatis. Kalau ini keliru, ajukan banding dari halaman proyek ini di Console dan admin akan memeriksanya.",
+					"metadata": {
+						"project_id": "01a2a50a-8cf0-72c4-ad94-931b1a94fe50",
+						"project_slug": "cek-tautan",
+						"project_control_request_id": 1,
+						"automatic": true
+					},
+					"created_at": "2026-12-24T01:05:00+00:00"
+				}
+			]
+		}
+	}
+}

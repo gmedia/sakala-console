@@ -37,7 +37,8 @@ const projectDetailSchema = z.object({
 			id: z.number(),
 			action: z.string(),
 			reason: z.string(),
-			actor_id: z.string(),
+			/** Null when the platform acted by itself, such as a detector's suspension. */
+			actor_id: z.string().nullable(),
 			agent_command_id: z.string().nullable(),
 			created_at: z.string().nullable()
 		})

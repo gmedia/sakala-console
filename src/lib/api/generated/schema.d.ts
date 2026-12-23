@@ -4315,6 +4315,18 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AbuseDetectorRule
+         * @description Which rule of a detector a project met (docs/ABUSE.md).
+         *     | |
+         *     |---|
+         *     | `scan_suspect` <br/> Many different destinations in several minutes; a busy crawler does this too. |
+         *     | `scan_severe` <br/> Hundreds of destinations per minute outside the web ports, minutes on end. |
+         *     | `fanout_sustained` <br/> Many different addresses for half an hour, as a proxy for others would. |
+         *     | `cpu_sustained` <br/> A container at its CPU limit for an hour, as a miner would be. |
+         * @enum {string}
+         */
+        AbuseDetectorRule: "scan_suspect" | "scan_severe" | "fanout_sustained" | "cpu_sustained";
+        /**
          * AbuseReportCategory
          * @description What an abuse report is about.
          * @enum {string}
@@ -4330,16 +4342,52 @@ export interface components {
                 name: string | null;
                 email: string | null;
             };
-            /** @description What a detector measured; null for a person's report. */
+            /**
+             * @description What a detector measured; null for a person's report. `minutes` is oldest first, at most 60. For
+             *     `cpu_sustained` a minute has only `ended_at` and `cpu_percent_of_limit`; the keys `container` and
+             *     `had_requests` exist only there, and `top_dst_ports` only for the other rules.
+             */
             evidence: {
-                [key: string]: unknown;
+                rule: components["schemas"]["AbuseDetectorRule"];
+                severity: components["schemas"]["AbuseReportSeverity"];
+                thresholds: {
+                    [key: string]: number;
+                };
+                peak: {
+                    [key: string]: number;
+                };
+                top_dst_ports?: {
+                    protocol: string;
+                    port: number;
+                    new_conns: number;
+                }[];
+                container?: {
+                    deployment_id: string;
+                    process: string;
+                    replica: number;
+                    cpu_limit_millis: number | null;
+                };
+                had_requests?: boolean;
+                minutes: {
+                    ended_at: string;
+                    cpu_percent_of_limit?: number;
+                    observed_seconds?: number;
+                    lost_events?: number | null;
+                    containers?: number;
+                    new_conns?: number;
+                    distinct_dst_ips?: number;
+                    distinct_dst_pairs?: number;
+                    distinct_dst_ports?: number;
+                    off_web_pairs?: number;
+                    distinct_capped?: boolean;
+                }[];
             } | null;
             /** @description A draft in Indonesian for the category, to edit before suspending. */
             reason_template: string;
             /**
              * @description Only for `source` `appeal`: `description` is what the appellant wrote, and `resolution` what they were
              *     answered. `suspended_by_you` is true when you made the suspension; another maintainer should decide then,
-             *     if there is one.
+             *     if there is one. `suspension.automatic` is true when a detector made it.
              */
             appeal: {
                 appellant: {
@@ -4354,6 +4402,7 @@ export interface components {
                         id: number;
                         name: string;
                     } | null;
+                    automatic: boolean;
                 } | null;
                 suspended_by_you: boolean;
             } | null;
@@ -4412,7 +4461,7 @@ export interface components {
                 name: string;
                 status: string;
             }[];
-            /** @description Oldest first. `actor` is null for the public form. */
+            /** @description Oldest first. `actor` is null for the public form and for what a detector did. */
             events: {
                 id: number;
                 type: components["schemas"]["AbuseReportEventType"];
@@ -4434,6 +4483,8 @@ export interface components {
          *     |---|
          *     | `submitted` <br/> Came in through the public form. |
          *     | `recorded` <br/> Typed in by an admin. |
+         *     | `detected` <br/> Found by a detector. |
+         *     | `escalated` <br/> A detector's finding got worse while its report was open. |
          *     | `triaged` <br/>  |
          *     | `note_added` <br/>  |
          *     | `project_suspended` <br/>  |
@@ -4448,7 +4499,7 @@ export interface components {
          *     | `appeal_withdrawn` <br/> The project was deleted while its appeal was open. |
          * @enum {string}
          */
-        AbuseReportEventType: "submitted" | "recorded" | "triaged" | "note_added" | "project_suspended" | "domain_disabled" | "bucket_lock_requested" | "valkey_lock_requested" | "resolved" | "dismissed" | "marked_duplicate" | "appeal_lifted" | "appeal_upheld" | "appeal_withdrawn";
+        AbuseReportEventType: "submitted" | "recorded" | "detected" | "escalated" | "triaged" | "note_added" | "project_suspended" | "domain_disabled" | "bucket_lock_requested" | "valkey_lock_requested" | "resolved" | "dismissed" | "marked_duplicate" | "appeal_lifted" | "appeal_upheld" | "appeal_withdrawn";
         /** AbuseReportNoteRequest */
         AbuseReportNoteRequest: {
             /** @description For admins only; kept in the timeline. */
@@ -4490,7 +4541,7 @@ export interface components {
         };
         /**
          * AbuseReportSeverity
-         * @description How bad an admin, or later a detector, judges a report to be.
+         * @description How bad an admin or a detector judges a report to be.
          * @enum {string}
          */
         AbuseReportSeverity: "low" | "medium" | "high";
@@ -4502,8 +4553,8 @@ export interface components {
          *     | `public_form` <br/> The form on the public site (`POST public/abuse-reports`). |
          *     | `email` <br/> A message to the abuse mailbox, typed in by an admin. |
          *     | `admin` <br/> Something an admin found. |
-         *     | `detector_egress` <br/> Reserved: outbound connections that look like scanning or proxying. Nothing writes it yet. |
-         *     | `detector_cpu` <br/> Reserved: CPU use that looks like mining. Nothing writes it yet. |
+         *     | `detector_egress` <br/> Outbound connections that look like scanning or proxying (EgressClassifier). |
+         *     | `detector_cpu` <br/> CPU use that looks like mining (`abuse:detect-cpu`). |
          *     | `appeal` <br/> An owner or member objects to a suspension (`POST app/projects/{project}/appeals`). |
          * @enum {string}
          */
@@ -5203,12 +5254,12 @@ export interface components {
             /** @description The `PORT` the next deployment gets: `configured_port`, then `detected_port`, then 3000. */
             effective_port: number;
             inspection_status: string | null;
-            /** @description The newest admin control requests (stop, suspend, unsuspend, reconcile), with the admin's reason. */
+            /** @description The newest admin control requests (stop, suspend, unsuspend, reconcile), with the reason. `actor_id` is null when the platform acted by itself. */
             control_requests: {
                 id: number;
                 action: string;
                 reason: string;
-                actor_id: string;
+                actor_id: string | null;
                 agent_command_id: string | null;
                 created_at: string | null;
             }[];

@@ -1,0 +1,330 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"report": {
+				"id": "01a2a50a-985b-7287-95f9-447d698ec60b",
+				"reference": "LP-K2XRD772Z2",
+				"source": "detector_cpu",
+				"category": "mining",
+				"status": "new",
+				"severity": "medium",
+				"target_url": null,
+				"target_host": null,
+				"project": {
+					"id": "01a2a50a-97f6-7e0c-9a62-f8f9eadd0280",
+					"name": "Render Video",
+					"slug": "render-video",
+					"status": "active"
+				},
+				"workspace_id": "01a2a50a-97f2-7d8d-9e5e-b747f9008e7c",
+				"occurrences": 1,
+				"first_seen_at": "2026-12-24T00:00:00+00:00",
+				"last_seen_at": "2026-12-24T01:00:00+00:00",
+				"has_reporter_contact": false,
+				"assigned_to": null,
+				"resolved_at": null,
+				"created_at": "2026-12-24T01:00:00+00:00"
+			},
+			"description": null,
+			"reporter": {
+				"name": null,
+				"email": null
+			},
+			"evidence": {
+				"rule": "cpu_sustained",
+				"severity": "medium",
+				"thresholds": {
+					"cpu_percent_of_limit": 85,
+					"minutes": 55
+				},
+				"peak": {
+					"cpu_percent_of_limit": 100
+				},
+				"container": {
+					"deployment_id": "01a2a50a-97fd-7964-9c04-0230312e3001",
+					"process": "web",
+					"replica": 0,
+					"cpu_limit_millis": 500
+				},
+				"had_requests": false,
+				"minutes": [
+					{
+						"ended_at": "2026-12-24T00:01:00Z",
+						"cpu_percent_of_limit": 92
+					},
+					{
+						"ended_at": "2026-12-24T00:02:00Z",
+						"cpu_percent_of_limit": 100
+					},
+					{
+						"ended_at": "2026-12-24T00:03:00Z",
+						"cpu_percent_of_limit": 98
+					},
+					{
+						"ended_at": "2026-12-24T00:04:00Z",
+						"cpu_percent_of_limit": 96
+					},
+					{
+						"ended_at": "2026-12-24T00:05:00Z",
+						"cpu_percent_of_limit": 94
+					},
+					{
+						"ended_at": "2026-12-24T00:06:00Z",
+						"cpu_percent_of_limit": 92
+					},
+					{
+						"ended_at": "2026-12-24T00:07:00Z",
+						"cpu_percent_of_limit": 100
+					},
+					{
+						"ended_at": "2026-12-24T00:08:00Z",
+						"cpu_percent_of_limit": 98
+					},
+					{
+						"ended_at": "2026-12-24T00:09:00Z",
+						"cpu_percent_of_limit": 96
+					},
+					{
+						"ended_at": "2026-12-24T00:10:00Z",
+						"cpu_percent_of_limit": 94
+					},
+					{
+						"ended_at": "2026-12-24T00:11:00Z",
+						"cpu_percent_of_limit": 92
+					},
+					{
+						"ended_at": "2026-12-24T00:12:00Z",
+						"cpu_percent_of_limit": 100
+					},
+					{
+						"ended_at": "2026-12-24T00:13:00Z",
+						"cpu_percent_of_limit": 98
+					},
+					{
+						"ended_at": "2026-12-24T00:14:00Z",
+						"cpu_percent_of_limit": 96
+					},
+					{
+						"ended_at": "2026-12-24T00:15:00Z",
+						"cpu_percent_of_limit": 94
+					},
+					{
+						"ended_at": "2026-12-24T00:16:00Z",
+						"cpu_percent_of_limit": 92
+					},
+					{
+						"ended_at": "2026-12-24T00:17:00Z",
+						"cpu_percent_of_limit": 100
+					},
+					{
+						"ended_at": "2026-12-24T00:18:00Z",
+						"cpu_percent_of_limit": 98
+					},
+					{
+						"ended_at": "2026-12-24T00:19:00Z",
+						"cpu_percent_of_limit": 96
+					},
+					{
+						"ended_at": "2026-12-24T00:21:00Z",
+						"cpu_percent_of_limit": 92
+					},
+					{
+						"ended_at": "2026-12-24T00:22:00Z",
+						"cpu_percent_of_limit": 100
+					},
+					{
+						"ended_at": "2026-12-24T00:23:00Z",
+						"cpu_percent_of_limit": 98
+					},
+					{
+						"ended_at": "2026-12-24T00:24:00Z",
+						"cpu_percent_of_limit": 96
+					},
+					{
+						"ended_at": "2026-12-24T00:25:00Z",
+						"cpu_percent_of_limit": 94
+					},
+					{
+						"ended_at": "2026-12-24T00:26:00Z",
+						"cpu_percent_of_limit": 92
+					},
+					{
+						"ended_at": "2026-12-24T00:27:00Z",
+						"cpu_percent_of_limit": 100
+					},
+					{
+						"ended_at": "2026-12-24T00:28:00Z",
+						"cpu_percent_of_limit": 98
+					},
+					{
+						"ended_at": "2026-12-24T00:29:00Z",
+						"cpu_percent_of_limit": 96
+					},
+					{
+						"ended_at": "2026-12-24T00:30:00Z",
+						"cpu_percent_of_limit": 94
+					},
+					{
+						"ended_at": "2026-12-24T00:31:00Z",
+						"cpu_percent_of_limit": 92
+					},
+					{
+						"ended_at": "2026-12-24T00:32:00Z",
+						"cpu_percent_of_limit": 100
+					},
+					{
+						"ended_at": "2026-12-24T00:33:00Z",
+						"cpu_percent_of_limit": 98
+					},
+					{
+						"ended_at": "2026-12-24T00:34:00Z",
+						"cpu_percent_of_limit": 96
+					},
+					{
+						"ended_at": "2026-12-24T00:35:00Z",
+						"cpu_percent_of_limit": 94
+					},
+					{
+						"ended_at": "2026-12-24T00:36:00Z",
+						"cpu_percent_of_limit": 92
+					},
+					{
+						"ended_at": "2026-12-24T00:37:00Z",
+						"cpu_percent_of_limit": 100
+					},
+					{
+						"ended_at": "2026-12-24T00:38:00Z",
+						"cpu_percent_of_limit": 98
+					},
+					{
+						"ended_at": "2026-12-24T00:39:00Z",
+						"cpu_percent_of_limit": 96
+					},
+					{
+						"ended_at": "2026-12-24T00:42:00Z",
+						"cpu_percent_of_limit": 100
+					},
+					{
+						"ended_at": "2026-12-24T00:43:00Z",
+						"cpu_percent_of_limit": 98
+					},
+					{
+						"ended_at": "2026-12-24T00:44:00Z",
+						"cpu_percent_of_limit": 96
+					},
+					{
+						"ended_at": "2026-12-24T00:45:00Z",
+						"cpu_percent_of_limit": 94
+					},
+					{
+						"ended_at": "2026-12-24T00:46:00Z",
+						"cpu_percent_of_limit": 92
+					},
+					{
+						"ended_at": "2026-12-24T00:47:00Z",
+						"cpu_percent_of_limit": 100
+					},
+					{
+						"ended_at": "2026-12-24T00:48:00Z",
+						"cpu_percent_of_limit": 98
+					},
+					{
+						"ended_at": "2026-12-24T00:49:00Z",
+						"cpu_percent_of_limit": 96
+					},
+					{
+						"ended_at": "2026-12-24T00:50:00Z",
+						"cpu_percent_of_limit": 94
+					},
+					{
+						"ended_at": "2026-12-24T00:51:00Z",
+						"cpu_percent_of_limit": 92
+					},
+					{
+						"ended_at": "2026-12-24T00:52:00Z",
+						"cpu_percent_of_limit": 100
+					},
+					{
+						"ended_at": "2026-12-24T00:53:00Z",
+						"cpu_percent_of_limit": 98
+					},
+					{
+						"ended_at": "2026-12-24T00:54:00Z",
+						"cpu_percent_of_limit": 96
+					},
+					{
+						"ended_at": "2026-12-24T00:55:00Z",
+						"cpu_percent_of_limit": 94
+					},
+					{
+						"ended_at": "2026-12-24T00:56:00Z",
+						"cpu_percent_of_limit": 92
+					},
+					{
+						"ended_at": "2026-12-24T00:57:00Z",
+						"cpu_percent_of_limit": 100
+					},
+					{
+						"ended_at": "2026-12-24T00:58:00Z",
+						"cpu_percent_of_limit": 98
+					},
+					{
+						"ended_at": "2026-12-24T00:59:00Z",
+						"cpu_percent_of_limit": 96
+					},
+					{
+						"ended_at": "2026-12-24T01:00:00Z",
+						"cpu_percent_of_limit": 94
+					}
+				]
+			},
+			"reason_template": "Proyek ini dipakai untuk menambang kripto.",
+			"appeal": null,
+			"resolution": null,
+			"resolved_by": null,
+			"duplicate_of": null,
+			"workspace": {
+				"id": "01a2a50a-97f2-7d8d-9e5e-b747f9008e7c",
+				"name": "Pribadi Dimas",
+				"type": "personal"
+			},
+			"owners": [
+				{
+					"id": 2,
+					"name": "Dimas Pemilik",
+					"username": "dimas-pemilik",
+					"projects": [
+						{
+							"id": "01a2a50a-97f6-7e0c-9a62-f8f9eadd0280",
+							"name": "Render Video",
+							"slug": "render-video",
+							"status": "active",
+							"workspace": {
+								"id": "01a2a50a-97f2-7d8d-9e5e-b747f9008e7c",
+								"name": "Pribadi Dimas",
+								"type": "personal"
+							}
+						}
+					]
+				}
+			],
+			"domains": [],
+			"buckets": [],
+			"valkeys": [],
+			"events": [
+				{
+					"id": 1,
+					"type": "detected",
+					"actor": null,
+					"note": null,
+					"metadata": {
+						"rule": "cpu_sustained",
+						"severity": "medium"
+					},
+					"created_at": "2026-12-24T01:00:00+00:00"
+				}
+			]
+		}
+	}
+}
