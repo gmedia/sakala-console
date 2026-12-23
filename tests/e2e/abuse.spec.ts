@@ -269,9 +269,14 @@ test.describe('the project side', () => {
 		await page.goto(APPEAL_PROJECT_URL);
 		await card(page).getByRole('button', { name: 'Ajukan banding' }).click();
 		await card(page).getByLabel('Pesan ke admin').fill('Belum selesai');
-		await page.getByRole('link', { name: 'Deployment', exact: true }).first().click();
+		await page
+			.getByRole('navigation', { name: 'Bagian proyek' })
+			.getByRole('link', { name: 'Riwayat' })
+			.click();
 		await expect(page).toHaveURL(/\/deployments$/);
 		await expect(card(page).getByLabel('Pesan ke admin')).toHaveValue('Belum selesai');
+		await page.getByRole('link', { name: 'Database' }).first().click();
+		await expect(page.getByRole('dialog')).toContainText('belum dikirim akan hilang');
 	});
 
 	test('shows the answer and takes another appeal after an uphold', async ({ page }) => {
@@ -316,7 +321,7 @@ const ADMIN_STATES: Record<string, (page: Page) => Promise<void>> = {
 			async (page: Page) => {
 				await mockAbuseAdminApi(page, { report: name });
 				await page.goto(reportUrl(name));
-				await expect(page.getByTestId('report-timeline')).toBeVisible();
+				await expect(page.getByRole('heading', { name: 'Riwayat' })).toBeVisible();
 			}
 		])
 	),

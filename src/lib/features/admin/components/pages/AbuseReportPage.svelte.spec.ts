@@ -228,6 +228,7 @@ describe('the other states', () => {
 		let finish: (report: ReturnType<typeof detail>) => void = () => {};
 		vi.mocked(triageAbuseReport).mockReturnValue(new Promise((resolve) => (finish = resolve)));
 		const button = page.getByRole('button', { name: 'Ambil laporan' });
+		await expect.element(button).toBeVisible();
 		(button.element() as HTMLButtonElement).click();
 		(button.element() as HTMLButtonElement).click();
 		await expect.element(page.getByRole('button', { name: 'Mengambil...' })).toBeDisabled();

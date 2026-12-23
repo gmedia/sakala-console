@@ -4,6 +4,11 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ## [Unreleased]
 
+### Added
+
+- Abuse reports in the admin area (requires gmedia/sakala-api#294 with `SAKALA_ABUSE_REPORTS_ENABLED`; hidden while it is off or unknown to the API): a queue with filters, a page per report with the project, its owners and their other projects, the timeline and the reporter, and the actions to take: triage, suspend the project or all projects of an owner, disable a domain, lock a bucket or Valkey, and resolve, dismiss, or mark a duplicate. A report that came by email can be recorded.
+- Appeals against a suspension (requires gmedia/sakala-api#295, same switch). A suspended project shows its appeal, the answer, and a form to send one, also again after a refusal; an admin sees the suspension and the appeal together, is warned when deciding on their own suspension, and lifts or upholds it with a message.
+
 ## [0.18.0] - 2026-12-23
 
 ### Added

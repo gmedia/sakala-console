@@ -1,6 +1,6 @@
 <script lang="ts">
 	// The links with a query string are resolve() output, which the rule cannot follow.
-	 
+
 	import { resolve } from '$app/paths';
 	import Copy from 'phosphor-svelte/lib/Copy';
 	import { toast } from 'svelte-sonner';
@@ -28,7 +28,8 @@
 		isOpenReport,
 		isSuspended,
 		ownerProjectsToSuspend,
-		reportTitle
+		reportTitle,
+		workspaceName
 	} from '../../abuse';
 	import type { ReportAction } from '../../abuse-actions';
 	import { formatNumber, formatWibDateTime } from '../../format';
@@ -104,8 +105,15 @@
 		{ label: report?.reference ?? '...' }
 	]}
 >
-	{#snippet meta()}
-		{#if enabled}
+	<!-- Beside the badges, so it does not take a row of its own above what an admin came to see. -->
+	{#if enabled}
+		<div class="flex items-center justify-between gap-2">
+			<div class="flex flex-wrap items-center gap-2">
+				{#if report}
+					<Badge tone="neutral">{abuseCategoryLabel(report.category)}</Badge>
+					<ReportBadges {report} decision={appeal?.decision} />
+				{/if}
+			</div>
 			<Button
 				variant="ghost"
 				size="icon"
@@ -115,11 +123,6 @@
 			>
 				<ReloadIcon size={18} aria-hidden="true" />
 			</Button>
-		{/if}
-	{/snippet}
-	{#if report}
-		<div class="flex flex-wrap items-center gap-2">
-			<ReportBadges {report} decision={appeal?.decision} />
 		</div>
 	{/if}
 </AdminPageHeader>
@@ -242,9 +245,7 @@
 						>{report.project.name}</a
 					>
 					{#if detail.workspace}
-						<span class="wrap-anywhere text-muted"
-							>{detail.workspace.type === 'team' ? 'Tim ' : ''}{detail.workspace.name}</span
-						>
+						<span class="wrap-anywhere text-muted">{workspaceName(detail.workspace)}</span>
 					{/if}
 					{#if isSuspended(report.project)}<Badge tone="warning">Ditangguhkan</Badge>{/if}
 				</div>

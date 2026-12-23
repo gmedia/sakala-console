@@ -327,6 +327,17 @@ Custom domain proyek (ADR-024, `docs/CUSTOM_DOMAINS.md` sakala-api, gmedia/sakal
 - Domain `verified` pertama yang tidak `waiting_for_node` menjadi alamat proyek di header dan diagram Ringkasan, dengan alamat Sakala di sampingnya.
 - Kunci cache domain proyek ada di `['custom-domains', projectId]`; daftar admin di `['admin', 'custom-domains', params]`.
 
+## Laporan Penyalahgunaan dan Banding
+
+Kontraknya `docs/ABUSE.md` di sakala-api (gmedia/sakala-api#294 dan #295). Fitur ini di balik `SAKALA_ABUSE_REPORTS_ENABLED`; Console hanya membaca `pilot-limits` (`abuse_reports.enabled` dan `max_appeal_length`). Selama mati, atau untuk API yang belum mengirim field itu, menu admin tidak ada, tidak ada request ke endpointnya, dan proyek yang ditangguhkan tetap menampilkan alamat email seperti sebelumnya.
+
+- Admin: `api/resources/admin/abuse-reports.ts`, dengan label, filter, dan arti setiap penolakan di `features/admin/abuse.ts` serta bentuk tiap tindakan di `features/admin/abuse-actions.ts`. Sisi proyek: `api/resources/appeals.ts` dan `features/appeals`. Kode penolakan ada di `ABUSE_ERROR_CODES`.
+- Isi laporan, alamat, dan pesan banding datang dari luar. Semuanya ditulis sebagai teks, karakter tersembunyi dan pembalik arah ditulis sebagai `[U+202E]`, dan alamatnya tidak pernah menjadi tautan. "Buka..." memperingatkan dulu, hanya untuk `http` dan `https`, dan membuka tab tanpa `opener` maupun referrer.
+- Identitas pelapor hanya ada di detail laporan admin. Jangan menaruhnya di judul halaman, URL, toast, log, atau localStorage. Alamat email yang diketik di pencarian antrean tidak dikirim dan tidak masuk URL.
+- Penangguhan mengirim `project_id` yang dilihat admin saat dialog dibuka. `ABUSE_REPORT_MATCH_CHANGED` dan penolakan lain yang berarti halamannya usang hanya menawarkan "Muat ulang laporan".
+- `Idempotency-Key` dibuat `createRequestKey()`: isi yang sama memakai kunci yang sama. Tindakan yang tidak menerima kunci (catatan, menguatkan penangguhan, menonaktifkan domain, mengunci) tidak menawarkan ulang begitu saja setelah jaringan putus; Console membaca ulang laporannya dan meminta admin memeriksa riwayat.
+- Banding dibaca dari `GET projects/{id}/appeals` hanya untuk yang boleh mengirimnya, dan hanya selama proyek ditangguhkan atau baru saja dibuka lagi. Penangguhan tanpa `suspended_at`, 403, dan 404 kembali ke alamat email.
+
 ## Verifikasi Email Kampus
 
 Kontraknya `docs/CAMPUS_VERIFICATION.md` di sakala-api (ADR-025). Console hanya memanggil endpoint kampus kalau `GET app/pilot-limits` (workspace pribadi) mengirim `campus_verification.enabled: true`; selama flag mati semua endpoint itu 404, tab Kampus tidak tampil, dan menu admin "Verifikasi kampus" tidak ada.

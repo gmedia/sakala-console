@@ -10,7 +10,7 @@
 	import { getFieldError } from '$lib/api/errors';
 	import { ABUSE_EMAIL } from '$lib/config/project';
 	import { copyWithToast } from '$lib/utils/clipboard';
-	import { formatDateTime } from '$lib/utils/date';
+	import { formatShortDateTime } from '$lib/utils/date';
 	import {
 		APPEAL_COPY,
 		appealProblem,
@@ -191,9 +191,9 @@
 				{/if}
 				<p class="text-xs text-muted">
 					{current.reference}{current.decided_at
-						? `, dijawab ${formatDateTime(current.decided_at)}`
+						? `, dijawab ${formatShortDateTime(current.decided_at)}`
 						: current.created_at
-							? `, dikirim ${formatDateTime(current.created_at)}`
+							? `, dikirim ${formatShortDateTime(current.created_at)}`
 							: ''}
 				</p>
 			</div>

@@ -97,16 +97,20 @@ describe('SuspensionAppeal', () => {
 		send.mockRejectedValue(errorFromAbuseFixture('appeal-already-open'));
 		const host = await show();
 		await write('Pesanku sendiri.');
+		// The host has a prop named `props`, so the options form says which one is meant.
 		await host.rerender({
 			props: {
-				projectId: 'p',
-				suspendedAt,
-				maxLength: 2000,
-				appeals: appeals('appeals-open'),
-				loadFailed: false,
-				onRetry: vi.fn()
+				component: SuspensionAppeal,
+				props: {
+					projectId: 'p',
+					suspendedAt,
+					maxLength: 2000,
+					appeals: appeals('appeals-open'),
+					loadFailed: false,
+					onRetry: vi.fn()
+				}
 			}
-		});
+		} as never);
 		const unsent = page.getByTestId('unsent-appeal');
 		await expect.element(unsent).toHaveTextContent('pesanmu belum terkirim');
 		await expect.element(unsent).toHaveTextContent('Pesanku sendiri.');

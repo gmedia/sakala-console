@@ -1,3 +1,4 @@
+import { mockAbuseAdminApi, reportId } from './fixtures/abuse';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import {
@@ -1057,6 +1058,25 @@ const ADMIN_PAGES: Record<string, (page: Page) => Promise<void>> = {
 		await page.goto('/admin/custom-domains');
 		await adminSettled(page);
 		await expect(page.getByTestId('admin-custom-domain').first()).toBeVisible();
+	},
+	// Abuse reports (sakala-api #294).
+	'admin-abuse': async (page: Page) => {
+		await mockAbuseAdminApi(page);
+		await page.goto('/admin/abuse');
+		await adminSettled(page);
+		await expect(page.getByTestId('abuse-report').first()).toBeVisible();
+	},
+	'admin-abuse-report': async (page: Page) => {
+		await mockAbuseAdminApi(page);
+		await page.goto(`/admin/abuse/${reportId('report')}`);
+		await adminSettled(page);
+		await expect(page.getByTestId('reporter')).toBeVisible();
+	},
+	'admin-abuse-record': async (page: Page) => {
+		await mockAbuseAdminApi(page);
+		await page.goto('/admin/abuse/new');
+		await adminSettled(page);
+		await expect(page.getByRole('button', { name: 'Simpan laporan' })).toBeVisible();
 	},
 	// Campus verification (ADR-025).
 	'admin-campus-claims': async (page: Page) => {

@@ -4,7 +4,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import { getFieldError } from '$lib/api/errors';
 	import type { AbuseReport, OwnerSuspension } from '$lib/api/resources/admin/abuse-reports';
-	import { describeAbuseProblem, isSuspended } from '../../abuse';
+	import { describeAbuseProblem, isSuspended, workspaceName } from '../../abuse';
 	import {
 		actionRequest,
 		describeAction,
@@ -196,8 +196,7 @@
 								<span class="min-w-0 text-sm">
 									<span class="block wrap-anywhere">{project.name}</span>
 									<span class="block text-xs wrap-anywhere text-muted"
-										>{project.workspace?.type === 'team' ? 'Tim ' : ''}{project.workspace?.name ??
-											''}</span
+										>{project.workspace ? workspaceName(project.workspace) : ''}</span
 									>
 								</span>
 								{#if isSuspended(project)}

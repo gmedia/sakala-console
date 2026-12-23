@@ -3,7 +3,7 @@
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import type { AbuseReportDetail, AbuseReportOwner } from '$lib/api/resources/admin/abuse-reports';
-	import { ownerProjectsToSuspend } from '../../abuse';
+	import { ownerProjectsToSuspend, workspaceName } from '../../abuse';
 	import { projectStatus } from '../../format';
 
 	type Props = {
@@ -44,7 +44,7 @@
 							{/if}
 							{#if project.workspace}
 								<span class="block text-xs wrap-anywhere text-muted"
-									>{project.workspace.type === 'team' ? 'Tim ' : ''}{project.workspace.name}</span
+									>{workspaceName(project.workspace)}</span
 								>
 							{/if}
 						</span>

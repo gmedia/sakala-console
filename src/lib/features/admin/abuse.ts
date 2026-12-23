@@ -232,6 +232,10 @@ export const canLock = (item: { status: string }) => item.status === 'ready';
 export const canDisableDomain = (item: { status: string; admin_disabled: boolean }) =>
 	!item.admin_disabled && item.status !== 'released';
 
+/** A team is marked, because suspending there also touches people other than this owner. */
+export const workspaceName = (workspace: { name: string; type: string }) =>
+	workspace.type === 'team' ? `${workspace.name} (tim)` : workspace.name;
+
 export const ownerProjectsToSuspend = (owner: Pick<AbuseReportOwner, 'projects'>) =>
 	owner.projects.filter((project) => !isSuspended(project));
 
