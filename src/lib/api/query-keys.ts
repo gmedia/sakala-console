@@ -55,6 +55,10 @@ export const queryKeys = {
 			['workspaces', 'valkeys', workspaceId, valkeyId] as const,
 		/** A host team's classes (ADR-026); leaving or deleting the team drops them with it. */
 		classrooms: (workspaceId: string) => ['workspaces', 'classrooms', workspaceId] as const,
+		/** Current use against each limit, and what was metered over a period of that many days. */
+		quotas: (workspaceId: string) => ['workspaces', 'quotas', workspaceId] as const,
+		usage: (workspaceId: string, days: number) =>
+			['workspaces', 'usage', workspaceId, days] as const,
 		/** Under `pilot-limits`, so invalidating that prefix still refreshes every workspace's limits. */
 		limits: (workspaceId: string | null) => ['pilot-limits', workspaceId ?? 'personal'] as const
 	},
@@ -81,6 +85,8 @@ export const queryKeys = {
 		user: (id: string) => ['admin', 'user', id] as const,
 		workspaces: (params: QueryParams) => ['admin', 'workspaces', params] as const,
 		workspace: (id: string) => ['admin', 'workspace', id] as const,
+		workspaceQuotas: (id: string) => ['admin', 'workspace-quotas', id] as const,
+		workspaceUsage: (id: string, days: number) => ['admin', 'workspace-usage', id, days] as const,
 		limitProfiles: (params: QueryParams) => ['admin', 'limit-profiles', params] as const,
 		limitProfile: (id: string) => ['admin', 'limit-profile', id] as const,
 		projects: (params: QueryParams) => ['admin', 'projects', params] as const,
@@ -197,7 +203,9 @@ export function workspaceIdOfQueryKey(key: QueryKey): string | null {
 			kind === 'databases' ||
 			kind === 'buckets' ||
 			kind === 'valkeys' ||
-			kind === 'classrooms')
+			kind === 'classrooms' ||
+			kind === 'quotas' ||
+			kind === 'usage')
 	) {
 		return typeof scope === 'string' && scope ? scope : null;
 	}

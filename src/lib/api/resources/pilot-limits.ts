@@ -91,6 +91,7 @@ type PilotLimitsContract = Pick<
 	runtime_log_search?: GeneratedPilotLimits['runtime_log_search'];
 	uptime?: GeneratedPilotLimits['uptime'];
 	api_tokens?: ApiTokensLimitsContract;
+	usage_metering?: GeneratedPilotLimits['usage_metering'];
 };
 
 const pilotLimitsResponseSchema = z.object({
@@ -288,6 +289,20 @@ const pilotLimitsResponseSchema = z.object({
 					ci_deploy: z.array(z.string()),
 					full: z.array(z.string())
 				})
+			})
+			.optional(),
+		/**
+		 * Usage per day (sakala-api #288). `enabled` follows the server's
+		 * `SAKALA_USAGE_METERING_ENABLED`, off by default, and `workspaces/{id}/usage` answers 404 while
+		 * it is off; `workspaces/{id}/quotas` came in the same release and answers either way. One read
+		 * covers at most `max_period_days`. Absent from an API before it: the Console then has no
+		 * Pemakaian page.
+		 */
+		usage_metering: z
+			.object({
+				enabled: z.boolean(),
+				retention_months: z.number().int().positive(),
+				max_period_days: z.number().int().positive()
 			})
 			.optional()
 	})

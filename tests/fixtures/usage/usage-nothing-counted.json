@@ -1,0 +1,237 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"workspace_id": "01a2a187-9534-711a-8d01-e88dcc7d19f2",
+			"period": {
+				"from": "2027-01-05",
+				"to": "2027-02-03",
+				"timezone": "Asia/Jakarta",
+				"is_final": false,
+				"closed_days": 0,
+				"metered_days": 0,
+				"pending_days": 1,
+				"missed_days": 0,
+				"unavailable_days": 29
+			},
+			"totals": {
+				"compute": null,
+				"storage": null
+			},
+			"days": [
+				{
+					"day": "2027-01-05",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-06",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-07",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-08",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-09",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-10",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-11",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-12",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-13",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-14",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-15",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-16",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-17",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-18",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-19",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-20",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-21",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-22",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-23",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-24",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-25",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-26",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-27",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-28",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-29",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-30",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-01-31",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-02-01",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-02-02",
+					"state": "unavailable",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				},
+				{
+					"day": "2027-02-03",
+					"state": "pending",
+					"computed_at": null,
+					"compute": null,
+					"storage": null
+				}
+			],
+			"projects": [],
+			"projects_count": 0
+		}
+	}
+}

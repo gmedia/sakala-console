@@ -3116,6 +3116,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/app/projects/{project}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Metered usage of a project per WIB day
+         * @description Whoever may view the project may read it. 404 while usage metering is off (`usage_metering.enabled` in
+         *     `GET app/pilot-limits`).
+         */
+        get: operations["v1.app.projects.usage.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/public/projects/{slug}/wake": {
         parameters: {
             query?: never;
@@ -3729,6 +3750,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/admin/workspaces/{workspace}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Metered usage of any workspace, shaped like `GET app/workspaces/{workspace}/usage`. 404 while usage metering is off */
+        get: operations["workspace.usage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/workspaces/{workspace}/quotas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What any workspace uses now of each of its limits, shaped like `GET app/workspaces/{workspace}/quotas` */
+        get: operations["workspace.quotas"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/admin/workspaces/{workspace}/limit-profile": {
         parameters: {
             query?: never;
@@ -3893,6 +3948,46 @@ export interface paths {
         head?: never;
         /** Change a member's role. Owners only; the last owner cannot be demoted */
         patch: operations["v1.app.workspaces.members.update"];
+        trace?: never;
+    };
+    "/v1/app/workspaces/{workspace}/quotas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * What the workspace uses now of each of its limits
+         * @description Any member may read it, like `GET app/pilot-limits`, whose figures these are. Works with usage metering off.
+         */
+        get: operations["v1.app.workspaces.quotas.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/workspaces/{workspace}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Metered usage of a workspace per WIB day, and per project over the period
+         * @description Any member may read it. 404 while usage metering is off (`usage_metering.enabled` in `GET app/pilot-limits`).
+         */
+        get: operations["v1.app.workspaces.usage.show"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
 }
@@ -4097,6 +4192,49 @@ export interface components {
                 last_used_at: string | null;
                 last_used_ip: string | null;
                 last_used_user_agent: string | null;
+            }[];
+            /**
+             * @description Metered usage per WIB day (`day`), newest first: of the personal workspace, of every team the account is
+             *     in, and of its own class seats, never of a seat it only teaches. Bytes are totals of 24 hourly samples
+             *     (`*_byte_hours`) or the largest one. A ratio is the share of the day that was seen; below 0.95 the
+             *     figures are a lower bound, and a null one means that no container ran or should have run. A size of 0 may
+             *     be one nobody knew while `storage_coverage_ratio` is below 1.
+             */
+            workspace_usage_days: {
+                workspace_id: string;
+                day: string;
+                web_container_minutes: number;
+                worker_container_minutes: number;
+                job_seconds: number;
+                build_seconds: number;
+                memory_mb_minutes: number;
+                cpu_core_minutes: number;
+                coverage_ratio: number | null;
+                database_bytes_max: number;
+                database_byte_hours: number;
+                bucket_bytes_max: number;
+                bucket_byte_hours: number;
+                valkey_used_bytes_max: number;
+                valkey_reserved_byte_hours: number;
+                storage_coverage_ratio: number;
+                computed_at: string;
+            }[];
+            /**
+             * @description The same per project, of the personal workspace and the account's own class seats. A purged project is
+             *     only its ID.
+             */
+            project_usage_days: {
+                project_id: string;
+                workspace_id: string;
+                day: string;
+                web_container_minutes: number;
+                worker_container_minutes: number;
+                job_seconds: number;
+                build_seconds: number;
+                memory_mb_minutes: number;
+                cpu_core_minutes: number;
+                coverage_ratio: number | null;
+                computed_at: string;
             }[];
             feedback: {
                 id: string;
@@ -7349,6 +7487,17 @@ export interface components {
                     full: components["schemas"]["ApiTokenScope"][];
                 };
             };
+            /**
+             * @description Usage metering on this installation. `enabled` follows `SAKALA_USAGE_METERING_ENABLED`; while it is false
+             *     `workspaces/{workspace}/usage` and `projects/{project}/usage` answer 404 and the Console hides the usage
+             *     charts. `retention_months` is how long daily usage is kept, `max_period_days` the longest period one
+             *     request covers. `workspaces/{workspace}/quotas` works either way.
+             */
+            usage_metering: {
+                enabled: boolean;
+                retention_months: number;
+                max_period_days: number;
+            };
         };
         /** PilotValidationMetricsResource */
         PilotValidationMetricsResource: {
@@ -7902,6 +8051,56 @@ export interface components {
                 successes_before_recovery: number;
             };
         };
+        /** ProjectUsageResource */
+        ProjectUsageResource: {
+            project_id: string;
+            /** @description As in the workspace's usage, plus `moved_days`. */
+            period: {
+                from: string;
+                to: string;
+                timezone: string;
+                is_final: boolean;
+                closed_days: number;
+                metered_days: number;
+                pending_days: number;
+                missed_days: number;
+                unavailable_days: number;
+                moved_days: number;
+            };
+            /** @description Sums over the counted days (`closed` and `metered`); `null` while there is none. */
+            totals: {
+                web_container_minutes: number;
+                worker_container_minutes: number;
+                job_seconds: number;
+                build_seconds: number;
+                memory_mb_minutes: number;
+                cpu_core_minutes: number;
+                coverage_ratio: number | null;
+                is_complete: boolean | null;
+                incomplete_days: number;
+            } | null;
+            /**
+             * @description Every day of the period, oldest first, with the states of the workspace's usage and one more: `moved`,
+             *     a day counted for the workspace the project was moved out of. Storage belongs to the workspace, so it
+             *     is not here.
+             */
+            days: {
+                day: string;
+                /** @enum {string} */
+                state: "closed" | "metered" | "pending" | "missed" | "unavailable" | "moved";
+                computed_at: string | null;
+                compute: {
+                    web_container_minutes: number;
+                    worker_container_minutes: number;
+                    job_seconds: number;
+                    build_seconds: number;
+                    memory_mb_minutes: number;
+                    cpu_core_minutes: number;
+                    coverage_ratio: number | null;
+                    is_complete: boolean | null;
+                } | null;
+            }[];
+        };
         /** ProvisionedAgentResource */
         ProvisionedAgentResource: {
             agent: components["schemas"]["AdminAgentResource"];
@@ -7911,6 +8110,16 @@ export interface components {
              */
             token: string;
         };
+        /**
+         * QuotaLevel
+         * @description How close to its limit a quota is.
+         *     | |
+         *     |---|
+         *     | `warning` <br/> WARNING_PERCENT of the limit or more, but below it. |
+         *     | `reached` <br/> The limit or more. |
+         * @enum {string}
+         */
+        QuotaLevel: "warning" | "reached";
         /** RecentAuthenticationResource */
         RecentAuthenticationResource: {
             /** @description Until when this session may do what asks for a confirmation. */
@@ -9460,6 +9669,29 @@ export interface components {
                 email?: string;
             };
         };
+        /**
+         * WorkspaceQuota
+         * @description What a workspace, or one of its buckets or Valkey stores, has a limit for.
+         *     | |
+         *     |---|
+         *     | `projects` <br/>  |
+         *     | `active_containers` <br/>  |
+         *     | `worker_containers` <br/> Part of ActiveContainers, with a limit of its own (ADR-022). |
+         *     | `schedules` <br/>  |
+         *     | `custom_domains` <br/>  |
+         *     | `active_deployments` <br/> Deployments queued or running at once. |
+         *     | `builds_per_hour` <br/> Deployments that built an image in the last 60 minutes. |
+         *     | `databases` <br/>  |
+         *     | `database_storage` <br/> Size of all databases together. |
+         *     | `buckets` <br/>  |
+         *     | `bucket_allocation` <br/> Sum of the bucket quotas: allocated, not used. |
+         *     | `bucket_usage` <br/> What one bucket holds, of its own quota. |
+         *     | `valkeys` <br/>  |
+         *     | `valkey_allocation` <br/> Sum of the store sizes: allocated, not used. |
+         *     | `valkey_usage` <br/> What one store holds, of its own `maxmemory`. |
+         * @enum {string}
+         */
+        WorkspaceQuota: "projects" | "active_containers" | "worker_containers" | "schedules" | "custom_domains" | "active_deployments" | "builds_per_hour" | "databases" | "database_storage" | "buckets" | "bucket_allocation" | "bucket_usage" | "valkeys" | "valkey_allocation" | "valkey_usage";
         /** WorkspaceQuotaResource */
         WorkspaceQuotaResource: {
             /** @description The attached profile, or null when the workspace uses the default of its type. */
@@ -9536,6 +9768,31 @@ export interface components {
                 custom_domains: number;
             };
         };
+        /** WorkspaceQuotasResource */
+        WorkspaceQuotasResource: {
+            workspace_id: string;
+            /** @description Share of a limit, in percent, from which `level` is `warning`. */
+            warning_percent: number;
+            /**
+             * @description One entry per quota, always all thirteen of the workspace itself, then `bucket_usage` for each bucket and
+             *     `valkey_usage` for each Valkey store, with that `resource` (`null` for the others). `unit` is `count` or `bytes`. `used` is `null` for a bucket or store its node has not measured yet.
+             *     `limit` is `null` when there is no limit and `0` when the workspace may have none. `level` is `warning`
+             *     from `warning_percent`, `reached` at the limit or above, and `null` below, without a limit, or when
+             *     nothing is used. `bucket_allocation` and `valkey_allocation` are what is reserved, not what is stored.
+             */
+            quotas: {
+                quota: components["schemas"]["WorkspaceQuota"];
+                /** @enum {string} */
+                unit: "count" | "bytes";
+                used: number | null;
+                limit: number | null;
+                level: components["schemas"]["QuotaLevel"] | null;
+                resource: {
+                    id: string;
+                    name: string;
+                } | null;
+            }[];
+        };
         /** WorkspaceResource */
         WorkspaceResource: {
             id: string;
@@ -9609,6 +9866,122 @@ export interface components {
          * @enum {string}
          */
         WorkspaceType: "personal" | "team" | "class_seat";
+        /** WorkspaceUsageResource */
+        WorkspaceUsageResource: {
+            workspace_id: string;
+            /**
+             * @description The WIB days read, and how many are in each state. `is_final` is true once no day of the period can
+             *     change any more: none is `metered` or `pending`.
+             */
+            period: {
+                from: string;
+                to: string;
+                timezone: string;
+                is_final: boolean;
+                closed_days: number;
+                metered_days: number;
+                pending_days: number;
+                missed_days: number;
+                unavailable_days: number;
+            };
+            /**
+             * @description Sums over the counted days (`closed` and `metered`); `null` while there is none, which is unknown, not
+             *     zero. `coverage_ratio` is the lowest day, `incomplete_days` how many counted days are below 0.95: their
+             *     figures are a lower bound.
+             */
+            totals: {
+                compute: {
+                    web_container_minutes: number;
+                    worker_container_minutes: number;
+                    job_seconds: number;
+                    build_seconds: number;
+                    memory_mb_minutes: number;
+                    cpu_core_minutes: number;
+                    coverage_ratio: number | null;
+                    is_complete: boolean | null;
+                    incomplete_days: number;
+                } | null;
+                storage: {
+                    database: {
+                        bytes_max: number | null;
+                        byte_hours: number | null;
+                    } | null;
+                    bucket: {
+                        bytes_max: number | null;
+                        byte_hours: number | null;
+                    } | null;
+                    valkey: {
+                        used_bytes_max: number | null;
+                        reserved_byte_hours: number | null;
+                    } | null;
+                    coverage_ratio: number;
+                    is_complete: boolean;
+                    incomplete_days: number;
+                } | null;
+            };
+            /**
+             * @description Every day of the period, oldest first. `compute` and `storage` are `null` unless the day is `closed`
+             *     (final) or `metered` (may still change): a `pending` day is not counted yet, a `missed` one never can
+             *     be, and an `unavailable` one is from before metering began. In `compute`, `coverage_ratio` and
+             *     `is_complete` are `null` when no container ran or should have run. In `storage`, a kind is `null` when
+             *     the workspace had nothing of it, and its figures are `null` when it had, but no size was ever known.
+             */
+            days: {
+                day: string;
+                /** @enum {string} */
+                state: "closed" | "metered" | "pending" | "missed" | "unavailable";
+                computed_at: string | null;
+                compute: {
+                    web_container_minutes: number;
+                    worker_container_minutes: number;
+                    job_seconds: number;
+                    build_seconds: number;
+                    memory_mb_minutes: number;
+                    cpu_core_minutes: number;
+                    coverage_ratio: number | null;
+                    is_complete: boolean | null;
+                } | null;
+                storage: {
+                    database: {
+                        bytes_max: number | null;
+                        byte_hours: number | null;
+                    } | null;
+                    bucket: {
+                        bytes_max: number | null;
+                        byte_hours: number | null;
+                    } | null;
+                    valkey: {
+                        used_bytes_max: number | null;
+                        reserved_byte_hours: number | null;
+                    } | null;
+                    coverage_ratio: number;
+                    is_complete: boolean;
+                } | null;
+            }[];
+            /**
+             * @description Projects with any counted day, the most container time first, at most 100. `present` is in the
+             *     workspace, `deleted` waits to be purged, and `gone` was purged or moved to another workspace: then
+             *     `name` and `slug` are `null`.
+             */
+            projects: {
+                project_id: string;
+                /** @enum {string} */
+                state: "present" | "deleted" | "gone";
+                name: string | null;
+                slug: string | null;
+                web_container_minutes: number;
+                worker_container_minutes: number;
+                job_seconds: number;
+                build_seconds: number;
+                memory_mb_minutes: number;
+                cpu_core_minutes: number;
+                coverage_ratio: number | null;
+                is_complete: boolean | null;
+                incomplete_days: number;
+            }[];
+            /** @description All projects with any counted day; more than `projects` holds when it was cut at 100. */
+            projects_count: number;
+        };
     };
     responses: {
         /** @description Validation error */
@@ -21068,6 +21441,55 @@ export interface operations {
             };
         };
     };
+    "v1.app.projects.usage.show": {
+        parameters: {
+            query?: {
+                /**
+                 * @description First WIB day, `YYYY-MM-DD`. Default: 29 days before `to`, or the oldest day kept if that is later. Not
+                 *     older than the retention (`usage_metering.retention_months` in `GET app/pilot-limits`).
+                 */
+                from?: string;
+                /** @description Last WIB day, included, at most 91 days after `from`. Default and latest: today. */
+                to?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The project ID */
+                project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ProjectUsageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ProjectUsageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "v1.public.projects.wake": {
         parameters: {
             query?: never;
@@ -23408,6 +23830,95 @@ export interface operations {
             };
         };
     };
+    "workspace.usage": {
+        parameters: {
+            query?: {
+                /**
+                 * @description First WIB day, `YYYY-MM-DD`. Default: 29 days before `to`, or the oldest day kept if that is later. Not
+                 *     older than the retention (`usage_metering.retention_months` in `GET app/pilot-limits`).
+                 */
+                from?: string;
+                /** @description Last WIB day, included, at most 91 days after `from`. Default and latest: today. */
+                to?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `WorkspaceUsageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceUsageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "workspace.quotas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `WorkspaceQuotasResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceQuotasResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
     "workspace.assignLimitProfile": {
         parameters: {
             query?: never;
@@ -23859,6 +24370,95 @@ export interface operations {
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
             409: components["responses"]["ClassroomLastTeacherException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.workspaces.quotas.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `WorkspaceQuotasResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceQuotasResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.workspaces.usage.show": {
+        parameters: {
+            query?: {
+                /**
+                 * @description First WIB day, `YYYY-MM-DD`. Default: 29 days before `to`, or the oldest day kept if that is later. Not
+                 *     older than the retention (`usage_metering.retention_months` in `GET app/pilot-limits`).
+                 */
+                from?: string;
+                /** @description Last WIB day, included, at most 91 days after `from`. Default and latest: today. */
+                to?: string;
+            };
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `WorkspaceUsageResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["WorkspaceUsageResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {

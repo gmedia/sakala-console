@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Rentang paling panjang 92 hari.",
+		"errors": {
+			"to": ["Rentang paling panjang 92 hari."]
+		}
+	}
+}

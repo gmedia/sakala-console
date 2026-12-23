@@ -1,0 +1,148 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"workspace_id": "01a2a187-8d7b-73be-a4b2-e0035f8f3d03",
+			"warning_percent": 80,
+			"quotas": [
+				{
+					"quota": "projects",
+					"unit": "count",
+					"used": 4,
+					"limit": 5,
+					"level": "warning",
+					"resource": null
+				},
+				{
+					"quota": "active_containers",
+					"unit": "count",
+					"used": 2,
+					"limit": 4,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "worker_containers",
+					"unit": "count",
+					"used": 0,
+					"limit": 2,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "schedules",
+					"unit": "count",
+					"used": 0,
+					"limit": 4,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "custom_domains",
+					"unit": "count",
+					"used": 0,
+					"limit": 1,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "active_deployments",
+					"unit": "count",
+					"used": 0,
+					"limit": 5,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "builds_per_hour",
+					"unit": "count",
+					"used": 2,
+					"limit": 20,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "databases",
+					"unit": "count",
+					"used": 1,
+					"limit": 2,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "database_storage",
+					"unit": "bytes",
+					"used": 390070272,
+					"limit": 536870912,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "buckets",
+					"unit": "count",
+					"used": 2,
+					"limit": 2,
+					"level": "reached",
+					"resource": null
+				},
+				{
+					"quota": "bucket_allocation",
+					"unit": "bytes",
+					"used": 805306368,
+					"limit": 1073741824,
+					"level": null,
+					"resource": null
+				},
+				{
+					"quota": "valkeys",
+					"unit": "count",
+					"used": 1,
+					"limit": 1,
+					"level": "reached",
+					"resource": null
+				},
+				{
+					"quota": "valkey_allocation",
+					"unit": "bytes",
+					"used": 67108864,
+					"limit": 67108864,
+					"level": "reached",
+					"resource": null
+				},
+				{
+					"quota": "bucket_usage",
+					"unit": "bytes",
+					"used": null,
+					"limit": 536870912,
+					"level": null,
+					"resource": {
+						"id": "01a1cb4a-0002-7000-8000-000000000002",
+						"name": "arsip"
+					}
+				},
+				{
+					"quota": "bucket_usage",
+					"unit": "bytes",
+					"used": 242221056,
+					"limit": 268435456,
+					"level": "warning",
+					"resource": {
+						"id": "01a1cb4a-0002-7000-8000-000000000001",
+						"name": "foto-produk"
+					}
+				},
+				{
+					"quota": "valkey_usage",
+					"unit": "bytes",
+					"used": 11534336,
+					"limit": 67108864,
+					"level": null,
+					"resource": {
+						"id": "01a1cb4a-0002-7000-8000-000000000003",
+						"name": "antrean"
+					}
+				}
+			]
+		}
+	}
+}
