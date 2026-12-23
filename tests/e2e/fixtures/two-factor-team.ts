@@ -96,6 +96,10 @@ export async function mockTeamTwoFactorApi(
 			if (path === base && method === 'GET') {
 				return reply(route, { status: 200, body: { data: team() } });
 			}
+			// Someone who is not a member learns nothing about the requirement.
+			if (!state.joined) {
+				return reply(route, { status: 403, body: { message: 'This action is unauthorized.' } });
+			}
 			if (!complies()) {
 				state.refused.push(`${method} ${path}`);
 				return reply(route, capturedTwoFactor('team-closed'));

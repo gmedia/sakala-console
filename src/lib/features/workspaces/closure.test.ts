@@ -6,6 +6,7 @@ import { parseWorkspaceList, type Workspace } from '$lib/api/resources/workspace
 import { errorFromTwoFactorFixture, getTwoFactorFixture } from '$lib/testing/two-factor-fixtures';
 import {
 	forgetRefusals,
+	isParticipantRoute,
 	knownWorkspaceId,
 	openWorkspacesAfterEnrolment,
 	pageOwner,
@@ -86,6 +87,22 @@ describe('takesPartIn', () => {
 		expect(takesPartIn([team, seat], 'c1')).toBe(true);
 		expect(takesPartIn([team, { ...seat, role: 'viewer' }], 'c1')).toBe(false);
 		expect(takesPartIn([team, seat], 'c2')).toBe(false);
+	});
+});
+
+describe('isParticipantRoute', () => {
+	it.each([
+		['', true],
+		['/penugasan', true],
+		['/penugasan/[assignmentId]', true],
+		['/peserta', false],
+		['/peserta/impor', false],
+		['/pengaturan', false],
+		['/penugasan/baru', false],
+		['/penugasan/[assignmentId]/ubah', false],
+		['/penugasan/[assignmentId]/peserta/[enrollmentId]', false]
+	])('of a class page %s is %s', (path, expected) => {
+		expect(isParticipantRoute(`/(app)/kelas/[classroomId]${path}`)).toBe(expected);
 	});
 });
 

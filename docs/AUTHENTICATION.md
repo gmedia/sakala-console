@@ -106,7 +106,7 @@ Anggota yang belum mengaktifkannya (`you_comply: false`) mendapat satu halaman, 
 - Daftar workspace adalah sumbernya. Halaman daftar dan database memakai workspace aktif atau yang disebut alamatnya. Halaman proyek dan kelas memakai workspace dari data yang pernah dibaca, atau dari penolakannya.
 - `403 WORKSPACE_TWO_FACTOR_REQUIRED` dari query, mutation, atau otorisasi channel realtime masuk ke `reportWorkspaceClosed()`, yang menulis `you_comply: false` ke daftar itu. Tidak ada yang dibaca ulang dan tidak ada retry, jadi tidak bisa berputar.
 - Isi halaman dilepas seluruhnya, jadi polling dan langganan realtime-nya ikut berhenti. Sidebar tetap ada, supaya bisa pindah workspace, dan tidak meminta apa pun tentang workspace yang tertutup.
-- Pengaturan akun, notifikasi, undangan, dan masukan tidak ikut tertutup. Peserta kelas juga tidak, karena API tidak pernah memintanya.
+- Pengaturan akun, notifikasi, undangan, dan masukan tidak ikut tertutup. Halaman kelas untuk peserta juga tidak, karena API tidak pernah memintanya; halaman staf kelas tetap tertutup.
 - Begitu kode pertama diterima, `openWorkspacesAfterEnrolment()` membuka semua workspace di cache dan mengulang query yang tadi ditolak, jadi halaman yang dituju tidak sempat tampil tertutup lagi.
 
 Pemilik tim yang mewajibkannya tidak bisa mematikan miliknya sendiri. `TwoFactorSection` membaca `required_by` dan menyebut nama timnya dengan tautan ke pengaturannya.

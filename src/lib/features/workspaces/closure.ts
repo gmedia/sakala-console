@@ -5,6 +5,7 @@ import type { Project } from '$lib/api/resources/projects';
 import { parseWorkspaceTwoFactorRefusal, type Workspace } from '$lib/api/resources/workspaces';
 import { WIZARD_PROJECT_PARAM } from '$lib/features/projects/wizard-params';
 import { isWorkspaceOpen } from './presentation';
+import { refusedPages } from './refused-pages.svelte';
 
 /**
  * Which workspace a page of the Console belongs to. A project or class carries only its own ID in the
@@ -60,6 +61,17 @@ export function knownWorkspaceId(client: QueryClient, owner: PageOwner): string 
 	return null;
 }
 
+/** The class pages a participant uses; the rest are for the class's staff. */
+const PARTICIPANT_ROUTES = new Set([
+	'/(app)/kelas/[classroomId]',
+	'/(app)/kelas/[classroomId]/penugasan',
+	'/(app)/kelas/[classroomId]/penugasan/[assignmentId]'
+]);
+
+export function isParticipantRoute(routeId: string | null): boolean {
+	return routeId !== null && PARTICIPANT_ROUTES.has(routeId);
+}
+
 /** A participant's class page works from their own seat, whatever the team that hosts the class asks. */
 export function takesPartIn(workspaces: readonly Workspace[], classroomId: string): boolean {
 	return workspaces.some(
@@ -83,6 +95,7 @@ export function forgetRefusals(client: QueryClient): void {
  * it. The list says so at once: the page someone returns to must not show the closed state again.
  */
 export function openWorkspacesAfterEnrolment(client: QueryClient): void {
+	refusedPages.clear();
 	client.setQueryData<Workspace[]>(queryKeys.workspaces.list, (list) =>
 		list?.map((workspace) => ({ ...workspace, you_comply: true }))
 	);

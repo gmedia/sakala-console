@@ -29,7 +29,9 @@
 	const personal = $derived(workspaces.workspaces.find((item) => item.type === 'personal'));
 	const isSeat = $derived(workspace.membership?.type === 'class_seat');
 	const isTeam = $derived(workspace.membership?.type === 'team');
-	const enrolHref = $derived(enrolmentHref(page.url.pathname + page.url.search) as '/settings');
+	const enrolHref = $derived(
+		enrolmentHref(page.url.pathname + page.url.search + page.url.hash) as '/settings'
+	);
 
 	let checking = $state(false);
 	let outcome = $state('');

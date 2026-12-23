@@ -19,10 +19,10 @@ export function enrolmentHref(path: string): string {
  */
 export function enrolmentReturnPath(value: string | null, admin: boolean): string | null {
 	if (!value || !isValidInternalPath(value)) return null;
-	const { pathname, search } = new URL(value, 'http://sakala-internal.local');
+	const { pathname, search, hash } = new URL(value, 'http://sakala-internal.local');
 	if (!WORKSPACE_PATH.test(pathname) && !(admin && ADMIN_PATH.test(pathname))) return null;
 	// `resolve()` reads `[name]` as a route parameter, and throws without a value for it.
-	return (pathname + search).replaceAll('[', '%5B').replaceAll(']', '%5D');
+	return (pathname + search + hash).replaceAll('[', '%5B').replaceAll(']', '%5D');
 }
 
 export function isAdminPath(path: string): boolean {

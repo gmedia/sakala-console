@@ -532,4 +532,27 @@ describe('for members and owners of teams that require it', () => {
 		await button(COPY.done).click();
 		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/projects/p1?tab=x'));
 	});
+
+	it('counts instead of naming forty class seats or many teams', async () => {
+		const { data } = getTwoFactorFixture('team-workspaces-closed').body as Data<object[]>;
+		const copies = (count: number, type: string) =>
+			Array.from({ length: count }, (_, i) => ({
+				...data[1],
+				id: `${type}-${i}`,
+				name: `N${i}`,
+				type
+			}));
+		answers[WORKSPACES] = async () => ({ data: [data[0], ...copies(40, 'class_seat')] });
+		await open();
+		const line = () => page.getByTestId('two-factor-closed-teams');
+		await expect.element(line()).toHaveTextContent(COPY.closedSeats);
+		client.setQueryData(
+			['workspaces', 'list'],
+			[...copies(40, 'class_seat'), ...copies(6, 'team')].map((item) => ({
+				...item,
+				you_comply: false
+			}))
+		);
+		await expect.element(line()).toHaveTextContent('N0, N1, N2, dan 3 lainnya');
+	});
 });

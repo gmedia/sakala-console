@@ -171,7 +171,8 @@
 			{/if}
 		</div>
 	{:else}
-		{#if requiresTwoFactor}
+		<!-- Not enforced while the server does not offer it, and nobody could turn it on. -->
+		{#if requiresTwoFactor && !twoFactor.isPending && twoFactor.data?.available !== false}
 			<p class="text-sm text-foreground" data-testid="invitation-two-factor">
 				{twoFactor.data?.enabled
 					? TEAM_TWO_FACTOR_COPY.invitationReady

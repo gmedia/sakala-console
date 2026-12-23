@@ -146,6 +146,21 @@ describe('InvitationLinkPage', () => {
 		await expect.element(page.getByRole('button', { name: 'Terima undangan' })).toBeEnabled();
 	});
 
+	it('says nothing about it while the server does not enforce it', async () => {
+		const { data } = getTwoFactorFixture('status-unavailable').body as {
+			data: Awaited<ReturnType<typeof getTwoFactorStatus>>;
+		};
+		vi.mocked(getTwoFactorStatus).mockReset().mockResolvedValue(data);
+		vi.mocked(getWorkspaceInvitation).mockResolvedValue(
+			parseInvitationDetails(getTwoFactorFixture('team-invitation-details').body)
+		);
+		await renderPage({ invitationId: 'inv-1' });
+
+		await vi.waitFor(() => expect(getTwoFactorStatus).toHaveBeenCalled());
+		await expect.element(page.getByRole('button', { name: 'Terima undangan' })).toBeEnabled();
+		await expect.element(page.getByTestId('invitation-two-factor')).not.toBeInTheDocument();
+	});
+
 	it('says nothing about it, and asks nothing, for any other team', async () => {
 		vi.mocked(getTwoFactorStatus).mockReset();
 		vi.mocked(getWorkspaceInvitation).mockResolvedValue(details('invitation-details'));

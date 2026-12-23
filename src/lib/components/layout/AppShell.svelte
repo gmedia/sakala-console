@@ -19,7 +19,11 @@
 </script>
 
 <div class="flex h-dvh overflow-hidden bg-background lg:p-6">
-	<Sidebar {isMobileOpen} onCloseMobile={() => (isMobileOpen = false)} />
+	<Sidebar
+		closed={closure.closed !== null}
+		{isMobileOpen}
+		onCloseMobile={() => (isMobileOpen = false)}
+	/>
 
 	<div class="flex min-w-0 flex-1 flex-col overflow-hidden">
 		<!-- `relative` makes <main> the containing block of absolutely positioned content, such as

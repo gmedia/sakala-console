@@ -13,7 +13,7 @@
 	import { createSetTwoFactorRequirementMutation } from '../mutations';
 	import { workspaceErrorMessage } from '../presentation';
 	import { createWorkspaceMembersQuery } from '../queries';
-	import { namesUpTo, teamCompliance } from '../two-factor';
+	import { joinNames, teamCompliance } from '../two-factor';
 	import { TEAM_TWO_FACTOR_COPY as COPY } from '../two-factor-copy';
 
 	/** Owners only. An API that cannot require it leaves `requires_two_factor` out. */
@@ -36,7 +36,9 @@
 	const ownMissing = $derived(
 		compliance?.missing.some((member) => member.user.id === user.data?.id) ?? false
 	);
-	const losing = $derived(namesUpTo(compliance?.missing ?? [], MAX_NAMES));
+	const losing = $derived(
+		joinNames(compliance?.missing.map((member) => member.user.name) ?? [], MAX_NAMES)
+	);
 	const pageHref = $derived(resolve(`/workspaces/${workspace.id}`));
 	// Off and not offered here: nothing to decide. An error stays readable, whatever changed since.
 	const visible = $derived(required || compliance !== null || error !== '');
@@ -154,11 +156,7 @@
 		{:else}
 			<p>
 				{COPY.losesAccess(compliance.missing.length)}
-				<strong class="font-medium wrap-anywhere">
-					{losing.names.join(', ')}{losing.others > 0
-						? `, ${COPY.andOthers(losing.others)}`
-						: ''}</strong
-				>.
+				<strong class="font-medium wrap-anywhere">{losing}</strong>.
 			</p>
 		{/if}
 		<ul class="flex list-outside list-disc flex-col gap-1.5 pl-5">

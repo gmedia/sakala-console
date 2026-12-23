@@ -26,9 +26,13 @@ export function useActiveWorkspace() {
 		get hasTeams(): boolean {
 			return workspaces.some((workspace) => workspace.type === 'team');
 		},
-		/** Settled either way: loaded, or failed so callers stop waiting and fall back. */
+		/**
+		 * Settled either way: loaded, or failed so callers stop waiting and fall back. It stays settled
+		 * while a failed list is read again. Otherwise whatever this shows would unmount on every try, and
+		 * mounting it again would start the next one.
+		 */
 		get isSettled(): boolean {
-			return workspacesQuery.isSuccess || workspacesQuery.isError;
+			return workspacesQuery.isFetched;
 		},
 		get isError(): boolean {
 			return workspacesQuery.isError;

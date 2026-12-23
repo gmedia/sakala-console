@@ -1,7 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { expect, test, type Page } from '@playwright/test';
 import { auditDom } from './fixtures/dom-audit';
-import { MOCK_CODE } from './fixtures/two-factor';
+import { MOCK_CODE, reply } from './fixtures/two-factor';
 import {
 	INVITATION_PAGE,
 	mockTeamTwoFactorApi,
@@ -126,7 +126,7 @@ test('a member who opens a project link gets one page, turns it on, and lands on
 }) => {
 	const { state } = await mockTeamTwoFactorApi(page, { role: 'member' });
 	const seen = await watchFor(page, LEAKS);
-	const wanted = `${TEAM_PROJECT}/deployments?page=1`;
+	const wanted = `${TEAM_PROJECT}/deployments?page=1#riwayat`;
 	await page.goto(wanted);
 	await expect(closed(page)).toBeVisible();
 	await expect(closed(page)).toContainText('Tim Facility mewajibkannya untuk semua anggota.');
@@ -139,7 +139,7 @@ test('a member who opens a project link gets one page, turns it on, and lands on
 	const refused = state.refused.length;
 	await enrol(page);
 
-	await expect(page).toHaveURL((url) => url.pathname + url.search === wanted);
+	await expect(page).toHaveURL((url) => url.pathname + url.search + url.hash === wanted);
 	await expect(page.getByRole('heading', { level: 1 })).toContainText(PROJECT_NAME);
 	await expect(page.getByRole('navigation', { name: 'Bagian proyek' })).toBeVisible();
 	await expect(closed(page)).toHaveCount(0);
@@ -226,6 +226,73 @@ test('a member can go to another workspace, or leave the team', async ({ page })
 	await expect(closed(page)).toHaveCount(0);
 	expect(state.joined).toBe(false);
 	expect(state.refused).toEqual([]);
+});
+
+test('leaving from a project link shows no other page of the team, then or later', async ({
+	page
+}) => {
+	await mockTeamTwoFactorApi(page, { role: 'member' });
+	const seen = await watchFor(page, LEAKS);
+	await page.goto(TEAM_PAGE);
+	await closed(page).getByRole('button', { name: 'Keluar dari tim' }).click();
+	await dialog(page).getByRole('button', { name: 'Keluar', exact: true }).click();
+	await expect(page.getByText('Kamu sudah keluar dari Tim Facility.')).toBeVisible();
+	expect(await seen()).not.toContain('Workspace tidak ditemukan');
+});
+
+test('a project of a team that was left no longer asks to turn it on', async ({ page }) => {
+	const { state } = await mockTeamTwoFactorApi(page, { role: 'member' });
+	await page.goto(TEAM_PROJECT);
+	await closed(page).getByRole('button', { name: 'Keluar dari tim' }).click();
+	await dialog(page).getByRole('button', { name: 'Keluar', exact: true }).click();
+	await expect(page).toHaveURL(/\/projects$/);
+	expect(state.joined).toBe(false);
+	// Within the same session, as from an old notification.
+	await page.evaluate((href) => {
+		const link = Object.assign(document.createElement('a'), { href, textContent: 'lama' });
+		document.querySelector('#main-content')!.append(link);
+		link.click();
+	}, TEAM_PROJECT);
+	await expect(page.getByText('Gagal memuat detail proyek')).toBeVisible();
+	await expect(closed(page)).toHaveCount(0);
+});
+
+for (const status of [429, 500]) {
+	test(`the closed page stays put when the workspace list answers ${status}`, async ({ page }) => {
+		const { state } = await mockTeamTwoFactorApi(page, { role: 'member' });
+		let reads = 0;
+		await page.route(/\/api\/v1\/app\/workspaces(\?.*)?$/, (route) => {
+			reads += 1;
+			return reply(route, { status, body: { message: 'x' } });
+		});
+		await page.goto(TEAM_PROJECT);
+		await expect(closed(page)).toContainText('Tim Facility mewajibkannya');
+		// Past the one retry of each read, after which nothing may ask again.
+		await page.waitForTimeout(3_000);
+		const settled = [reads, state.refused.length];
+		expect(reads).toBeLessThan(6);
+		await page.waitForTimeout(4_000);
+		expect([reads, state.refused.length]).toEqual(settled);
+		await expect(closed(page)).toBeVisible();
+
+		// After a 429 the API client holds back every read for a while, the status included.
+		if (status === 429) return;
+		// Turning it on opens the page even though the list still cannot be read.
+		await closed(page).getByRole('link', { name: 'Aktifkan sekarang' }).click();
+		await enrol(page);
+		await expect(page.getByRole('heading', { level: 1 })).toContainText(PROJECT_NAME);
+		await expect(closed(page)).toHaveCount(0);
+	});
+}
+
+test('choosing the workspace that is already active leaves a closed page', async ({ page }) => {
+	await mockTeamTwoFactorApi(page, { role: 'member' });
+	await page.goto(TEAM_PROJECT);
+	await expect(closed(page)).toBeVisible();
+	await page.getByTestId('workspace-switcher').click();
+	await page.getByRole('menuitemradio', { name: /Pribadi/ }).click();
+	await expect(page).toHaveURL(/\/projects$/);
+	await expect(closed(page)).toHaveCount(0);
 });
 
 test('an invitation says it beforehand, and joining leads to turning it on', async ({ page }) => {

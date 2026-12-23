@@ -21,6 +21,7 @@
 	import { useCurrentUser } from '$lib/features/auth/queries';
 	import { canManageWorkspaceOf, isWorkspaceOpen } from '$lib/features/workspaces/presentation';
 	import { createWorkspacesQuery } from '$lib/features/workspaces/queries';
+	import { joinNames } from '$lib/features/workspaces/two-factor';
 	import { settingsHref, staysOnSettingsTab } from '$lib/features/settings/tabs';
 	import { enrolmentHref, isAdminPath } from '../enrolment-return';
 	import { LOW_RECOVERY_CODES, RECOVERY_CODE_COUNT } from '../codes';
@@ -75,13 +76,19 @@
 	const requiring = $derived(workspaces.filter((workspace) => workspace.requires_two_factor));
 	const owned = $derived(requiring.filter(canManageWorkspaceOf));
 	const ownedTeams = $derived(owned.length > 0 ? owned : refusedBy);
-	const joinNames = (items: { name: string }[]) => items.map(({ name }) => name).join(', ');
-	const closedNames = $derived(
-		joinNames(workspaces.filter((workspace) => !isWorkspaceOpen(workspace)))
-	);
+	/** Teams named in one sentence before the rest is only counted. */
+	const MAX_TEAMS = 3;
+	const namesOf = (items: { name: string }[]) =>
+		joinNames(
+			items.map(({ name }) => name),
+			MAX_TEAMS
+		);
+	// Class staff have a seat per participant, so those are never named.
+	const closed = $derived(workspaces.filter((workspace) => !isWorkspaceOpen(workspace)));
+	const closedNames = $derived(namesOf(closed.filter(({ type }) => type === 'team')));
 	/** The teams a plain member shuts themselves out of by turning it off. */
 	const joinedNames = $derived(
-		joinNames(requiring.filter((workspace) => !canManageWorkspaceOf(workspace)))
+		namesOf(requiring.filter((workspace) => !canManageWorkspaceOf(workspace)))
 	);
 
 	const stepUp = createStepUp();
@@ -252,9 +259,9 @@
 					{status.enabled ? COPY.requiredOn : COPY.requiredOff}
 				</p>
 			{/if}
-			{#if !status.enabled && closedNames}
+			{#if !status.enabled && closed.length > 0}
 				<p class="text-sm wrap-anywhere text-foreground" data-testid="two-factor-closed-teams">
-					{COPY.closedTeams(closedNames)}
+					{closedNames ? COPY.closedTeams(closedNames) : COPY.closedSeats}
 				</p>
 			{:else if status.enabled && byTeams}
 				<div class="text-sm text-foreground" data-testid="two-factor-required-teams">
@@ -354,7 +361,7 @@
 		{#each COPY.turnOffEffects as effect (effect)}
 			<li>{effect}</li>
 		{/each}
-		{#if joinedNames}
+		{#if status?.available && joinedNames}
 			<li class="wrap-anywhere">{COPY.turnOffCloses(joinedNames)}</li>
 		{/if}
 		{#if status && !status.available}

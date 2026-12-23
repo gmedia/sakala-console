@@ -9,7 +9,7 @@ describe('the page to come back to', () => {
 		'/admin',
 		'/admin/users?role=admin&page=2',
 		'/projects',
-		'/projects/019a/logs?q=error',
+		'/projects/019a/logs?q=error#L120',
 		'/databases/019a?workspace=019b',
 		'/kelas/019a/peserta',
 		'/workspaces/019a/usage'

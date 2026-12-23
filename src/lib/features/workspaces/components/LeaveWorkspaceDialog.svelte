@@ -5,6 +5,7 @@
 	import { ApiError } from '$lib/api/errors';
 	import type { Workspace } from '$lib/api/resources/workspaces';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
+	import { useActiveWorkspace } from '../access.svelte';
 	import { createLeaveWorkspaceMutation } from '../mutations';
 	import { workspaceErrorMessage } from '../presentation';
 
@@ -18,7 +19,13 @@
 
 	let { open = $bindable(false), workspace, lastOwnerMessage, returnFocus }: Props = $props();
 
-	const leaveMutation = createLeaveWorkspaceMutation();
+	const workspaces = useActiveWorkspace();
+	const leaveMutation = createLeaveWorkspaceMutation(async () => {
+		// The project list follows the active workspace, so it must not open on the one just left.
+		const personal = workspaces.workspaces.find((item) => item.type === 'personal');
+		if (personal) workspaces.select(personal.id);
+		await goto(resolve('/projects'), { replaceState: true });
+	});
 	let errorMessage = $state<string | null>(null);
 	let busy = false;
 
@@ -32,12 +39,9 @@
 		errorMessage = null;
 		const { id, name } = workspace;
 		try {
-			// Forgets the workspace and makes the personal one active (see forget.ts), so the page this
-			// was opened from has nothing left to show.
 			await leaveMutation.mutateAsync(id);
 			open = false;
 			toast.success(`Kamu sudah keluar dari ${name}.`);
-			void goto(resolve('/projects'), { replaceState: true });
 		} catch (error) {
 			errorMessage =
 				lastOwnerMessage && error instanceof ApiError && error.code === 'LAST_WORKSPACE_OWNER'

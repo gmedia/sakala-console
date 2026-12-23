@@ -158,6 +158,7 @@ export const TWO_FACTOR_COPY = {
 		'Tidak bisa dimatikan, karena tim yang kamu miliki mewajibkannya. Berhenti mewajibkannya di pengaturan tim itu dulu.',
 	disableRefusedByTeams: 'Verifikasi dua langkah tidak dimatikan.',
 	closedTeams: (names: string) => `Dibutuhkan untuk membuka ${names}.`,
+	closedSeats: 'Dibutuhkan untuk membuka ruang peserta di kelasmu.',
 	turnOffCloses: (names: string) =>
 		`${names} mewajibkannya, jadi tertutup untukmu sampai kamu mengaktifkannya lagi.`,
 	backToPage: 'Kembali ke halaman tadi',

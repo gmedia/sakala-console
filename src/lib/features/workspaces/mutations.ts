@@ -88,12 +88,20 @@ export function createDeleteWorkspaceMutation() {
 	}));
 }
 
-export function createLeaveWorkspaceMutation() {
+/**
+ * `goAway` leaves the page first: it still shows the workspace, and would say "not found" or ask about
+ * it once the workspace is forgotten.
+ */
+export function createLeaveWorkspaceMutation(goAway: () => Promise<void>) {
 	const client = useQueryClient();
 	return createMutation(() => ({
 		mutationFn: (workspaceId: string) => leaveWorkspace(workspaceId),
-		onSuccess: (_result, workspaceId) => {
-			forgetWorkspace(client, workspaceId);
+		onSuccess: async (_result, workspaceId) => {
+			try {
+				await goAway();
+			} finally {
+				forgetWorkspace(client, workspaceId);
+			}
 		}
 	}));
 }

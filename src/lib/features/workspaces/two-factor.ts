@@ -1,4 +1,5 @@
 import type { WorkspaceMember } from '$lib/api/resources/workspaces';
+import { TEAM_TWO_FACTOR_COPY as COPY } from './two-factor-copy';
 
 /**
  * Who in the team has two-factor authentication on, from the member list as an owner reads it. Null
@@ -11,15 +12,15 @@ export function teamCompliance(members: readonly WorkspaceMember[] | undefined) 
 	return { total: known.length, enabled: known.length - missing.length, missing };
 }
 
-/** The names a sentence can hold, and how many people it leaves out. */
-export function namesUpTo(
-	members: readonly WorkspaceMember[],
-	max: number
-): { names: string[]; others: number } {
+/** The names a sentence can hold, and how many it leaves out. */
+function namesUpTo(all: readonly string[], max: number): { names: string[]; others: number } {
 	// "dan 1 lainnya" takes the room of the name it hides.
-	const shown = members.length <= max + 1 ? members.length : max;
-	return {
-		names: members.slice(0, shown).map((member) => member.user.name),
-		others: members.length - shown
-	};
+	const shown = all.length <= max + 1 ? all.length : max;
+	return { names: all.slice(0, shown), others: all.length - shown };
+}
+
+/** "Tim A, Tim B, dan 4 lainnya". */
+export function joinNames(all: readonly string[], max: number): string {
+	const { names, others } = namesUpTo(all, max);
+	return names.join(', ') + (others > 0 ? `, ${COPY.andOthers(others)}` : '');
 }

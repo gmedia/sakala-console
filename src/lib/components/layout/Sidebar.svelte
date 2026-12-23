@@ -42,12 +42,19 @@
 	import { createWorkspaceLimitsQuery } from '$lib/features/workspaces/queries';
 
 	type Props = {
+		/** The page on screen belongs to a workspace that is closed to the user. */
+		closed?: boolean;
 		isMobileOpen?: boolean;
 		onCloseMobile?: () => void;
 		user?: Partial<User>;
 	};
 
-	let { isMobileOpen = false, onCloseMobile, user: initialUser = {} }: Props = $props();
+	let {
+		closed = false,
+		isMobileOpen = false,
+		onCloseMobile,
+		user: initialUser = {}
+	}: Props = $props();
 
 	const currentUserQuery = useCurrentUser();
 	const user = $derived(currentUserQuery.data ?? initialUser);
@@ -316,7 +323,7 @@
 	</div>
 
 	<div class="mb-4 px-3">
-		<WorkspaceSwitcher />
+		<WorkspaceSwitcher {closed} />
 	</div>
 
 	<nav class="flex-1 space-y-1 px-3" aria-label="Navigasi utama">
@@ -374,7 +381,7 @@
 					<SakalaLogo class="h-10" onclick={onCloseMobile} />
 				</div>
 				<div class="mb-4">
-					<WorkspaceSwitcher onNavigate={onCloseMobile} />
+					<WorkspaceSwitcher {closed} onNavigate={onCloseMobile} />
 				</div>
 				<div class="flex flex-col gap-1 pb-8">
 					{#each navigation as item (item.href)}
