@@ -23,6 +23,9 @@ export const adminUserSchema = z.object({
 	onboarding_source: z.string().nullable(),
 	onboarding_completed_at: z.string().nullable(),
 	last_login_at: z.string().nullable(),
+	/** Whether signing in needs a second factor, and since when. Newer APIs only. */
+	two_factor_enabled: z.boolean().optional(),
+	two_factor_enabled_at: z.string().nullable().optional(),
 	max_owned_teams: z.number().nullable(),
 	created_projects_count: z.number().optional(),
 	created_at: z.string().nullable()
@@ -226,13 +229,27 @@ export async function getAdminUser(id: number | string) {
 	return parseAdminUserDetail(await apiRequest<unknown>(`${USERS}/${id}`));
 }
 
-/** 409 `ADMIN_SELF_DEMOTION` or `LAST_ADMIN` when demoting would leave no way back. */
+/**
+ * 409 `ADMIN_SELF_DEMOTION` or `LAST_ADMIN` when demoting would leave no way back. An admin with
+ * two-factor authentication gets a step-up first (`403 REAUTHENTICATION_REQUIRED`).
+ */
 export async function updateAdminUserRole(
 	id: number,
 	body: WithReason & { role: 'user' | 'admin' }
 ) {
 	return parseAdminUser(
 		await apiRequest<unknown>(`${USERS}/${id}/role`, { method: 'PATCH', json: body })
+	);
+}
+
+/**
+ * For an owner who lost the device and the recovery codes: ends every session of the account and
+ * revokes its API tokens. 409 `TWO_FACTOR_SELF_RESET`, `TWO_FACTOR_RESET_TARGET_IS_ADMIN`, or
+ * `TWO_FACTOR_NOT_ENABLED`; asks for a step-up like the role change.
+ */
+export async function resetAdminUserTwoFactor(id: number, body: WithReason) {
+	return parseAdminUser(
+		await apiRequest<unknown>(`${USERS}/${id}/two-factor/reset`, { method: 'POST', json: body })
 	);
 }
 

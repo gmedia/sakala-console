@@ -30,6 +30,10 @@ export function noteSessionEnded(): void {
 	withStorage((storage) => storage.removeItem(STORAGE_KEY));
 }
 
+/** The API answers the same 401 either way, so both reasons are named and neither is claimed. */
+export const SESSION_ENDED_NOTICE =
+	'Sesi kamu berakhir, silakan masuk lagi. Ini juga terjadi setelah kata sandi atau keamanan akunmu diubah.';
+
 /** True once per expiry: reloading the login page does not repeat the notice. */
 export function consumeSessionEndedNotice(): boolean {
 	const value = ended;

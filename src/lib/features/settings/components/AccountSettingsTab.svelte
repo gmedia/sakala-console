@@ -15,6 +15,13 @@
 	import TwoFactorSection from '$lib/features/two-factor/components/TwoFactorSection.svelte';
 	import AccountDataSection from './AccountDataSection.svelte';
 
+	type Props = {
+		/** The admin page that sent an admin here to turn two-factor authentication on. */
+		adminReturn?: string | null;
+	};
+
+	let { adminReturn = null }: Props = $props();
+
 	const MIN_PASSWORD_LENGTH = 8;
 
 	const currentUserQuery = useCurrentUser();
@@ -281,7 +288,7 @@
 		{/if}
 	</section>
 
-	<TwoFactorSection />
+	<TwoFactorSection {adminReturn} />
 
 	<AccountDataSection />
 </div>

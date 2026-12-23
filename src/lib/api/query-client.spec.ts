@@ -82,6 +82,35 @@ describe('a refusal because the terms are not accepted', () => {
 	});
 });
 
+describe('an admin route closed until two-factor authentication is on', () => {
+	const refusal = apiErrorFromResponse(403, { code: 'TWO_FACTOR_REQUIRED_FOR_ADMIN' });
+
+	it.each([
+		['nothing was read yet', undefined],
+		['the last read is from before it was required', { required: false, enabled: false }]
+	])('is known at once from the refusal when %s, and asks nothing again', (_, before) => {
+		setSessionExpiredHandler(handler);
+		if (before) queryClient.setQueryData(queryKeys.auth.twoFactor, before);
+		const invalidate = vi.spyOn(queryClient, 'invalidateQueries');
+
+		reportApiError(refusal);
+
+		expect(queryClient.getQueryData(queryKeys.auth.twoFactor)).toMatchObject({
+			available: true,
+			required: true,
+			enabled: false
+		});
+		expect(invalidate).not.toHaveBeenCalled();
+		expect(handler).not.toHaveBeenCalled();
+		invalidate.mockRestore();
+	});
+
+	it('leaves the plain refusal of someone who is not an admin alone', () => {
+		reportApiError(apiErrorFromResponse(403));
+		expect(queryClient.getQueryData(queryKeys.auth.twoFactor)).toBeUndefined();
+	});
+});
+
 describe('a read about a workspace the user may have lost', () => {
 	it.each([403, 404, 422])('hands the workspace to the handler on a %i', async (status) => {
 		setWorkspaceAccessHandler(handler);

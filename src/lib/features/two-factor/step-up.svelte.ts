@@ -1,4 +1,4 @@
-import { parseStepUpMethods } from '$lib/api/resources/two-factor';
+import { parseStepUpRequest, type StepUpRequest } from '$lib/api/resources/two-factor';
 
 /** The person closed the step-up dialog: the action did not run, and nothing went wrong. */
 export class StepUpCancelledError extends Error {
@@ -21,21 +21,21 @@ export class StepUpCancelledError extends Error {
  * error for anything else.
  */
 export function createStepUp() {
-	let methods = $state<string[] | null>(null);
+	let request = $state.raw<StepUpRequest | null>(null);
 	let settle: { confirmed: () => void; cancelled: (reason: Error) => void } | null = null;
 
-	function ask(accepted: string[]): Promise<void> {
+	function ask(wanted: StepUpRequest): Promise<void> {
 		cancel();
 		return new Promise((confirmed, cancelled) => {
 			settle = { confirmed, cancelled };
-			methods = accepted;
+			request = wanted;
 		});
 	}
 
 	function close() {
 		const waiting = settle;
 		settle = null;
-		methods = null;
+		request = null;
 		return waiting;
 	}
 
@@ -45,17 +45,17 @@ export function createStepUp() {
 
 	return {
 		/** What the API accepts now; the dialog is open while this is set. */
-		get methods() {
-			return methods;
+		get request() {
+			return request;
 		},
 		async run<T>(action: () => Promise<T>): Promise<T> {
 			for (;;) {
 				try {
 					return await action();
 				} catch (error) {
-					const accepted = parseStepUpMethods(error);
-					if (!accepted) throw error;
-					await ask(accepted);
+					const wanted = parseStepUpRequest(error);
+					if (!wanted) throw error;
+					await ask(wanted);
 				}
 			}
 		},
@@ -65,8 +65,8 @@ export function createStepUp() {
 		},
 		cancel,
 		/** The account changed in another tab, so the API now wants another kind of proof. */
-		changeMethods(accepted: string[]) {
-			if (settle) methods = accepted;
+		changeRequest(wanted: StepUpRequest) {
+			if (settle) request = wanted;
 		}
 	};
 }

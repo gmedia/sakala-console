@@ -13,6 +13,7 @@
 	import { useListUrl } from '../../list-url.svelte';
 	import { readListState, toApiParams } from '../../url-state';
 	import { ROLE_LABELS, formatWibDate, formatNumber, onboardingSourceLabel } from '../../format';
+	import { ADMIN_TWO_FACTOR_COPY as TWO_FACTOR } from '../../two-factor-copy';
 	import { formatRelativeTime } from '$lib/utils/date';
 
 	const SPEC = { search: 'text', role: ['user', 'admin'], verified: ['1', '0'] } as const;
@@ -70,6 +71,7 @@
 					{ label: 'Pengguna' },
 					{ label: 'Peran' },
 					{ label: 'Email' },
+					{ label: TWO_FACTOR.name },
 					{ label: 'Proyek', class: 'text-right' },
 					{ label: 'Sumber' },
 					{ label: 'Terakhir masuk' },
@@ -103,6 +105,23 @@
 								<p class="text-xs {user.email_verified ? 'text-muted' : 'text-warning'}">
 									{user.email_verified ? 'Terverifikasi' : 'Belum terverifikasi'}
 								</p>
+							</td>
+							<td class="px-4 py-3">
+								{#if user.two_factor_enabled}
+									<Badge tone="success">{TWO_FACTOR.on}</Badge>
+									{#if user.two_factor_enabled_at}
+										<p class="mt-1 text-xs whitespace-nowrap text-muted">
+											{TWO_FACTOR.since(formatWibDate(user.two_factor_enabled_at))}
+										</p>
+									{/if}
+								{:else if user.two_factor_enabled === undefined}
+									-
+								{:else}
+									<!-- An admin without it is the one to act on, as with an unverified email. -->
+									<span class={user.role === 'admin' ? 'text-warning-dark' : 'text-muted'}>
+										{TWO_FACTOR.off}
+									</span>
+								{/if}
 							</td>
 							<td class="px-4 py-3 text-right tabular-nums">
 								{user.created_projects_count === undefined

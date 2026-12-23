@@ -7,6 +7,9 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
 	import { useCurrentUser } from '$lib/features/auth/queries';
+	import { settingsHref } from '$lib/features/settings/tabs';
+	import StepUpDialog from '$lib/features/two-factor/components/StepUpDialog.svelte';
+	import { createStepUp, StepUpCancelledError } from '$lib/features/two-factor/step-up.svelte';
 	import { createPilotLimitsQuery } from '$lib/features/projects/queries';
 	import { createWorkspacesQuery } from '$lib/features/workspaces/queries';
 	import {
@@ -62,6 +65,8 @@
 
 	const regenerateMutation = createRegenerateApiTokenMutation(reveal);
 	const revokeMutation = createRevokeApiTokenMutation();
+	/** With two-factor on, a new plaintext needs a recent login or confirmation. */
+	const stepUp = createStepUp();
 
 	$effect(() => {
 		const timer = setInterval(() => (now = Date.now()), CLOCK_TICK_MS);
@@ -83,7 +88,10 @@
 	const initialWorkspaceId = $derived(
 		resolveActiveWorkspace(workspaces, workspaceSelection.get(currentUser.data?.id))?.id ?? null
 	);
-	const dialogBusy = $derived(regenerateMutation.isPending || revokeMutation.isPending);
+	/** Also while the step-up is open above it, waiting to run the action again. */
+	const dialogBusy = $derived(
+		regenerateMutation.isPending || revokeMutation.isPending || stepUp.request !== null
+	);
 
 	async function focus(id: string) {
 		await tick();
@@ -120,7 +128,7 @@
 		dialogError = '';
 		try {
 			if (kind === 'regenerate') {
-				await regenerateMutation.mutateAsync(token.id);
+				await stepUp.run(() => regenerateMutation.mutateAsync(token.id));
 				dialogDone = true;
 				dialogOpen = false;
 			} else {
@@ -131,6 +139,7 @@
 				toast.success(COPY.revoked(token.name));
 			}
 		} catch (error) {
+			if (error instanceof StepUpCancelledError) return;
 			dialogError = getErrorMessage(
 				error,
 				kind === 'regenerate' ? COPY.regenerateFailed : COPY.revokeFailed
@@ -229,6 +238,7 @@
 				{workspaces}
 				{initialWorkspaceId}
 				{reveal}
+				{stepUp}
 				onCancel={closeForm}
 			/>
 		{/if}
@@ -283,3 +293,5 @@
 		{/if}
 	</Dialog>
 {/if}
+
+<StepUpDialog controller={stepUp} returnTo={settingsHref('api-tokens')} />

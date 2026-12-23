@@ -5,6 +5,9 @@
 	import BreakableUrl from '$lib/components/ui/BreakableUrl.svelte';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { useCurrentUser } from '$lib/features/auth/queries';
+	import StepUpDialog from '$lib/features/two-factor/components/StepUpDialog.svelte';
+	import { createTwoFactorStatusQuery } from '$lib/features/two-factor/queries';
+	import { createStepUp, StepUpCancelledError } from '$lib/features/two-factor/step-up.svelte';
 	import AdminPageHeader from '../AdminPageHeader.svelte';
 	import AdminError from '../AdminError.svelte';
 	import AdminTable from '../AdminTable.svelte';
@@ -21,6 +24,7 @@
 	import { createAdminUserQuery, createLimitProfileOptionsQuery } from '../../queries';
 	import {
 		createAssignLimitProfileMutation,
+		createResetTwoFactorMutation,
 		createUserRoleMutation,
 		createUserTeamLimitMutation
 	} from '../../mutations';
@@ -34,6 +38,7 @@
 	} from '../../format';
 	import { useListUrl } from '../../list-url.svelte';
 	import { ASSIGN_PROFILE_PARAM } from '../../return-to';
+	import { ADMIN_TWO_FACTOR_COPY as TWO_FACTOR } from '../../two-factor-copy';
 	import { claimDateText, claimDetail, claimStatusView } from '../../campus';
 
 	let { id }: { id: string } = $props();
@@ -45,10 +50,15 @@
 	const isSelf = $derived(user !== undefined && currentUser.data?.id === user.id);
 
 	const roleMutation = createUserRoleMutation();
+	const resetTwoFactorMutation = createResetTwoFactorMutation();
+	/** A role change and a reset ask the admin to confirm who they are when the login is old. */
+	const stepUp = createStepUp();
+	/** `available`: this server offers it, and then admins must have it (read by `AdminGuard`). */
+	const twoFactorHere = createTwoFactorStatusQuery();
 	const teamLimitMutation = createUserTeamLimitMutation();
 	const profileMutation = createAssignLimitProfileMutation();
 
-	type DialogKind = 'role' | 'team-limit' | 'profile' | null;
+	type DialogKind = 'role' | 'reset-two-factor' | 'team-limit' | 'profile' | null;
 	let dialog = $state<DialogKind>(null);
 	let dialogError = $state<unknown>(null);
 
@@ -81,28 +91,40 @@
 	async function run(action: () => Promise<unknown>, success: string) {
 		dialogError = null;
 		try {
-			await action();
+			await stepUp.run(action);
 			dialog = null;
 			toast.success(success);
 		} catch (error) {
-			dialogError = error;
+			// Closed without confirming: the dialog behind it keeps its reason and waits.
+			if (!(error instanceof StepUpCancelledError)) dialogError = error;
 		}
 	}
 
 	const subject = $derived(user ? `${user.name} (@${user.username})` : '');
 	const promoting = $derived(user?.role !== 'admin');
 	const steps = $derived(detail ? deriveAdminUserSteps(detail) : []);
-	const dangerActions = $derived(
-		user && !promoting && !isSelf
+	const canResetTwoFactor = $derived(
+		user?.two_factor_enabled === true && user.role !== 'admin' && !isSelf
+	);
+	const twoFactorNote = $derived(
+		user?.two_factor_enabled === true && user.role === 'admin' && !isSelf
+			? TWO_FACTOR.resetAdminFirst
+			: null
+	);
+	const dangerActions = $derived.by(() => {
+		if (user && !promoting && !isSelf) {
+			return [{ id: 'revoke-admin', label: 'Cabut peran admin', onclick: () => open('role') }];
+		}
+		return canResetTwoFactor
 			? [
 					{
-						id: 'revoke-admin',
-						label: 'Cabut peran admin',
-						onclick: () => open('role')
+						id: 'reset-two-factor',
+						label: TWO_FACTOR.reset,
+						onclick: () => open('reset-two-factor')
 					}
 				]
-			: []
-	);
+			: [];
+	});
 	const teamLimitText = $derived(String(teamLimitValue ?? '').trim());
 	const teamLimitInvalid = $derived(
 		!teamLimitDefault &&
@@ -156,8 +178,11 @@
 
 	{#snippet danger()}
 		<AdminDangerZone
-			body="Akun ini kehilangan akses ke area admin di permintaan berikutnya."
+			body={canResetTwoFactor
+				? TWO_FACTOR.resetZone
+				: 'Akun ini kehilangan akses ke area admin di permintaan berikutnya.'}
 			actions={dangerActions}
+			note={twoFactorNote}
 		/>
 	{/snippet}
 
@@ -168,7 +193,7 @@
 	<FormPageLayout
 		panelLabel={ADMIN_PANEL_COPY.label}
 		{panel}
-		after={dangerActions.length ? danger : undefined}
+		after={dangerActions.length || twoFactorNote ? danger : undefined}
 	>
 		<DescriptionList
 			columns={2}
@@ -179,6 +204,18 @@
 					label: 'Terakhir masuk',
 					value: user.last_login_at ? formatWibDateTime(user.last_login_at) : 'Belum pernah'
 				},
+				...(user.two_factor_enabled === undefined
+					? []
+					: [
+							{
+								label: TWO_FACTOR.name,
+								value: !user.two_factor_enabled
+									? TWO_FACTOR.off
+									: user.two_factor_enabled_at
+										? TWO_FACTOR.onSince(formatWibDateTime(user.two_factor_enabled_at))
+										: TWO_FACTOR.on
+							}
+						]),
 				{
 					label: 'Onboarding',
 					value: user.onboarding_completed_at
@@ -280,7 +317,10 @@
 		title={promoting ? 'Jadikan admin?' : 'Cabut peran admin?'}
 		{subject}
 		consequence={promoting
-			? 'Akun ini bisa membuka area admin: melihat semua pengguna dan proyek, menghentikan atau menangguhkan proyek, dan mengatur batas.'
+			? 'Akun ini bisa membuka area admin: melihat semua pengguna dan proyek, menghentikan atau menangguhkan proyek, dan mengatur batas.' +
+				(twoFactorHere.data?.available && user.two_factor_enabled === false
+					? ` ${TWO_FACTOR.promoteWithout}`
+					: '')
 			: 'Akun ini kehilangan akses ke area admin di permintaan berikutnya. Proyek dan workspace-nya tidak berubah.'}
 		confirmLabel={promoting ? 'Jadikan admin' : 'Cabut peran admin'}
 		variant={promoting ? 'default' : 'destructive'}
@@ -292,6 +332,46 @@
 				promoting ? `${user.name} sekarang admin.` : `Peran admin ${user.name} dicabut.`
 			)}
 	/>
+
+	<ReasonDialog
+		open={dialog === 'reset-two-factor'}
+		id="user-reset-two-factor"
+		title={TWO_FACTOR.resetTitle}
+		{subject}
+		consequence={TWO_FACTOR.resetConsequence}
+		confirmLabel={TWO_FACTOR.reset}
+		variant="destructive"
+		reasonHint={TWO_FACTOR.resetReasonHint}
+		error={dialogError}
+		onCancel={() => (dialog = null)}
+		onConfirm={(reason) =>
+			run(
+				() => resetTwoFactorMutation.mutateAsync({ id: user.id, reason }),
+				TWO_FACTOR.resetDone(user.name)
+			)}
+	>
+		{#snippet fields()}
+			<ul class="flex list-outside list-disc flex-col gap-1.5 pl-5 text-sm text-foreground">
+				{#each TWO_FACTOR.resetEffects as effect (effect)}
+					<li>{effect}</li>
+				{/each}
+			</ul>
+			<section
+				aria-labelledby="reset-two-factor-verify"
+				class="flex flex-col gap-2 rounded-control border border-warning/40 bg-surface px-4 py-3"
+				data-testid="reset-two-factor-verify"
+			>
+				<h3 id="reset-two-factor-verify" class="font-sans text-sm font-semibold text-foreground">
+					{TWO_FACTOR.verifyTitle}
+				</h3>
+				<ol class="flex list-outside list-decimal flex-col gap-1.5 pl-5 text-sm text-foreground">
+					{#each TWO_FACTOR.verify(user.email_verified_at) as step (step)}
+						<li>{step}</li>
+					{/each}
+				</ol>
+			</section>
+		{/snippet}
+	</ReasonDialog>
 
 	<ReasonDialog
 		open={dialog === 'team-limit'}
@@ -382,3 +462,5 @@
 			)}
 	/>
 {/if}
+
+<StepUpDialog controller={stepUp} returnTo={resolve(`/admin/users/${id}`)} />

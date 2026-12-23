@@ -65,9 +65,11 @@ export const TWO_FACTOR_COPY = {
 	learn: [
 		'Kata sandi yang bocor saja tidak cukup untuk membuka akunmu, karena kodenya hanya ada di HP-mu.',
 		'Kodenya dari aplikasi autentikator gratis, misalnya Google Authenticator, Microsoft Authenticator, atau Aegis. Aplikasi itu tidak butuh internet.',
-		'Kode cadangan dipakai kalau HP hilang. Simpan di luar HP itu: tanpa keduanya, akunmu bisa terkunci.',
-		'Ganti HP? Matikan dulu dari sini, lalu aktifkan lagi di HP yang baru.'
+		'Kode cadangan dipakai kalau HP hilang. Simpan di luar HP itu: tanpa keduanya, akunmu bisa terkunci.'
 	],
+	learnNewPhone: 'Ganti HP? Matikan dulu dari sini, lalu aktifkan lagi di HP yang baru.',
+	learnNewPhoneRequired:
+		'Ganti HP? Pindahkan akunnya dengan fitur transfer di aplikasi autentikator yang lama.',
 
 	// Enrolment
 	enrolLead: 'Tiga langkah, sekitar 2 menit. Siapkan HP-mu.',
@@ -143,6 +145,11 @@ export const TWO_FACTOR_COPY = {
 	turnOffConfirm: 'Matikan',
 	turningOff: 'Mematikan...',
 	turnOffFailed: 'Verifikasi dua langkah belum dimatikan. Coba lagi.',
+	/** Accounts that must have it (`required`): admins. */
+	requiredOff: 'Akun admin wajib memakainya. Area admin terbuka setelah ini aktif.',
+	requiredOn: 'Wajib untuk akun admin, jadi tidak bisa dimatikan.',
+	disableRefused: 'Tidak dimatikan: akun admin wajib memakai verifikasi dua langkah.',
+	backToAdmin: 'Kembali ke area admin',
 	turnedOff: 'Verifikasi dua langkah sudah dimatikan. Masuk lagi untuk melanjutkan.',
 
 	// Step-up

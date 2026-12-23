@@ -59,6 +59,8 @@
 	let attempted = $state(false);
 	let textarea = $state<HTMLTextAreaElement | null>(null);
 	let body = $state<HTMLDivElement | null>(null);
+	/** What opened it, unless the action takes that button away. */
+	let opener: Element | null = null;
 
 	// Every opening starts empty: a reason belongs to one action, never to the next one.
 	$effect.pre(() => {
@@ -66,8 +68,14 @@
 			reason = '';
 			submitting = false;
 			attempted = false;
+			opener = document.activeElement;
 		}
 	});
+
+	function returnFocus(): HTMLElement | null {
+		const kept = opener instanceof HTMLElement && opener !== document.body && opener.isConnected;
+		return kept ? (opener as HTMLElement) : document.getElementById('main-content');
+	}
 
 	// The content can turn unavailable after opening, once a list arrives empty; the textarea
 	// that held focus is gone then, so focus moves to the way forward instead of the page.
@@ -118,6 +126,9 @@
 			await onConfirm(trimmed);
 		} finally {
 			submitting = false;
+			// The button was off while it ran, which drops focus. Still open means it did not happen.
+			await tick();
+			if (open && document.activeElement === document.body) textarea?.focus();
 		}
 	}
 </script>
@@ -135,6 +146,7 @@
 	class="max-w-lg"
 	titleClass="text-left"
 	footerClass="flex-col-reverse sm:flex-row"
+	{returnFocus}
 	onConfirm={confirm}
 	{onCancel}
 >

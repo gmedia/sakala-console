@@ -12,6 +12,16 @@ import type { components } from '../generated/schema';
 export type TwoFactorStatus = components['schemas']['TwoFactorStatusResource'];
 export type TwoFactorEnrolment = components['schemas']['TwoFactorEnrolmentResource'];
 
+/** What `403 TWO_FACTOR_REQUIRED_FOR_ADMIN` says about the account that got it. */
+export const ADMIN_WITHOUT_TWO_FACTOR: TwoFactorStatus = {
+	available: true,
+	required: true,
+	enabled: false,
+	confirmed_at: null,
+	recovery_codes_generated_at: null,
+	recovery_codes_remaining: 0
+};
+
 /** Methods and `via` stay plain strings, as parsed, so a value from a newer API still parses. */
 export type TwoFactorChallenge = Omit<
 	components['schemas']['TwoFactorChallengeResource'],
@@ -43,6 +53,8 @@ const challengeResponseSchema = z.object({ data: twoFactorChallengeSchema });
 const statusResponseSchema = z.object({
 	data: z.object({
 		available: z.boolean(),
+		/** Missing from an API that does not require it of anyone yet. */
+		required: z.boolean().default(false),
 		enabled: z.boolean(),
 		confirmed_at: z.string().nullable(),
 		recovery_codes_generated_at: z.string().nullable(),
@@ -62,15 +74,24 @@ const recoveryCodesResponseSchema = z.object({
 	data: z.object({ recovery_codes: z.array(z.string()).min(1) })
 });
 
-const stepUpDetailsSchema = z.object({ methods: z.array(z.string()).min(1) });
+const stepUpDetailsSchema = z.object({
+	methods: z.array(z.string()).min(1),
+	providers: z.array(z.string()).default([])
+});
 
 /**
- * How this account can confirm it is still its owner, from a `403 REAUTHENTICATION_REQUIRED`.
- * `null` for any other error, and for the refusal of account deletion, which names no methods.
+ * How this account can confirm it is still its owner. `providers` are the ones linked to it, and
+ * only filled when the one way is to `login` again.
  */
-export function parseStepUpMethods(error: unknown): string[] | null {
+export type StepUpRequest = z.output<typeof stepUpDetailsSchema>;
+
+/**
+ * What a `403 REAUTHENTICATION_REQUIRED` asks for. `null` for any other error, and for the refusal
+ * of account deletion, which names no methods.
+ */
+export function parseStepUpRequest(error: unknown): StepUpRequest | null {
 	if (!(error instanceof ApiError) || error.code !== REAUTHENTICATION_REQUIRED) return null;
-	return stepUpDetailsSchema.safeParse(error.details).data?.methods ?? null;
+	return stepUpDetailsSchema.safeParse(error.details).data ?? null;
 }
 
 const PATH = 'api/v1/auth/two-factor';

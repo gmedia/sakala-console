@@ -1,5 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
+	import { goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import {
 		ApiError,
 		getErrorMessage,
@@ -14,6 +16,7 @@
 	import LeaveGuard from '$lib/components/leave-guard/LeaveGuard.svelte';
 	import { useCurrentUser } from '$lib/features/auth/queries';
 	import { settingsHref, staysOnSettingsTab } from '$lib/features/settings/tabs';
+	import { adminEnrolmentHref } from '../admin-return';
 	import { LOW_RECOVERY_CODES, RECOVERY_CODE_COUNT } from '../codes';
 	import { TWO_FACTOR_COPY as COPY } from '../copy';
 	import {
@@ -27,6 +30,13 @@
 	import RecoveryCodesPanel from './RecoveryCodesPanel.svelte';
 	import StepUpDialog from './StepUpDialog.svelte';
 	import TwoFactorEnrolment from './TwoFactorEnrolment.svelte';
+
+	type Props = {
+		/** The admin page that sent an admin here, which opens again once it is on. */
+		adminReturn?: string | null;
+	};
+
+	let { adminReturn = null }: Props = $props();
 
 	const TITLE_ID = 'two-factor-title';
 
@@ -55,7 +65,7 @@
 	const codesLeft = $derived(status?.recovery_codes_remaining ?? 0);
 	/** Read again with every status and step, which is when it can have changed. */
 	const codesUnseen = $derived(
-		step.name === 'overview' && status?.enabled === true && hasUnseenCodes(currentUser.data?.id)
+		step.name === 'overview' && hasUnseenCodes(currentUser.data?.id, status)
 	);
 
 	/**
@@ -74,6 +84,20 @@
 
 	const titleElement = () => document.getElementById(TITLE_ID);
 
+	// Sent here for this one section, which is below the fold of the account tab.
+	let arrived = false;
+	$effect(() => {
+		if (arrived || !adminReturn || !visible) return;
+		arrived = true;
+		void tick().then(() => titleElement()?.focus());
+	});
+
+	/** The codes are saved, which is the end of what the admin came for. */
+	function finish() {
+		if (adminReturn) return void goto(resolve(adminReturn as '/admin'));
+		void backToOverview();
+	}
+
 	async function backToOverview(message = '') {
 		step = { name: 'overview' };
 		error = message;
@@ -85,6 +109,7 @@
 		if (failure instanceof ApiError) {
 			if (failure.code === TWO_FACTOR_ERROR_CODES.alreadyEnabled) return COPY.alreadyOn;
 			if (failure.code === TWO_FACTOR_ERROR_CODES.notEnabled) return COPY.alreadyOff;
+			if (failure.code === TWO_FACTOR_ERROR_CODES.disableRefused) return COPY.disableRefused;
 			if (failure.status === 404) return COPY.notAvailable;
 		}
 		return getErrorMessage(failure, fallback);
@@ -94,13 +119,14 @@
 	async function guarded(action: () => Promise<unknown>, fallback: string, unanswered?: string) {
 		if (busy) return;
 		dialog = null;
+		const before = error;
 		error = '';
 		try {
 			await stepUp.run(action);
 		} catch (failure) {
-			if (!(failure instanceof StepUpCancelledError)) {
-				error = unanswered && wasUnanswered(failure) ? unanswered : describe(failure, fallback);
-			}
+			// Cancelled: nothing ran, so what was said before it still holds.
+			if (failure instanceof StepUpCancelledError) error = before;
+			else error = unanswered && wasUnanswered(failure) ? unanswered : describe(failure, fallback);
 			// The button that started this was off while it ran, which drops keyboard focus.
 			await tick();
 			if (document.activeElement === document.body) titleElement()?.focus();
@@ -160,7 +186,7 @@
 				codes={step.codes}
 				lead={step.lead}
 				email={currentUser.data?.email}
-				onDone={() => backToOverview()}
+				onDone={finish}
 			/>
 		{:else if !status}
 			<!-- Part of the page as it loads, not the answer to an action, so it does not interrupt. -->
@@ -183,9 +209,22 @@
 			{#if error}
 				<p class="text-sm text-error-dark" role="alert">{error}</p>
 			{/if}
+			{#if status.required && !error}
+				<p class="text-sm text-foreground" data-testid="two-factor-required">
+					{status.enabled ? COPY.requiredOn : COPY.requiredOff}
+				</p>
+			{/if}
 
 			<div class="flex flex-wrap gap-2">
 				{#if status.enabled}
+					{#if adminReturn}
+						<Button
+							variant={codesUnseen ? 'secondary' : 'primary'}
+							href={resolve(adminReturn as '/admin')}
+						>
+							{COPY.backToAdmin}
+						</Button>
+					{/if}
 					<Button
 						variant="secondary"
 						disabled={busy}
@@ -194,15 +233,17 @@
 					>
 						{regenerate.isPending ? COPY.regenerating : COPY.regenerate}
 					</Button>
-					<Button
-						variant="secondary"
-						disabled={busy}
-						aria-busy={disable.isPending}
-						onclick={() => (dialog = 'disable')}
-					>
-						{disable.isPending ? COPY.turningOff : COPY.turnOff}
-						<span class="sr-only">verifikasi dua langkah</span>
-					</Button>
+					{#if !status.required}
+						<Button
+							variant="secondary"
+							disabled={busy}
+							aria-busy={disable.isPending}
+							onclick={() => (dialog = 'disable')}
+						>
+							{disable.isPending ? COPY.turningOff : COPY.turnOff}
+							<span class="sr-only">verifikasi dua langkah</span>
+						</Button>
+					{/if}
 				{:else}
 					<Button
 						disabled={busy}
@@ -220,6 +261,7 @@
 					{#each COPY.learn as line (line)}
 						<li>{line}</li>
 					{/each}
+					<li>{status.required ? COPY.learnNewPhoneRequired : COPY.learnNewPhone}</li>
 				</ul>
 			</LearnMore>
 		{/if}
@@ -254,4 +296,8 @@
 	</ul>
 </Dialog>
 
-<StepUpDialog controller={stepUp} returnTo={settingsHref('account')} returnFocus={titleElement} />
+<StepUpDialog
+	controller={stepUp}
+	returnTo={adminReturn ? adminEnrolmentHref(adminReturn) : settingsHref('account')}
+	returnFocus={titleElement}
+/>

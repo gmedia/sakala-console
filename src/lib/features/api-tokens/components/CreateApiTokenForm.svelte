@@ -8,6 +8,7 @@
 	import Button from '$lib/components/ui/Button.svelte';
 	import FormField from '$lib/components/ui/FormField.svelte';
 	import { staysOnSettingsTab } from '$lib/features/settings/tabs';
+	import { StepUpCancelledError, type StepUp } from '$lib/features/two-factor/step-up.svelte';
 	import { cn } from '$lib/utils/cn';
 	import { formatDate } from '$lib/utils/date';
 	import {
@@ -36,11 +37,14 @@
 		initialWorkspaceId: string | null;
 		/** Hands the new plaintext to the tab, which shows it once. */
 		reveal: RevealToken;
+		/** The tab's step-up, which outlives this form: it closes as soon as the token is there. */
+		stepUp: StepUp;
 		onCancel: () => void;
 	};
 
-	let { settings, workspaces, initialWorkspaceId, reveal, onCancel }: Props = $props();
+	let { settings, workspaces, initialWorkspaceId, reveal, stepUp, onCancel }: Props = $props();
 
+	const SUBMIT_ID = 'api-token-submit';
 	const DAY_MS = 24 * 60 * 60 * 1000;
 	const DEFAULT_PRESET: ApiTokenPresetId = 'read_only';
 
@@ -79,7 +83,8 @@
 	const selected = $derived(allowedSelection(chosen, disabled));
 	const activePreset = $derived(matchingPreset(settings, selected));
 	const expiryDate = $derived(formatDate(new Date(Date.now() + expiryDays * DAY_MS).toISOString()));
-	const busy = $derived(createMutation.isPending);
+	/** From the first try until the last one, with the step-up in between. */
+	let busy = $state(false);
 	const roleSentenceId = 'api-token-role-reason';
 
 	$effect(() => {
@@ -136,16 +141,23 @@
 			return;
 		}
 		errors = { refresh: null };
+		const input = {
+			name: name.trim(),
+			workspace_id: workspaceId,
+			scopes: settings.scopes.map(({ scope }) => scope).filter((scope) => selected.includes(scope)),
+			expires_in_days: expiryDays
+		};
+		busy = true;
 		try {
-			await createMutation.mutateAsync({
-				name: name.trim(),
-				workspace_id: workspaceId,
-				scopes: settings.scopes
-					.map(({ scope }) => scope)
-					.filter((scope) => selected.includes(scope)),
-				expires_in_days: expiryDays
-			});
+			await stepUp.run(() => createMutation.mutateAsync(input));
+			busy = false;
 		} catch (error) {
+			busy = false;
+			if (error instanceof StepUpCancelledError) {
+				await tick();
+				document.getElementById(SUBMIT_ID)?.focus();
+				return;
+			}
 			const view = createErrorView(error);
 			errors = view;
 			// A refused scope means the role changed since the list was read.
@@ -321,7 +333,7 @@
 		{/if}
 
 		<div class="flex flex-wrap gap-2">
-			<Button type="submit" disabled={busy} aria-busy={busy}>
+			<Button id={SUBMIT_ID} type="submit" disabled={busy} aria-busy={busy}>
 				{busy ? COPY.creating : COPY.create}
 			</Button>
 			<Button variant="ghost" disabled={busy} onclick={onCancel}>{COPY.cancel}</Button>

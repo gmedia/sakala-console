@@ -7,14 +7,13 @@
 		TWO_FACTOR_ERROR_CODES
 	} from '$lib/api/errors';
 	import {
-		parseStepUpMethods,
+		parseStepUpRequest,
 		STEP_UP_METHOD,
 		type IdentityProof
 	} from '$lib/api/resources/two-factor';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
 	import FormField from '$lib/components/ui/FormField.svelte';
-	import { useAuthOptions } from '$lib/features/auth/queries';
 	import { redirectToGithubAuth, redirectToGoogleAuth } from '$lib/features/auth/utils/oauth';
 	import { proofProblem, toProof, type ProofMode } from '../codes';
 	import { TWO_FACTOR_COPY as COPY } from '../copy';
@@ -40,15 +39,21 @@
 	let fieldError = $state<string | null>(null);
 	let generalError = $state('');
 
-	const authOptions = useAuthOptions();
-	const providers = $derived(authOptions.data?.providers);
+	/** Only the providers linked to this account can prove who it is; the API names them. */
+	const PROVIDER_LOGINS = [
+		{ id: 'github', label: 'Masuk ulang lewat GitHub', start: redirectToGithubAuth },
+		{ id: 'google', label: 'Masuk ulang lewat Google', start: redirectToGoogleAuth }
+	] as const;
 
-	const methods = $derived(controller.methods ?? []);
+	const methods = $derived(controller.request?.methods ?? []);
 	const usesCode = $derived(
 		methods.includes(STEP_UP_METHOD.totp) || methods.includes(STEP_UP_METHOD.recoveryCode)
 	);
 	const usesPassword = $derived(!usesCode && methods.includes(STEP_UP_METHOD.password));
 	const usesLogin = $derived(!usesCode && !usesPassword && methods.includes(STEP_UP_METHOD.login));
+	const logins = $derived(
+		usesLogin ? PROVIDER_LOGINS.filter(({ id }) => controller.request?.providers.includes(id)) : []
+	);
 
 	const confirm = createConfirmIdentityMutation((): IdentityProof =>
 		usesPassword ? { password: value } : toProof(mode, value)
@@ -56,7 +61,7 @@
 
 	// Every opening starts empty: a code or password never waits in the closed dialog.
 	$effect.pre(() => {
-		const accepted = controller.methods;
+		const accepted = controller.request?.methods;
 		value = '';
 		fieldError = null;
 		generalError = '';
@@ -92,9 +97,9 @@
 	}
 
 	async function handleError(error: unknown) {
-		const accepted = parseStepUpMethods(error);
-		if (accepted) {
-			controller.changeMethods(accepted);
+		const wanted = parseStepUpRequest(error);
+		if (wanted) {
+			controller.changeRequest(wanted);
 			return focusField();
 		}
 		const refused =
@@ -119,9 +124,9 @@
 </script>
 
 <Dialog
-	open={controller.methods !== null}
+	open={controller.request !== null}
 	title={COPY.stepUpTitle}
-	description={usesLogin ? COPY.stepUpLoginBody : COPY.stepUpBody}
+	description={logins.length > 0 ? COPY.stepUpLoginBody : COPY.stepUpBody}
 	confirmLabel={COPY.stepUpConfirm}
 	hideConfirm={!usesCode && !usesPassword}
 	loading={confirm.isPending}
@@ -148,18 +153,11 @@
 				/>
 			{/if}
 		</form>
-	{:else if usesLogin && (providers?.github || providers?.google)}
+	{:else if logins.length > 0}
 		<div class="flex flex-wrap gap-2">
-			{#if providers?.github}
-				<Button variant="secondary" onclick={() => redirectToGithubAuth(returnTo)}>
-					Masuk ulang lewat GitHub
-				</Button>
-			{/if}
-			{#if providers?.google}
-				<Button variant="secondary" onclick={() => redirectToGoogleAuth(returnTo)}>
-					Masuk ulang lewat Google
-				</Button>
-			{/if}
+			{#each logins as login (login.id)}
+				<Button variant="secondary" onclick={() => login.start(returnTo)}>{login.label}</Button>
+			{/each}
 		</div>
 	{:else}
 		<p class="text-sm text-foreground">{COPY.stepUpUnsupported}</p>
