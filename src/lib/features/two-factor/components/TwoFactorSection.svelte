@@ -149,7 +149,8 @@
 				onDone={() => backToOverview()}
 			/>
 		{:else if !status}
-			<div class="flex flex-wrap items-center gap-3" role="alert">
+			<!-- Part of the page as it loads, not the answer to an action, so it does not interrupt. -->
+			<div class="flex flex-wrap items-center gap-3">
 				<p class="text-sm text-error-dark">{COPY.loadFailed}</p>
 				<Button size="sm" variant="secondary" onclick={() => query.refetch()}>{COPY.retry}</Button>
 			</div>
