@@ -197,6 +197,14 @@ export function chartMeasure({ thresholds, minutes }: Evidence): string | null {
 	return ranked[0] ?? Object.keys(MEASURES).find(measured) ?? null;
 }
 
+/** The API adds these up over containers; `off_web_pairs` is the highest of a single one. */
+const SUMMED_DESTINATIONS = ['distinct_dst_ips', 'distinct_dst_pairs', 'distinct_dst_ports'];
+
+/** Whether two containers reaching one destination may have counted it twice. */
+export const countsAcrossContainers = ({ minutes }: Evidence, measure: string) =>
+	SUMMED_DESTINATIONS.includes(measure) &&
+	minutes.some((minute) => (minute.values.containers ?? 0) > 1);
+
 const MINUTE_SECONDS = 60;
 
 export type EvidenceChart = {

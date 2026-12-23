@@ -215,7 +215,7 @@ test.describe('what a detector found', () => {
 				call.path.startsWith('projects/') ? capturedAbuse('detector-project') : undefined
 		});
 		await page.goto('/admin/projects/p');
-		await expect(page.getByRole('cell', { name: 'Otomatis' })).toBeVisible();
+		await expect(page.getByRole('cell', { name: 'Otomatis', exact: true })).toBeVisible();
 	});
 });
 

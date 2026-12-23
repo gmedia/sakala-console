@@ -5,8 +5,10 @@
 	import TimeSeriesChart, {
 		type ChartSeries
 	} from '$lib/features/projects/components/monitoring/TimeSeriesChart.svelte';
+	import { cn } from '$lib/utils/cn';
 	import { abuseSeverityLabel, showHiddenCharacters } from '../../abuse';
 	import {
+		countsAcrossContainers,
 		describeRule,
 		describeVisitors,
 		evidenceChart,
@@ -26,6 +28,9 @@
 	const visitors = $derived(evidence ? describeVisitors(evidence) : null);
 	const partial = $derived(
 		evidence?.minutes.filter((minute) => minute.gaps.length > 0).length ?? 0
+	);
+	const countedTwice = $derived(
+		evidence && chart ? countsAcrossContainers(evidence, chart.measure) : false
 	);
 	const measures = $derived(
 		evidence
@@ -120,8 +125,11 @@
 					{#each measures as measure (measure)}
 						{@const limit = evidence.thresholds[measure]}
 						{@const peak = evidence.peak[measure]}
-						<tr class={limit !== undefined && peak >= limit ? 'font-semibold' : ''}>
-							<th scope="row" class="py-2 pr-2 font-[inherit] wrap-anywhere"
+						{@const over = limit !== undefined && peak >= limit}
+						<tr class={over ? 'font-semibold' : ''}>
+							<th
+								scope="row"
+								class={cn('py-2 pr-2 wrap-anywhere', over ? 'font-semibold' : 'font-normal')}
 								>{measureLabel(measure)}</th
 							>
 							<td class="px-2 py-2 text-right tabular-nums"
@@ -155,10 +163,13 @@
 					increments={INCREMENTS}
 				/>
 				<p class="text-xs text-foreground/70">
-					Hanya menit yang ikut dihitung aturannya. Menit lain di bawah batas atau tidak ada
-					datanya.
+					Hanya menit yang melewati salah satu batas detektor. Menit lain di bawah batas atau tidak
+					ada datanya.
 					{#if partial > 0}
 						{formatNumber(partial)} menit teramati sebagian, jadi angka aslinya bisa lebih tinggi.
+					{/if}
+					{#if countedTwice}
+						Tujuan yang sama dari beberapa container dihitung lebih dari sekali.
 					{/if}
 				</p>
 			</figure>

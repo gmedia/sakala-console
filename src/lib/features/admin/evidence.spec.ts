@@ -3,6 +3,7 @@ import { parseAbuseReport } from '$lib/api/resources/admin/abuse-reports';
 import { getAbuseFixture } from '$lib/testing/abuse-fixtures';
 import {
 	chartMeasure,
+	countsAcrossContainers,
 	describeRule,
 	describeVisitors,
 	evidenceChart,
@@ -49,6 +50,14 @@ describe('evidence as the API sends it', () => {
 			[],
 			['diamati 38 detik', '12 event hilang']
 		]);
+	});
+
+	it('knows when one destination may be counted twice', () => {
+		const one = read(raw('detector-fanout'));
+		const two = read({ minutes: [{ ended_at: '2026-12-24T01:01:00Z', containers: 2 }] });
+		expect(countsAcrossContainers(one, 'distinct_dst_ips')).toBe(false);
+		expect(countsAcrossContainers(two, 'distinct_dst_ips')).toBe(true);
+		expect(countsAcrossContainers(two, 'off_web_pairs')).toBe(false);
 	});
 
 	it('reads visitors by what the container does', () => {
