@@ -42,7 +42,7 @@
 			? [
 					{ label: measureLabel(chart.measure), tone: 'primary', kind: 'bars' },
 					...(chart.limit !== null
-						? [{ label: 'Batas', tone: 'reference', dashed: true } as const]
+						? [{ label: 'Batas', tone: 'limit', dashed: true } as const]
 						: [])
 				]
 			: []
@@ -62,6 +62,16 @@
 	const minuteTime = (seconds: number) => {
 		const date = new Date(seconds * 1000);
 		return `${chart?.spansDays ? `${day.format(date)}, ` : ''}${clock.format(date)}`;
+	};
+	/**
+	 * A tick has room for a time or a date, not both: the date at midnight, the time elsewhere. Ticks
+	 * between two minutes stay blank, or a short chart would print each minute twice.
+	 */
+	const axisTime = (seconds: number) => {
+		if (seconds % 60 !== 0) return '';
+		const date = new Date(seconds * 1000);
+		const time = clock.format(date);
+		return chart?.spansDays && time === '00.00' ? day.format(date) : time;
 	};
 	/** Whole numbers only: there is no half an address. */
 	const INCREMENTS = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500, 1000, 2000, 5000, 10_000, 50_000];
@@ -148,7 +158,7 @@
 			<figure class="flex min-w-0 flex-col gap-2" data-testid="evidence-chart">
 				<figcaption class="text-sm text-foreground">
 					<span class="font-semibold">{measureLabel(chart.measure)} per menit.</span>
-					Tertinggi {formatMeasure(chart.measure, chart.highest.value)} pada
+					Tertinggi di grafik ini {formatMeasure(chart.measure, chart.highest.value)} pada
 					{minuteTime(chart.highest.t)} WIB{chart.limit === null
 						? ''
 						: `, batasnya ${formatMeasure(chart.measure, chart.limit)}`}.
@@ -158,7 +168,7 @@
 					{series}
 					xRange={chart.xRange}
 					formatValue={(value) => formatMeasure(chart.measure, value)}
-					formatAxisTime={minuteTime}
+					formatAxisTime={axisTime}
 					formatPointTime={minuteTime}
 					increments={INCREMENTS}
 				/>
@@ -210,7 +220,9 @@
 
 		{#if evidence.ports.length > 0}
 			<div class="flex flex-col gap-1 text-sm" data-testid="evidence-ports">
-				<h3 class="text-sm font-semibold text-foreground">Port tujuan teratas, menit terakhir</h3>
+				<h3 class="text-sm font-semibold text-foreground">
+					Paling banyak 5 port teratas, menit terakhir
+				</h3>
 				<ul class="flex flex-col gap-1 text-foreground">
 					{#each evidence.ports as port, index (index)}
 						<li class="flex flex-wrap justify-between gap-x-3">

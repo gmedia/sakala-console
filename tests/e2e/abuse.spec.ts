@@ -384,6 +384,25 @@ const ADMIN_STATES: Record<string, (page: Page) => Promise<void>> = {
 		await page.getByText('Angka per menit').click();
 		await expect(page.getByText('diamati 38 detik')).toBeVisible();
 	},
+	'detector-days': async (page) => {
+		// A finding that kept coming back for three days while its report stayed open.
+		await mockAbuseAdminApi(page, { report: 'detector-scan-suspect' });
+		const { status, body } = capturedAbuse<{
+			data: { evidence: { minutes: { ended_at: string }[] } };
+		}>('detector-scan-suspect');
+		const [minute] = body.data.evidence.minutes;
+		const start = Date.parse('2026-12-21T01:00:00Z');
+		body.data.evidence.minutes = Array.from({ length: 60 }, (_, index) => ({
+			...minute,
+			ended_at: new Date(start + index * 73 * 60_000).toISOString()
+		}));
+		const id = reportId('detector-scan-suspect');
+		await page.route(new RegExp(`/admin/abuse-reports/${id}$`), (route) =>
+			route.fulfill({ status, json: body })
+		);
+		await page.goto(reportUrl('detector-scan-suspect'));
+		await expect(page.getByTestId('evidence-chart')).toContainText('21 Des');
+	},
 	record: async (page) => {
 		await mockAbuseAdminApi(page);
 		await page.goto('/admin/abuse/new');

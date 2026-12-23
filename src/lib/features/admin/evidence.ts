@@ -152,14 +152,14 @@ export function describeRule({ rule, thresholds, requiredMinutes }: Evidence): R
 		case 'scan_severe':
 			return {
 				label,
-				meaning: `Satu container menghubungi ${atLeast(thresholds.off_web_pairs, 'pasangan alamat dan port')} berbeda di luar port web dan DNS dalam satu menit${during(requiredMinutes, ' berturut-turut')}.`,
+				meaning: `Satu container menghubungi ${atLeast(thresholds.off_web_pairs, 'pasangan alamat dan port')} berbeda di luar port web dan DNS dalam satu menit${during(requiredMinutes, ' berturut-turut (satu menit boleh tidak teramati)')}.`,
 				caveat:
 					'Aplikasi peer-to-peer seperti BitTorrent dan WebRTC, dan FTP pasif, juga memakai ratusan port acak tanpa memindai.'
 			};
 		case 'scan_suspect':
 			return {
 				label,
-				meaning: `Proyek ini menghubungi ${atLeast(thresholds.distinct_dst_pairs, 'pasangan alamat dan port')} atau ${atLeast(thresholds.distinct_dst_ips, 'alamat')} berbeda dalam satu menit${during(requiredMinutes, ' yang berdekatan')}.`,
+				meaning: `Proyek ini menghubungi ${atLeast(thresholds.distinct_dst_pairs, 'pasangan alamat dan port')} atau ${atLeast(thresholds.distinct_dst_ips, 'alamat')} berbeda per menit${requiredMinutes === null ? '' : `, pada ${formatNumber(requiredMinutes)} dari 5 menit terakhir`}${thresholds.off_web_pairs === undefined ? '' : `. Satu menit saja juga cukup kalau ada minimal ${formatNumber(thresholds.off_web_pairs)} pasangan di luar port web dan DNS`}.`,
 				caveat:
 					'Pemeriksa tautan, crawler, dan pengirim webhook juga menghubungi banyak alamat. Lihat port tujuannya: kalau hampir semuanya 443 dan 80, pemindaian kurang mungkin tapi belum tersingkir.'
 			};

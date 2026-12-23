@@ -33,7 +33,7 @@ describe('evidence as the API sends it', () => {
 			'minimal 300 pasangan alamat dan port berbeda di luar port web dan DNS dalam satu menit selama 3 menit berturut-turut'
 		);
 		expect(describeRule(read(raw('detector-scan-suspect'))).meaning).toMatch(
-			/minimal 200 pasangan alamat dan port atau minimal 100 alamat berbeda/
+			/minimal 200 pasangan alamat dan port atau minimal 100 alamat berbeda per menit, pada 2 dari 5 menit terakhir\. Satu menit saja juga cukup kalau ada minimal 300 pasangan/
 		);
 		expect(describeRule(read(raw('detector-fanout'))).meaning).toContain('minimal 50 alamat');
 		expect(describeRule(read(raw('detector-cpu'))).meaning).toContain('minimal 85% dari batas');
@@ -42,6 +42,25 @@ describe('evidence as the API sends it', () => {
 	it('names what the same numbers can come from', () => {
 		expect(describeRule(read(raw('detector-cpu'))).caveat).toContain('render video');
 		expect(describeRule(read(raw('detector-scan-suspect'))).caveat).toContain('Pemeriksa tautan');
+	});
+
+	it('draws the off-web pairs of the one fast minute that was enough for scan_suspect', () => {
+		const evidence = read({
+			...raw('detector-scan-suspect'),
+			minutes: [
+				{
+					ended_at: '2026-12-24T01:01:00Z',
+					distinct_dst_ips: 1,
+					distinct_dst_pairs: 550,
+					off_web_pairs: 900
+				}
+			]
+		});
+		expect(evidenceChart(evidence)).toMatchObject({
+			measure: 'off_web_pairs',
+			limit: 300,
+			highest: { value: 900 }
+		});
 	});
 
 	it('marks a minute that was only partly seen', () => {

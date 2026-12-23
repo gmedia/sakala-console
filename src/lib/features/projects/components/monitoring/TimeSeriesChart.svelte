@@ -1,6 +1,6 @@
 <script lang="ts" module>
 	/** Where a series takes its colour from: a token class, read back from the DOM for the canvas. */
-	export type ChartTone = 'primary' | 'soft' | 'reference';
+	export type ChartTone = 'primary' | 'soft' | 'reference' | 'limit';
 
 	export type ChartSeries = {
 		label: string;
@@ -73,7 +73,7 @@
 	let hovered: { marker: ChartMarker; x: number; top: number; alignRight: boolean } | null =
 		$state(null);
 
-	const LINE_WIDTH = { primary: 2, soft: 1.5, reference: 1.5 } as const;
+	const LINE_WIDTH = { primary: 2, soft: 1.5, reference: 1.5, limit: 1.5 } as const;
 	const REFERENCE_DASH = [6, 4];
 	/** Share of a bucket, widest, and narrowest in px, so a single restart in a long range stays visible. */
 	const BAR_SIZE: [factor: number, max: number, min: number] = [0.7, 24, 2];
@@ -99,6 +99,7 @@
 			soft: colour('soft'),
 			band: colour('band'),
 			reference: colour('reference'),
+			limit: colour('limit'),
 			marker: colour('marker'),
 			axis: colour('axis'),
 			grid: colour('grid'),
@@ -299,6 +300,8 @@
 		<span data-tone="soft" class="text-primary-400"></span>
 		<span data-tone="band" class="text-primary-50"></span>
 		<span data-tone="reference" class="text-border-strong"></span>
+		<!-- A limit that crosses bars: the only ink with 3:1 on both the card and the primary fill. -->
+		<span data-tone="limit" class="text-foreground"></span>
 		<!-- An event, not data: the ink of secondary text, apart from the teal series and the pale grid. -->
 		<span data-tone="marker" class="text-muted"></span>
 		<span data-tone="axis" class="text-muted"></span>

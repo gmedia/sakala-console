@@ -414,7 +414,7 @@ describe('a detector finding', () => {
 		show('detector-scan-suspect');
 		await expect
 			.element(page.getByTestId('evidence-chart'))
-			.toHaveTextContent('Tertinggi 550 pada 08.01 WIB, batasnya 100.');
+			.toHaveTextContent('Tertinggi di grafik ini 550 pada 08.01 WIB, batasnya 100.');
 		await page.getByText('Angka per menit').click();
 		await expect
 			.element(page.getByRole('row', { name: /08\.02/ }))
