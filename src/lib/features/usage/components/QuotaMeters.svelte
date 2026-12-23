@@ -59,14 +59,14 @@
 			{COPY.title}
 		</h2>
 		<p class="flex items-start gap-1.5 text-sm text-foreground" data-testid="usage-quotas-summary">
-			{#if summary.near}
+			{#if summary.state !== 'ok'}
 				<ErrorIcon size={20} class="shrink-0 text-warning" aria-hidden="true" />
 			{:else}
 				<SuccessIcon size={20} class="shrink-0 text-success" aria-hidden="true" />
 			{/if}
 			{summary.text}
 		</p>
-		{#if advice && summary.near}
+		{#if advice && summary.state === 'near'}
 			<p class="text-sm text-muted" data-testid="usage-quotas-advice">
 				{advice.text}
 				{#if advice.link}

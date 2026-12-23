@@ -15,8 +15,8 @@ const days = computeDays(recordedDays(usageFixture()), [readWeb, readWorker]);
 /** Ninety recorded days in the narrowest card, the last one not counted yet. */
 const ninety: ChartDay[] = Array.from({ length: 90 }, (_, i) => ({
 	day: new Date(Date.UTC(2027, 0, i + 1)).toISOString().slice(0, 10),
-	mark: i === 89 ? 'pending' : i === 40 ? 'missed' : 'counted',
-	values: i === 89 || i === 40 ? [] : [60, 0],
+	mark: i === 89 ? 'pending' : i === 40 ? 'missed' : i === 60 ? 'unknown' : 'counted',
+	values: [40, 60, 89].includes(i) ? [] : [60, 0],
 	provisional: false
 }));
 
@@ -111,7 +111,7 @@ describe('DailyChart', () => {
 
 	it('never leaves a day without a value blank, however narrow', async () => {
 		document.body.style.width = '240px';
-		const missing = [ninety[89].day, ninety[40].day];
+		const missing = [ninety[89].day, ninety[60].day, ninety[40].day];
 		// Every width a card may have here: a pattern's own grid must not decide what is seen.
 		for (const width of [240, 251, 263, 277, 290]) {
 			document.body.style.width = `${width}px`;
@@ -119,6 +119,8 @@ describe('DailyChart', () => {
 			await vi.waitFor(() => {
 				for (const day of missing) expect(inkOf(day, ninety), day).toBeGreaterThan(0.05);
 			});
+			// A dashed line for unknown, a full one for missed.
+			expect(inkOf(ninety[60].day, ninety)).toBeLessThan(0.8 * inkOf(ninety[40].day, ninety));
 			await screen.unmount();
 		}
 		document.body.style.width = '';

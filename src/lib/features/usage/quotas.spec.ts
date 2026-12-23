@@ -120,7 +120,7 @@ describe('a store at its limit', () => {
 			consequence: 'Data baru ditolak, termasuk job antrean.',
 			meter: { level: 'full' }
 		});
-		expect(quotaSummary(groups).near).toBe(true);
+		expect(quotaSummary(groups).state).toBe('near');
 	});
 
 	it.each([
@@ -130,7 +130,11 @@ describe('a store at its limit', () => {
 		const groups = quotaGroups([full], limits, modes);
 		expect(groups[0].rows[0]).toMatchObject({ needsAttention: false, meter: { level: 'ok' } });
 		expect(groups[0].rows[0].consequence).toContain('penuh itu wajar');
-		expect(quotaSummary(groups).near).toBe(false);
+		// Not counted as an alarm, and never called "below the limit" either.
+		expect(quotaSummary(groups)).toEqual({
+			text: 'Ada Valkey yang penuh atau hampir penuh. Lihat keterangannya di bawah.',
+			state: 'check'
+		});
 	});
 });
 
@@ -160,11 +164,11 @@ describe('quotaSummary', () => {
 	it('answers whether anything needs attention', () => {
 		expect(quotaSummary(quotaGroups(quotasFixture().quotas, limits))).toEqual({
 			text: '3 batas sudah penuh, 2 hampir penuh.',
-			near: true
+			state: 'near'
 		});
 		expect(quotaSummary(quotaGroups(quotasFixture('quotas-unused').quotas, limits))).toEqual({
 			text: 'Semua masih di bawah batas.',
-			near: false
+			state: 'ok'
 		});
 	});
 });

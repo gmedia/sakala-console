@@ -22,6 +22,7 @@ const CORNER_PX = 3;
 const DOT_RADIUS_PX = 2.5;
 const DOT_GAP_PX = 6;
 const HATCH_SPACING_PX = 7;
+const NARROW_DASH_PX = [6, 6];
 const TEXTURE_SPACING_PX = 5;
 const PENDING_SPACING_PX = 6;
 const PENDING_DOT_PX = 1;
@@ -80,11 +81,21 @@ export function drawGap(
 	ctx.strokeStyle = ink.mark;
 	ctx.fillStyle = ink.mark;
 	if (mark === 'pending') dots(ctx, slot, scale);
-	if (mark === 'missed' || mark === 'unknown') hatch(ctx, slot, HATCH_SPACING_PX * scale, 1, scale);
-	if (mark === 'unknown') hatch(ctx, slot, HATCH_SPACING_PX * scale, -1, scale);
-	// Too narrow for the hatching to read as lines: one line through the day instead.
-	if ((mark === 'missed' || mark === 'unknown') && slot.width < HATCH_SPACING_PX * scale) {
-		ctx.fillRect(slot.x + (slot.width - scale) / 2, slot.y, scale, slot.height);
+	const hatched = slot.width >= HATCH_SPACING_PX * scale;
+	if (hatched && (mark === 'missed' || mark === 'unknown')) {
+		hatch(ctx, slot, HATCH_SPACING_PX * scale, 1, scale);
+	}
+	if (hatched && mark === 'unknown') hatch(ctx, slot, HATCH_SPACING_PX * scale, -1, scale);
+	// Too narrow for the hatching to read as lines: one line through the day instead, dashed when
+	// the day is unknown rather than missed.
+	if ((mark === 'missed' || mark === 'unknown') && !hatched) {
+		const middle = slot.x + slot.width / 2;
+		ctx.lineWidth = scale;
+		ctx.setLineDash(mark === 'unknown' ? NARROW_DASH_PX.map((part) => part * scale) : []);
+		ctx.beginPath();
+		ctx.moveTo(middle, slot.y);
+		ctx.lineTo(middle, slot.y + slot.height);
+		ctx.stroke();
 	}
 	if (mark === 'none') {
 		const width = Math.min(NONE_DASH_PX * scale, slot.width * 0.6);

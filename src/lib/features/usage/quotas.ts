@@ -265,12 +265,26 @@ export function quotaGroups(
 		.filter((group) => group.rows.length > 0);
 }
 
+export type QuotaSummary = {
+	text: string;
+	/** `check`: a store is near full, and only its mode says whether that matters. */
+	state: 'ok' | 'check' | 'near';
+};
+
 /** One sentence that answers "do I have to do something?" before any meter is read. */
-export function quotaSummary(groups: readonly QuotaGroup[]): { text: string; near: boolean } {
-	const rows = groups.flatMap((group) => group.rows).filter((row) => row.needsAttention);
+export function quotaSummary(groups: readonly QuotaGroup[]): QuotaSummary {
+	const leveled = groups.flatMap((group) => group.rows).filter((row) => row.level !== 'ok');
+	const rows = leveled.filter((row) => row.needsAttention);
 	const full = rows.filter((row) => row.level === 'full').length;
 	const warning = rows.filter((row) => row.level === 'warning').length;
-	if (full === 0 && warning === 0) return { text: 'Semua masih di bawah batas.', near: false };
+	if (rows.length === 0) {
+		return leveled.length > 0
+			? {
+					text: 'Ada Valkey yang penuh atau hampir penuh. Lihat keterangannya di bawah.',
+					state: 'check'
+				}
+			: { text: 'Semua masih di bawah batas.', state: 'ok' };
+	}
 	const parts = [
 		full > 0 ? `${formatCount(full)} batas sudah penuh` : null,
 		warning > 0
@@ -279,5 +293,5 @@ export function quotaSummary(groups: readonly QuotaGroup[]): { text: string; nea
 				: `${formatCount(warning)} batas hampir penuh`
 			: null
 	].filter((part) => part !== null);
-	return { text: `${parts.join(', ')}.`, near: true };
+	return { text: `${parts.join(', ')}.`, state: 'near' };
 }
