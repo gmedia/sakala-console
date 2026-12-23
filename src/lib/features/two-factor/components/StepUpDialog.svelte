@@ -132,6 +132,7 @@
 	loading={confirm.isPending}
 	initialFocus={usesCode || usesPassword ? () => document.getElementById(FIELD_ID) : 'cancel'}
 	{returnFocus}
+	stacked
 	onConfirm={handleConfirm}
 	onCancel={() => controller.cancel()}
 >

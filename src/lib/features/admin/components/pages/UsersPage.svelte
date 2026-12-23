@@ -71,7 +71,7 @@
 					{ label: 'Pengguna' },
 					{ label: 'Peran' },
 					{ label: 'Email' },
-					{ label: TWO_FACTOR.name },
+					{ label: TWO_FACTOR.column },
 					{ label: 'Proyek', class: 'text-right' },
 					{ label: 'Sumber' },
 					{ label: 'Terakhir masuk' },

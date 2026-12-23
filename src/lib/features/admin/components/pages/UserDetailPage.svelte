@@ -33,6 +33,7 @@
 		ROLE_LABELS,
 		WORKSPACE_TYPE_LABELS,
 		formatNumber,
+		formatWibDate,
 		formatWibDateTime,
 		onboardingSourceLabel
 	} from '../../format';
@@ -212,7 +213,7 @@
 								value: !user.two_factor_enabled
 									? TWO_FACTOR.off
 									: user.two_factor_enabled_at
-										? TWO_FACTOR.onSince(formatWibDateTime(user.two_factor_enabled_at))
+										? TWO_FACTOR.onSince(formatWibDate(user.two_factor_enabled_at))
 										: TWO_FACTOR.on
 							}
 						]),

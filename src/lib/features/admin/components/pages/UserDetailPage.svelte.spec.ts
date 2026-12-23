@@ -81,7 +81,7 @@ async function askReset() {
 describe('the two-factor status of an account', () => {
 	it('says since when it is on', async () => {
 		await open();
-		await expect.element(page.getByText('Aktif sejak 23 Des 2026, 11.30 WIB')).toBeVisible();
+		await expect.element(page.getByText('Aktif sejak 23 Des 2026')).toBeVisible();
 	});
 
 	it('says it is off, and then has nothing to reset', async () => {

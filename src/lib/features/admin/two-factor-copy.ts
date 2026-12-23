@@ -4,6 +4,8 @@ import { formatWibDate } from './format';
 export const ADMIN_TWO_FACTOR_COPY = {
 	/** The name of the setting, the same as in the account settings. */
 	name: 'Verifikasi dua langkah',
+	/** Its column in the user list, which has little room. */
+	column: 'Dua langkah',
 
 	// The page an admin without it gets instead of the admin area
 	gateTitle: 'Aktifkan verifikasi dua langkah',
@@ -25,8 +27,9 @@ export const ADMIN_TWO_FACTOR_COPY = {
 		'Akun ini belum memakai verifikasi dua langkah, jadi area admin baru terbuka setelah pemiliknya mengaktifkannya.',
 
 	// The reset
-	reset: 'Reset verifikasi dua langkah',
-	resetZone: 'Untuk pemilik yang kehilangan HP dan semua kode cadangannya.',
+	reset: 'Reset verifikasi',
+	resetZone:
+		'Menghapus verifikasi dua langkah, untuk pemilik yang kehilangan HP dan semua kode cadangannya.',
 	resetAdminFirst:
 		'Verifikasi dua langkah admin baru bisa direset setelah peran adminnya dicabut. Kembalikan perannya setelah pemiliknya mengaktifkannya lagi.',
 	resetTitle: 'Reset verifikasi dua langkah?',
@@ -34,12 +37,12 @@ export const ADMIN_TWO_FACTOR_COPY = {
 		'Sampai pemiliknya mengaktifkannya lagi, akun ini terbuka hanya dengan kata sandi, GitHub, atau Google.',
 	resetEffects: [
 		'Akun ini dikeluarkan dari semua perangkat.',
-		'Semua token API-nya dicabut, jadi CLI dan CI yang memakainya berhenti.',
+		'Semua token API-nya dicabut, jadi CLI dan CI berhenti.',
 		'Kata sandinya tidak berubah, dan pemiliknya diberi tahu.'
 	],
 	verifyTitle: 'Pastikan dulu ini pemiliknya',
 	verify: (emailVerifiedAt: string | null) => [
-		'Tulis email baru ke alamat akun ini berisi kode acak, lalu minta kodenya dikirim balik. Jangan membalas email yang masuk.',
+		'Kirim kode acak ke alamat akun ini lewat email baru, bukan balasan, dan minta kodenya dikirim balik.',
 		'Minta satu bukti lagi di luar email, misalnya tatap muka atau video call.',
 		emailVerifiedAt
 			? `Lihat Aktivitas terbaru. Email akun ini diverifikasi ${formatWibDate(emailVerifiedAt)}; kalau itu baru saja, tahan dulu resetnya.`
