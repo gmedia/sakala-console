@@ -139,7 +139,7 @@
 	{#snippet panel()}
 		<PanelCard title="Ringkasan">
 			<dl class="flex flex-col gap-2 text-sm">
-				{#each [{ label: 'Kategori', value: abuseCategoryLabel(report.category) }, { label: 'Sumber', value: abuseSourceLabel(report.source) }, { label: 'Masuk', value: formatWibDateTime(report.created_at) }, ...(report.occurrences > 1 ? [{ label: 'Terulang', value: `${formatNumber(report.occurrences)} kali, terakhir ${formatWibDateTime(report.last_seen_at)}` }] : []), { label: 'Penanggung jawab', value: report.assigned_to?.name ?? 'Belum ada' }] as item (item.label)}
+				{#each [{ label: 'Sumber', value: abuseSourceLabel(report.source) }, { label: 'Masuk', value: formatWibDateTime(report.created_at) }, ...(report.occurrences > 1 ? [{ label: 'Terulang', value: `${formatNumber(report.occurrences)} kali, terakhir ${formatWibDateTime(report.last_seen_at)}` }] : []), { label: 'Penanggung jawab', value: report.assigned_to?.name ?? 'Belum ada' }] as item (item.label)}
 					<div>
 						<dt class="text-xs text-muted">{item.label}</dt>
 						<dd class="wrap-anywhere text-foreground">{item.value}</dd>
