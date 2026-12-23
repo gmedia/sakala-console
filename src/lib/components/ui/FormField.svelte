@@ -12,8 +12,11 @@
 		placeholder?: string;
 		hint?: string;
 		error?: string | null;
+		/** Reads a new error out at once, for a field that already has focus when it is refused. */
+		announceError?: boolean;
 		autocomplete?: FullAutoFill;
 		inputmode?: 'text' | 'numeric';
+		autocapitalize?: 'none' | 'characters';
 		required?: boolean;
 		spellcheck?: boolean;
 		disabled?: boolean;
@@ -30,8 +33,10 @@
 		placeholder,
 		hint,
 		error,
+		announceError = false,
 		autocomplete,
 		inputmode,
+		autocapitalize,
 		required,
 		spellcheck,
 		disabled = false,
@@ -56,6 +61,7 @@
 			{placeholder}
 			{autocomplete}
 			{inputmode}
+			{autocapitalize}
 			{required}
 			{spellcheck}
 			{disabled}
@@ -81,7 +87,9 @@
 		{/if}
 	</div>
 	{#if error}
-		<p id="{id}-error" class="text-xs text-error-base">{error}</p>
+		<p id="{id}-error" class="text-xs text-error-base" role={announceError ? 'alert' : undefined}>
+			{error}
+		</p>
 	{:else if hint}
 		<p id="{id}-hint" class="text-xs text-foreground/70">{hint}</p>
 	{/if}
