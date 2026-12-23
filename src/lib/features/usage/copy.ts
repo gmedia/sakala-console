@@ -16,6 +16,9 @@ export const USAGE_COPY = {
 		],
 		raise: 'Butuh batas lebih besar? Admin Sakala bisa menaikkannya.',
 		raiseLink: 'Kirim permintaan',
+		profile: (name: string) => `Profil batas: ${name}`,
+		defaultProfile: 'Batas bawaan',
+		seatBuilds: 'Kelas punya batas build sendiri yang dihitung terpisah.',
 		raiseSeat: 'Batas ruang kelas mengikuti kelasnya. Kalau butuh lebih, hubungi pengajar.',
 		raiseSeatStaff: 'Batas ruang ini mengikuti pengaturan kelas.',
 		raiseViewer: 'Kamu pengamat di sini, jadi minta pemilik atau anggota workspace merapikannya.'
@@ -34,9 +37,12 @@ export const USAGE_COPY = {
 		nothingYet: 'Belum ada hari yang selesai dihitung',
 		nothingYetText:
 			'Pemakaian dihitung setiap malam sekitar pukul 00.30 WIB, jadi angka pertama muncul besok.',
+		nothingYetOverdue: 'Hitungannya tertunda, dan menyusul di malam berikutnya.',
 		nothingKnown: 'Tidak ada data di rentang ini',
 		nothingKnownText:
 			'Pencatatan terhenti selama rentang ini, jadi pemakaiannya tidak diketahui. Itu tidak berarti nol.',
+		noneSeen:
+			'Tidak ada yang tercatat menyala, tetapi sebagian jamnya tidak terpantau. Itu tidak berarti nol.',
 		unused: 'Tidak ada container, job, atau build yang berjalan di hari-hari yang tercatat.',
 		notes: 'Yang perlu diketahui dari angka ini',
 		totals: 'Total di rentang ini',
@@ -54,9 +60,9 @@ export const USAGE_COPY = {
 		},
 		work: { title: 'Job dan build', series: { jobs: 'Job', builds: 'Build' } },
 		builds: { title: 'Build' },
-		database: { title: 'Isi database', none: 'Belum ada database' },
-		bucket: { title: 'Isi bucket', none: 'Belum ada bucket' },
-		valkey: { title: 'Memori Valkey terpakai', none: 'Belum ada Valkey' },
+		database: { title: 'Isi database', none: 'Tidak ada database' },
+		bucket: { title: 'Isi bucket', none: 'Tidak ada bucket' },
+		valkey: { title: 'Memori Valkey terpakai', none: 'Tidak ada Valkey' },
 		table: 'Lihat sebagai tabel',
 		dayColumn: 'Hari',
 		sizeColumn: 'Paling besar',

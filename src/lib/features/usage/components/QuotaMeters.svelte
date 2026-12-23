@@ -10,7 +10,7 @@
 	import { valkeyHref } from '$lib/features/valkeys/routes';
 	import { cn } from '$lib/utils/cn';
 	import { USAGE_COPY } from '../copy';
-	import { quotaGroups, quotaSummary, type QuotaRow } from '../quotas';
+	import { quotaGroups, quotaSummary, type QuotaRow, type ValkeyModes } from '../quotas';
 
 	type Props = {
 		gauges: readonly QuotaGauge[];
@@ -20,14 +20,25 @@
 		workspaceId: string | null;
 		/** Whether the reader can do anything about a full quota themselves. */
 		canAct: boolean;
+		/** A class limits builds on its own as well, which this figure leaves out. */
+		isSeat?: boolean;
+		valkeyModes?: ValkeyModes;
 		/** Who to ask for more, shown only when something is near its limit. */
 		advice?: { text: string; link?: { label: string; href: string } } | null;
 	};
 
-	let { gauges, limits, workspaceId, canAct, advice = null }: Props = $props();
+	let {
+		gauges,
+		limits,
+		workspaceId,
+		canAct,
+		isSeat = false,
+		valkeyModes = {},
+		advice = null
+	}: Props = $props();
 
 	const COPY = USAGE_COPY.quotas;
-	const groups = $derived(quotaGroups(gauges, limits));
+	const groups = $derived(quotaGroups(gauges, limits, valkeyModes));
 	const summary = $derived(quotaSummary(groups));
 
 	function resourceHref(row: QuotaRow): string | null {
@@ -109,6 +120,9 @@
 								/>
 							{:else}
 								<p class="text-xs text-foreground tabular-nums">{row.text}</p>
+							{/if}
+							{#if isSeat && row.kind === 'builds_per_hour'}
+								<p class="text-xs text-muted">{COPY.seatBuilds}</p>
 							{/if}
 							{#if row.consequence}
 								<p class="text-xs text-foreground">

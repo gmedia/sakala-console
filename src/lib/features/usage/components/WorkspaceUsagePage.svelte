@@ -8,7 +8,6 @@
 	import { feedbackPath } from '$lib/features/feedback/context';
 	import { useActiveWorkspace } from '$lib/features/workspaces/access.svelte';
 	import WorkspaceNav from '$lib/features/workspaces/components/WorkspaceNav.svelte';
-	import { WORKSPACE_PAGE_COPY } from '$lib/features/workspaces/panel';
 	import {
 		canManageProjects,
 		isClassSeat,
@@ -64,7 +63,7 @@
 			<Button href={resolve('/projects')} variant="secondary">Kembali ke proyek</Button>
 		{/snippet}
 	</EmptyState>
-{:else if limitsQuery.isError}
+{:else if limitsQuery.isError && !limitsQuery.data}
 	<EmptyState
 		icon={UsageIcon}
 		tone="failed"
@@ -99,7 +98,7 @@
 				{workspace.type === 'personal' ? 'Workspace pribadi' : workspaceLabel(workspace)}
 			</h2>
 			<p class="text-sm text-muted">
-				{profile ? WORKSPACE_PAGE_COPY.profile(profile.name) : WORKSPACE_PAGE_COPY.defaultProfile}
+				{profile ? COPY.profile(profile.name) : COPY.defaultProfile}
 			</p>
 			{#if workspace.type !== 'personal'}
 				<WorkspaceNav {workspaceId} current="usage" />
@@ -111,6 +110,7 @@
 			limits={limitsQuery.data}
 			bind:period
 			{canAct}
+			{isSeat}
 			{advice}
 			{projectHref}
 		/>

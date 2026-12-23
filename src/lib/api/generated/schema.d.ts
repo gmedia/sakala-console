@@ -7146,6 +7146,8 @@ export interface components {
             workspace: boolean;
             /** @description A running app stopped answering its uptime checks, or answered again. Default true. */
             project_uptime: boolean;
+            /** @description A workspace the account manages has nearly or fully used a quota. Default true. */
+            quota: boolean;
             /**
              * @description Email, independent of the in-app switch above. Only categories that can be emailed are listed:
              *     `account_security` and `workspace` have no email preference.
@@ -7159,6 +7161,8 @@ export interface components {
                 project_issue: boolean;
                 /** @description Default true. A running app that stopped answering, and its recovery when the first was emailed. */
                 project_uptime: boolean;
+                /** @description Default true. A quota of a workspace the account owns. */
+                quota: boolean;
             };
         };
         /** NotificationResource */
@@ -7179,7 +7183,7 @@ export interface components {
         /** NotificationUnsubscribeResource */
         NotificationUnsubscribeResource: {
             /** @enum {string} */
-            category: "deployment_success" | "deployment_failure" | "project_issue" | "project_uptime";
+            category: "deployment_success" | "deployment_failure" | "project_issue" | "project_uptime" | "quota";
             /** @description Always false: email for this category is now off. */
             email: boolean;
         };
@@ -9115,7 +9119,7 @@ export interface components {
         UnsubscribeNotificationEmailRequest: {
             user: number;
             /** @enum {string} */
-            category: "deployment_success" | "deployment_failure" | "project_issue" | "project_uptime";
+            category: "deployment_success" | "deployment_failure" | "project_issue" | "project_uptime" | "quota";
         };
         /** UnsuspendProjectRequest */
         UnsuspendProjectRequest: {
@@ -9232,11 +9236,13 @@ export interface components {
             account_security?: boolean;
             workspace?: boolean;
             project_uptime?: boolean;
+            quota?: boolean;
             email?: {
                 deployment_success?: boolean;
                 deployment_failure?: boolean;
                 project_issue?: boolean;
                 project_uptime?: boolean;
+                quota?: boolean;
             };
         };
         /** UpdateProfileRequest */
@@ -18973,7 +18979,7 @@ export interface operations {
         parameters: {
             query: {
                 /** @description The category whose email to turn off. */
-                category: "deployment_success" | "deployment_failure" | "project_issue" | "project_uptime";
+                category: "deployment_success" | "deployment_failure" | "project_issue" | "project_uptime" | "quota";
                 /** @description The account the link was sent to. */
                 user: number;
                 /** @description HMAC of the link. Forward the query string unchanged: order and encoding are signed. */

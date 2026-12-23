@@ -29,6 +29,8 @@ type QuotaCopy = {
 	full: string;
 	/** What someone who may change the workspace can do about it. */
 	action: string;
+	/** At the limit, when what helps before it no longer does. */
+	actionWhenFull?: string;
 };
 
 type QuotaGroupId = 'apps' | 'deploys' | 'storage';
@@ -50,7 +52,7 @@ const QUOTAS: Record<QuotaKind, QuotaCopy> = {
 		label: 'Container berjalan',
 		group: 'apps',
 		full: 'Proyek lain tidak bisa di-deploy, dan proyek yang tidur tidak bisa bangun.',
-		action: 'Hentikan proyek yang tidak dipakai, atau kurangi replika dan worker.'
+		action: 'Hapus proyek yang tidak dipakai, atau kurangi replika dan worker.'
 	},
 	worker_containers: {
 		label: 'Container worker',
@@ -91,8 +93,10 @@ const QUOTAS: Record<QuotaKind, QuotaCopy> = {
 	database_storage: {
 		label: 'Isi semua database',
 		group: 'storage',
-		full: 'Semua database di workspace ini dikunci sampai isinya berkurang.',
-		action: 'Hapus data atau database yang tidak dipakai.'
+		full: 'Semua database di workspace ini dikunci, dan aplikasi tidak bisa terhubung.',
+		action: 'Hapus data atau database yang tidak dipakai.',
+		// Locked databases take no connection, so their rows cannot be deleted any more.
+		actionWhenFull: 'Hapus database yang tidak dipakai, atau minta kuotanya dinaikkan.'
 	},
 	buckets: {
 		label: 'Jumlah bucket',
@@ -127,9 +131,8 @@ const QUOTAS: Record<QuotaKind, QuotaCopy> = {
 	valkey_usage: {
 		label: 'Isi Valkey',
 		group: 'storage',
-		// The API does not say the mode here, and a cache running full is ordinary use.
-		full: 'Mode cache membuang data lama sendiri, jadi ini wajar. Mode lain menolak data baru, termasuk job antrean.',
-		action: 'Kalau bukan cache, hapus data yang tidak dipakai atau perbesar Valkey ini.'
+		full: 'Data baru ditolak, termasuk job antrean.',
+		action: 'Hapus data yang tidak dipakai, atau perbesar Valkey ini.'
 	}
 };
 
@@ -156,6 +159,8 @@ export type QuotaRow = {
 	/** `4 dari 5`, `231 MB dari 256 MB`, `3, tanpa batas`, `Belum diukur, kuota 512 MB`. */
 	text: string;
 	level: StorageLevel;
+	/** Whether the level is something to act on, and counts in the summary. */
+	needsAttention: boolean;
 	/** Only near or at the limit: what stops there, and what to do. */
 	consequence: string | null;
 	action: string | null;
@@ -175,20 +180,45 @@ function isOutOfReach(gauge: QuotaGauge & { quota: QuotaKind }, limits: PilotLim
 	return gauge.limit === 0 || (limits && FEATURE_ON[gauge.quota]?.(limits) === false);
 }
 
-function quotaRow(gauge: QuotaGauge & { quota: QuotaKind }): QuotaRow {
-	const copy = QUOTAS[gauge.quota];
-	const format = gauge.unit === 'bytes' ? formatBytes : formatCount;
-	const { used, limit } = gauge;
-	const level = LEVELS[gauge.level ?? ''] ?? 'ok';
-	const near = level !== 'ok';
+/** Mode of each Valkey store by ID, where the reader may list them. */
+export type ValkeyModes = Readonly<Record<string, string>>;
 
-	let text: string;
-	if (used === null) {
-		text = limit === null ? 'Belum diukur' : `Belum diukur, kuota ${format(limit)}`;
-	} else {
-		text =
-			limit === null ? `${format(used)}, tanpa batas` : `${format(used)} dari ${format(limit)}`;
+const VALKEY_CACHE_FULL = 'Mode cache membuang data lama sendiri, jadi penuh itu wajar.';
+const VALKEY_MODE_UNKNOWN =
+	'Mode cache membuang data lama sendiri, jadi penuh itu wajar. Mode lain menolak data baru.';
+
+/** A cache runs full by design (the API sends no notice for it), and the quota does not say the mode. */
+function fullByDesign(gauge: QuotaGauge & { quota: QuotaKind }, modes: ValkeyModes): string | null {
+	if (gauge.quota !== 'valkey_usage') return null;
+	const mode = modes[gauge.resource?.id ?? ''];
+	if (mode === undefined) return VALKEY_MODE_UNKNOWN;
+	return mode === 'cache' ? VALKEY_CACHE_FULL : null;
+}
+
+function quotaText({ used, limit }: QuotaGauge, format: (value: number) => string): string {
+	if (used === null)
+		return limit === null ? 'Belum diukur' : `Belum diukur, kuota ${format(limit)}`;
+	return limit === null ? `${format(used)}, tanpa batas` : `${format(used)} dari ${format(limit)}`;
+}
+
+/** What stops, and what helps, for a level that needs someone. */
+function levelAdvice(copy: QuotaCopy, level: StorageLevel) {
+	if (level === 'full') {
+		return { consequence: copy.full, action: copy.actionWhenFull ?? copy.action };
 	}
+	return { consequence: `Kalau penuh: ${lowerFirst(copy.full)}`, action: copy.action };
+}
+
+function quotaRow(gauge: QuotaGauge & { quota: QuotaKind }, modes: ValkeyModes): QuotaRow {
+	const copy = QUOTAS[gauge.quota];
+	const { used, limit } = gauge;
+	const text = quotaText(gauge, gauge.unit === 'bytes' ? formatBytes : formatCount);
+	const level = LEVELS[gauge.level ?? ''] ?? 'ok';
+	const byDesign = fullByDesign(gauge, modes);
+	const needsAttention = level !== 'ok' && byDesign === null;
+	const advice = needsAttention
+		? levelAdvice(copy, level)
+		: { consequence: level === 'ok' ? null : byDesign, action: null };
 
 	// A limit of 0 with something held is over its limit, not a division by zero.
 	const ratio = used === null || limit === null ? null : limit === 0 ? 1 : used / limit;
@@ -202,18 +232,15 @@ function quotaRow(gauge: QuotaGauge & { quota: QuotaKind }): QuotaRow {
 				? null
 				: {
 						ratio: Math.min(ratio, 1),
-						level,
+						// No warning colour or word for a store that may be full on purpose.
+						level: needsAttention ? level : 'ok',
 						label: text,
 						accessibleLabel: `${text}, ${formatCount(Math.floor(ratio * 100))}%`
 					},
 		text,
 		level,
-		consequence: near
-			? level === 'full'
-				? copy.full
-				: `Kalau penuh: ${lowerFirst(copy.full)}`
-			: null,
-		action: near ? copy.action : null
+		needsAttention,
+		...advice
 	};
 }
 
@@ -222,12 +249,13 @@ const lowerFirst = (text: string) => text.charAt(0).toLowerCase() + text.slice(1
 /** The quotas this workspace can use, in the API's order, under the question each one answers. */
 export function quotaGroups(
 	gauges: readonly QuotaGauge[],
-	limits: PilotLimits | undefined
+	limits: PilotLimits | undefined,
+	modes: ValkeyModes = {}
 ): QuotaGroup[] {
 	const rows = gauges
 		.filter(isKnown)
 		.filter((gauge) => !isOutOfReach(gauge, limits))
-		.map(quotaRow);
+		.map((gauge) => quotaRow(gauge, modes));
 	return (Object.keys(QUOTA_GROUP_TITLES) as QuotaGroupId[])
 		.map((id) => ({
 			id,
@@ -239,7 +267,7 @@ export function quotaGroups(
 
 /** One sentence that answers "do I have to do something?" before any meter is read. */
 export function quotaSummary(groups: readonly QuotaGroup[]): { text: string; near: boolean } {
-	const rows = groups.flatMap((group) => group.rows);
+	const rows = groups.flatMap((group) => group.rows).filter((row) => row.needsAttention);
 	const full = rows.filter((row) => row.level === 'full').length;
 	const warning = rows.filter((row) => row.level === 'warning').length;
 	if (full === 0 && warning === 0) return { text: 'Semua masih di bawah batas.', near: false };

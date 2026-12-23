@@ -43,9 +43,9 @@
 	]}
 />
 
-{#if query.isError}
+{#if query.isError && !query.data}
 	<AdminError error={query.error} what="workspace" onRetry={() => query.refetch()} />
-{:else if limitsQuery.isError}
+{:else if limitsQuery.isError && !limitsQuery.data}
 	<AdminError error={limitsQuery.error} what="pemakaian" onRetry={() => limitsQuery.refetch()} />
 {:else if !workspace || limitsQuery.isPending}
 	<div class="skeleton h-64 w-full" role="status" aria-label="Sedang memuat"></div>
@@ -64,6 +64,7 @@
 			limits={limitsQuery.data}
 			bind:period={() => period, setPeriod}
 			canAct={false}
+			isSeat={workspace.type === 'class_seat'}
 			{projectHref}
 		/>
 	</ListPageLayout>

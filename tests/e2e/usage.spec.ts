@@ -148,3 +148,44 @@ for (const width of [320, 1280]) {
 		await shoot(page, testInfo.outputPath(`usage-admin-${width}.png`));
 	});
 }
+
+test('a member turns the quota email off, in settings or from the email', async ({ page }) => {
+	await mockUsageApi(page, { persona: 'owner' });
+	const changes: unknown[] = [];
+	await page.route('**/api/v1/app/notification-preferences', (route) => {
+		if (route.request().method() !== 'PATCH') {
+			return route.fulfill({ json: capturedUsage('notification-preferences').body });
+		}
+		changes.push(route.request().postDataJSON());
+		return route.fulfill({ json: capturedUsage('notification-preferences-quota-email-off').body });
+	});
+	await page.goto('/settings?tab=notifications');
+	const email = page.getByRole('switch', { name: 'Email: Kuota hampir habis' });
+	await expect(email).toBeChecked();
+	await expect(page.getByRole('switch', { name: 'Lonceng: Kuota hampir habis' })).toBeChecked();
+	await email.click();
+	await expect(email).not.toBeChecked();
+	expect(changes).toEqual([{ email: { quota: false } }]);
+
+	await page.route('**/api/v1/public/notifications/unsubscribe**', (route) =>
+		route.fulfill({ json: capturedUsage('unsubscribe-quota').body })
+	);
+	await page.goto('/notifications/unsubscribe?category=quota&user=7&signature=ab');
+	await expect(page.getByText(/email "Kuota hampir habis"/)).toBeVisible();
+	await page.getByRole('button', { name: 'Ya, matikan email ini' }).click();
+	await expect(page.getByRole('heading', { name: 'Email dimatikan' })).toBeVisible();
+});
+
+test('a quota notice in the bell opens the limits', async ({ page }) => {
+	const { workspaces } = await mockUsageApi(page, { persona: 'owner' });
+	const team = workspaces[1].id;
+	const { body } = capturedUsage('notifications-quota') as { body: { data: object[] } };
+	body.data = body.data.map((notice) => ({ ...notice, workspace_id: team }));
+	await page.route(/\/api\/v1\/app\/notifications(\?.*)?$/, (route) =>
+		route.fulfill({ json: body })
+	);
+	await page.route('**/api/v1/app/notifications/*/read', (route) => route.fulfill({ json: {} }));
+	await page.goto('/notifications');
+	await page.getByRole('button', { name: /Kuota workspace hampir habis/ }).click();
+	await expect(page).toHaveURL(`/workspaces/${team}/usage`);
+});

@@ -120,7 +120,7 @@ export const MARK_LABELS: Record<Exclude<DayMark, 'counted'>, string> = {
 	pending: 'Belum dihitung',
 	missed: 'Tidak tercatat',
 	none: 'Tidak ada',
-	unknown: 'Ukuran tidak diketahui'
+	unknown: 'Tidak diketahui'
 };
 
 export const PROVISIONAL_LABEL = 'Masih bisa berubah';
@@ -152,6 +152,14 @@ export function describeDay(
 	return `${formatLongDay(day.day)}: ${[...values, ...(remark ? [remark.toLowerCase()] : [])].join(', ')}.`;
 }
 
+/** Today and, until about 00.30 WIB, yesterday. */
+const DAYS_NORMALLY_PENDING = 2;
+
+/** Whether a night was missed: a day that should have been counted by now is not. */
+export function isOverdue(usage: Pick<WorkspaceUsage, 'days'>): boolean {
+	return usage.days.slice(0, -DAYS_NORMALLY_PENDING).some((day) => day.state === 'pending');
+}
+
 export type DataNote = { id: string; title: string; days: string; text: string };
 
 /**
@@ -161,7 +169,6 @@ export type DataNote = { id: string; title: string; days: string; text: string }
 export function dataNotes(usage: WorkspaceUsage): DataNote[] {
 	const days = recordedDays(usage);
 	const daysWhere = (test: (day: UsageDay) => boolean) => days.filter(test).map((day) => day.day);
-	const today = usage.period.to;
 
 	const incomplete = daysWhere(
 		(day) =>
@@ -194,9 +201,9 @@ export function dataNotes(usage: WorkspaceUsage): DataNote[] {
 					id: 'pending',
 					title: MARK_LABELS.pending,
 					days: formatDays(pending),
-					text: pending.includes(today)
-						? 'Setiap hari dihitung setelah hari itu selesai, biasanya sekitar pukul 00.30 WIB.'
-						: 'Hitungannya tertunda dan menyusul di malam berikutnya.'
+					text: isOverdue(usage)
+						? 'Hitungannya tertunda, dan menyusul di malam berikutnya.'
+						: 'Setiap hari dihitung setelah hari itu selesai, biasanya sekitar pukul 00.30 WIB.'
 				}
 			: null,
 		provisional.length > 0

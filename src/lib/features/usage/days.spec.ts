@@ -117,7 +117,7 @@ describe('a day in words', () => {
 
 	it('uses the kind of storage for a day without one', () => {
 		const day = on(storageDays(days, 'bucket'), '2027-01-19');
-		expect(dayRemark(day, 'Belum ada bucket')).toBe('Belum ada bucket');
+		expect(dayRemark(day, 'Tidak ada bucket')).toBe('Tidak ada bucket');
 	});
 
 	it('has no remark on a full, final day', () => {
@@ -144,6 +144,19 @@ describe('dataNotes', () => {
 			['provisional', '1 Feb'],
 			['start', '9 Jan']
 		]);
+	});
+
+	it('says that counting is late only when a day older than yesterday still waits', () => {
+		const text = (from: typeof usage) =>
+			dataNotes(from).find((note) => note.id === 'pending')?.text;
+		expect(text(usage)).toContain('00.30 WIB');
+		const late = {
+			...usage,
+			days: usage.days.map((day) =>
+				day.day === '2027-02-01' ? { ...day, state: 'pending', compute: null, storage: null } : day
+			)
+		};
+		expect(text(late)).toContain('tertunda');
 	});
 
 	it('says nothing about days that are all full and final', () => {

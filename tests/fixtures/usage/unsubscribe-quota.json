@@ -1,0 +1,9 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"category": "quota",
+			"email": false
+		}
+	}
+}

@@ -164,7 +164,7 @@ Status selalu berupa `Badge` dengan teks, tidak bergantung pada warna saja. Kuot
 
 Pemakaian memakai `DailyChart` (`features/usage`), di atas uPlot yang sama dengan tab Metrik. Aturannya:
 
-- Hari tanpa angka digambar setinggi grafik dengan pola: garis miring untuk tidak tercatat, titik untuk belum dihitung, garis silang untuk ukuran tidak diketahui. Hari yang tidak punya resource itu hanya mendapat garis pendek. Nol sungguhan meninggalkan garis tipis berwarna di dasar grafik.
+- Hari tanpa angka digambar setinggi grafik dengan pola: garis miring untuk tidak tercatat, titik untuk belum dihitung, garis silang untuk tidak diketahui. Hari yang tidak punya resource itu hanya mendapat garis pendek. Nol sungguhan meninggalkan garis tipis berwarna di dasar grafik.
 - Hari yang hanya terpantau sebagian tetap punya batang, dengan titik di atasnya, dan totalnya ditulis "paling sedikit".
 - Seri kedua memakai `--color-chart-second` dan arsiran, jadi bisa dibedakan tanpa warna.
 - Waktu ditulis dalam jam dan menit, ukuran dalam MB dan GB. Satuan seperti menit container atau GB-jam tidak pernah tampil.

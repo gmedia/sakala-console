@@ -17311,7 +17311,8 @@
                                 "deployment_success",
                                 "deployment_failure",
                                 "project_issue",
-                                "project_uptime"
+                                "project_uptime",
+                                "quota"
                             ]
                         }
                     },
@@ -38076,6 +38077,10 @@
                         "type": "boolean",
                         "description": "A running app stopped answering its uptime checks, or answered again. Default true."
                     },
+                    "quota": {
+                        "type": "boolean",
+                        "description": "A workspace the account manages has nearly or fully used a quota. Default true."
+                    },
                     "email": {
                         "type": "object",
                         "description": "Email, independent of the in-app switch above. Only categories that can be emailed are listed:\n`account_security` and `workspace` have no email preference.",
@@ -38095,13 +38100,18 @@
                             "project_uptime": {
                                 "type": "boolean",
                                 "description": "Default true. A running app that stopped answering, and its recovery when the first was emailed."
+                            },
+                            "quota": {
+                                "type": "boolean",
+                                "description": "Default true. A quota of a workspace the account owns."
                             }
                         },
                         "required": [
                             "deployment_success",
                             "deployment_failure",
                             "project_issue",
-                            "project_uptime"
+                            "project_uptime",
+                            "quota"
                         ]
                     }
                 },
@@ -38112,6 +38122,7 @@
                     "account_security",
                     "workspace",
                     "project_uptime",
+                    "quota",
                     "email"
                 ],
                 "title": "NotificationPreferenceResource"
@@ -38202,7 +38213,8 @@
                             "deployment_success",
                             "deployment_failure",
                             "project_issue",
-                            "project_uptime"
+                            "project_uptime",
+                            "quota"
                         ]
                     },
                     "email": {
@@ -43174,7 +43186,8 @@
                             "deployment_success",
                             "deployment_failure",
                             "project_issue",
-                            "project_uptime"
+                            "project_uptime",
+                            "quota"
                         ]
                     }
                 },
@@ -43404,6 +43417,9 @@
                     "project_uptime": {
                         "type": "boolean"
                     },
+                    "quota": {
+                        "type": "boolean"
+                    },
                     "email": {
                         "type": "object",
                         "properties": {
@@ -43417,6 +43433,9 @@
                                 "type": "boolean"
                             },
                             "project_uptime": {
+                                "type": "boolean"
+                            },
+                            "quota": {
                                 "type": "boolean"
                             }
                         }

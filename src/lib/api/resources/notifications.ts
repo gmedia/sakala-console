@@ -95,6 +95,14 @@ const EMAIL_DEFAULTS: Record<Exclude<EmailNotificationCategory, 'quota'>, boolea
 	project_uptime: true
 };
 
+type GeneratedPreferences = components['schemas']['NotificationPreferenceResource'];
+/** `quota` stays optional: an API before gmedia/sakala-api#289 does not send it. */
+type PreferencesContract = Omit<GeneratedPreferences, 'quota' | 'email'> &
+	Partial<Pick<GeneratedPreferences, 'quota'>> & {
+		email: Omit<GeneratedPreferences['email'], 'quota'> &
+			Partial<Pick<GeneratedPreferences['email'], 'quota'>>;
+	};
+
 /** Written from NotificationPreferenceResource in sakala-api, which stays the final check. */
 const notificationPreferencesSchema = z.object({
 	deployment_success: z.boolean(),
@@ -126,7 +134,7 @@ const notificationPreferencesSchema = z.object({
 			quota: z.boolean().optional()
 		})
 		.default(EMAIL_DEFAULTS)
-}) satisfies z.ZodType<components['schemas']['NotificationPreferenceResource'], unknown>;
+}) satisfies z.ZodType<PreferencesContract, unknown>;
 
 export type NotificationPreferences = z.infer<typeof notificationPreferencesSchema>;
 /** The bell categories: every flat boolean. */

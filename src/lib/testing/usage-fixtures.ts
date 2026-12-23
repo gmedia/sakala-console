@@ -9,7 +9,7 @@ import {
 
 /**
  * Responses captured from sakala-api main 536af89 (#288) with a throwaway Pest test
- * (tests/fixtures/usage). `usage` is a month in which every kind of day occurs: metering began on
+ * (tests/fixtures/usage); the `quota` notification bodies from a25d668 (#289). `usage` is a month in which every kind of day occurs: metering began on
  * 9 January 2027 (partly seen), 17 and 18 were missed, 22 had nothing running, 25 was partly seen,
  * 1 February can still change, and 2 and 3 February are not counted yet.
  */

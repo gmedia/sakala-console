@@ -60,6 +60,14 @@ describe('limits', () => {
 			.toHaveAttribute('aria-valuetext', '231 MB dari 256 MB, 90%');
 	});
 
+	it('tells a class seat that its class limits builds too', async () => {
+		vi.mocked(getWorkspaceQuotas).mockResolvedValue(quotasFixture('quotas-class-seat'));
+		await show({ isSeat: true });
+		await expect
+			.element(page.getByTestId('quota-builds_per_hour'))
+			.toHaveTextContent('Kelas punya batas build sendiri');
+	});
+
 	it('links a bucket to its page in this workspace', async () => {
 		await show();
 		await expect
@@ -158,10 +166,10 @@ describe('days', () => {
 		const row = (day: string) => chart('bucket').getByRole('row', { name: new RegExp(`^${day}`) });
 
 		await expect.element(row('22 Jan')).toHaveTextContent(/22 Jan\s*0 B\s*$/);
-		await expect.element(row('19 Jan')).toHaveTextContent(/–\s*tidak ada angka\s*Belum ada bucket/);
+		await expect.element(row('19 Jan')).toHaveTextContent(/–\s*tidak ada angka\s*Tidak ada bucket/);
 		await expect.element(row('17 Jan')).toHaveTextContent(/–\s*tidak ada angka\s*Tidak tercatat/);
 		await expect.element(row('3 Feb')).toHaveTextContent(/–\s*tidak ada angka\s*Belum dihitung/);
-		await expect.element(row('9 Jan')).toHaveTextContent('Ukuran tidak diketahui');
+		await expect.element(row('9 Jan')).toHaveTextContent('Tidak diketahui');
 	});
 
 	it('explains an empty first day', async () => {
@@ -191,6 +199,21 @@ describe('days', () => {
 		await expect.element(page.getByTestId('usage-projects')).toHaveTextContent('Tidak ada proyek');
 	});
 
+	it('never says nothing ran when nobody was watching', async () => {
+		// A live project on a silent node: counted, zero minutes, coverage 0 (docs/USAGE_METERING.md).
+		const unseen = { coverage_ratio: 0, is_complete: false };
+		const usage = usageFixture('usage-unused');
+		usage.totals.compute = { ...usage.totals.compute!, ...unseen, incomplete_days: 2 };
+		usage.days = usage.days.map((day) =>
+			day.compute ? { ...day, compute: { ...day.compute, ...unseen } } : day
+		);
+		vi.mocked(getWorkspaceUsage).mockResolvedValue(usage);
+		await show();
+		await expect.element(page.getByTestId('usage-totals')).toHaveTextContent('paling sedikit');
+		await expect.element(page.getByTestId('usage-unused')).not.toBeInTheDocument();
+		await expect.element(chart('containers')).toHaveTextContent('Itu tidak berarti nol.');
+	});
+
 	it('keeps the limits on screen when the days cannot be read', async () => {
 		vi.mocked(getWorkspaceUsage).mockRejectedValueOnce(errorFromUsageFixture('usage-forbidden'));
 		await show();
@@ -198,8 +221,10 @@ describe('days', () => {
 			.element(page.getByRole('alert'))
 			.toHaveTextContent('Pemakaian per hari belum bisa');
 		await expect.element(page.getByTestId('usage-quotas')).toBeVisible();
+		// Another period stays one step away.
+		await expect.element(page.getByRole('radio', { name: '7 hari' })).toBeVisible();
 		await page.getByRole('button', { name: 'Coba lagi' }).click();
-		await expect.element(history()).toBeVisible();
+		await expect.element(page.getByTestId('usage-totals')).toBeVisible();
 	});
 
 	it('asks for a shorter period from its first WIB day', async () => {

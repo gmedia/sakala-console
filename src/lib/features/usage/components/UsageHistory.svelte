@@ -1,16 +1,16 @@
 <script lang="ts">
-	import { RadioGroup } from 'bits-ui';
 	import type { WorkspaceUsage } from '$lib/api/resources/usage';
 	import EmptyState from '$lib/components/feedback/EmptyState.svelte';
 	import { UsageIcon } from '$lib/components/icons';
 	import LearnMore from '$lib/components/ui/LearnMore.svelte';
-	import { BYTES_PER_MB, formatBytes } from '$lib/utils/bytes';
+	import { formatBytes } from '$lib/utils/bytes';
 	import { cn } from '$lib/utils/cn';
 	import { USAGE_COPY } from '../copy';
 	import {
 		computeDays,
 		dataNotes,
 		dayTotal,
+		isOverdue,
 		peakDay,
 		readBuilds,
 		readJobs,
@@ -29,29 +29,22 @@
 		formatDay,
 		formatUsageTime
 	} from '../format';
-	import type { UsagePeriod } from '../periods';
 	import ProjectUsageCard from './ProjectUsageCard.svelte';
 	import UsageChartCard from './UsageChartCard.svelte';
 
 	type Props = {
 		usage: WorkspaceUsage;
-		periods: readonly UsagePeriod[];
-		period: UsagePeriod;
-		onPeriod: (period: UsagePeriod) => void;
 		/** A newer period is on its way while the old one stays on screen. */
 		fetching?: boolean;
 		projectHref: (projectId: string) => string;
 	};
 
-	let { usage, periods, period, onPeriod, fetching = false, projectHref }: Props = $props();
+	let { usage, fetching = false, projectHref }: Props = $props();
 
 	const COPY = USAGE_COPY.history;
 	const CHARTS = USAGE_COPY.charts;
-	/** Ticks on a size axis: powers of two from 1 MB, so they read 256 MB, 512 MB, 1 GB. */
-	const BYTE_STEPS: readonly number[] = Array.from(
-		{ length: 24 },
-		(_, power) => 2 ** power * BYTES_PER_MB
-	);
+	/** Ticks on a size axis: powers of two from 1 B, so they read 64 KB, 256 MB, 1 GB. */
+	const BYTE_STEPS: readonly number[] = Array.from({ length: 45 }, (_, power) => 2 ** power);
 	const STORAGE_KINDS: readonly StorageKind[] = ['database', 'bucket', 'valkey'];
 
 	const days = $derived(recordedDays(usage));
@@ -61,7 +54,11 @@
 
 	const hasWorkers = $derived((compute?.worker_container_minutes ?? 0) > 0);
 	const hasJobs = $derived((compute?.job_seconds ?? 0) > 0);
-	const hasContainers = $derived((compute?.web_container_minutes ?? 0) > 0 || hasWorkers);
+	/** Something ran, or something may have run while nobody was watching: never "nothing was used". */
+	const partlySeen = $derived((compute?.incomplete_days ?? 0) > 0);
+	const hasContainers = $derived(
+		(compute?.web_container_minutes ?? 0) > 0 || hasWorkers || partlySeen
+	);
 	const hasWork = $derived((compute?.build_seconds ?? 0) > 0 || hasJobs);
 
 	// A part nobody used gets no series, tile, or legend: one colour needs no key.
@@ -103,6 +100,7 @@
 	function timeSummary(chartDays: readonly ChartDay[]): string {
 		const peak = peakDay(chartDays);
 		if (!peak) return '';
+		if (dayTotal(peak) === 0) return COPY.noneSeen;
 		return `Paling banyak ${formatUsageTime(dayTotal(peak))} pada ${formatDay(peak.day)}.`;
 	}
 
@@ -122,141 +120,110 @@
 			? `Terakhir ${formatBytes(dayTotal(newest))} pada ${formatDay(newest.day)}, paling besar di rentang ini.`
 			: `Terakhir ${formatBytes(dayTotal(newest))} pada ${formatDay(newest.day)}, paling besar ${formatBytes(dayTotal(peak))} pada ${formatDay(peak.day)}.`;
 	}
-
-	function selectPeriod(value: string) {
-		const next = periods.find((days) => String(days) === value);
-		if (next !== undefined) onPeriod(next);
-	}
 </script>
 
-<section
-	class="flex min-w-0 flex-col gap-4"
-	aria-labelledby="usage-history-title"
-	data-testid="usage-history"
+<div
+	class={cn('flex min-w-0 flex-col gap-4', fetching && 'opacity-70 transition-opacity')}
+	aria-busy={fetching}
 >
-	<div class="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-		<h2 id="usage-history-title" class="font-sans text-base font-semibold text-foreground">
-			{COPY.title}
-		</h2>
-		{#if periods.length > 1}
-			<RadioGroup.Root
-				value={String(period)}
-				onValueChange={selectPeriod}
-				orientation="horizontal"
-				aria-label={COPY.period}
-				class="flex w-full rounded-control border border-border-strong bg-surface p-0.5 sm:w-auto"
-			>
-				{#each periods as option (option)}
-					<RadioGroup.Item
-						value={String(option)}
-						class="min-h-control-lg flex-1 rounded-control px-1 text-sm font-medium whitespace-nowrap text-muted transition-colors hover:text-foreground data-[state=checked]:bg-primary data-[state=checked]:text-white sm:min-h-control-sm sm:px-3"
-					>
-						{option} hari
-					</RadioGroup.Item>
-				{/each}
-			</RadioGroup.Root>
-		{/if}
-	</div>
-
-	<div
-		class={cn('flex min-w-0 flex-col gap-4', fetching && 'opacity-70 transition-opacity')}
-		aria-busy={fetching}
-	>
-		{#if !compute}
-			<EmptyState
-				icon={UsageIcon}
-				tone="muted"
-				title={neverCounted ? COPY.nothingKnown : COPY.nothingYet}
-				description={neverCounted ? COPY.nothingKnownText : COPY.nothingYetText}
-			/>
-		{:else}
-			<section class="surface-card flex min-w-0 flex-col gap-4 p-4 sm:p-5" aria-label={COPY.totals}>
-				{#if hasContainers || hasWork}
-					<dl
-						class="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-4"
-						data-testid="usage-totals"
-					>
-						{#each totals as total (total.id)}
-							<div class="flex min-w-0 flex-col">
-								<dt class="text-sm text-muted">{COPY.totalsTime[total.id]}</dt>
-								<dd class="text-xl font-semibold text-foreground">
-									{#if compute.incomplete_days > 0}
-										<span class="block text-xs font-normal text-muted">paling sedikit</span>
-									{/if}
-									{formatUsageTime(total.seconds)}
-								</dd>
-							</div>
-						{/each}
-					</dl>
-				{:else}
-					<p class="text-sm text-foreground" data-testid="usage-unused">{COPY.unused}</p>
-				{/if}
-				<p class="text-sm text-muted" data-testid="usage-counted">
-					{formatCount(countedDays)} hari tercatat dari {formatCount(days.length)} hari sejak {formatDay(
-						days[0].day
-					)}.
-				</p>
-				{#if notes.length > 0}
-					<dl
-						class="grid gap-x-6 gap-y-3 border-t border-border pt-4 text-sm md:grid-cols-2"
-						aria-label={COPY.notes}
-						data-testid="usage-notes"
-					>
-						{#each notes as note (note.id)}
-							<div class="flex min-w-0 flex-col" data-testid={`usage-note-${note.id}`}>
-								<dt class="font-medium text-foreground">{note.title}: {note.days}</dt>
-								<dd class="text-muted">{note.text}</dd>
-							</div>
-						{/each}
-					</dl>
-				{/if}
-				<LearnMore topic={COPY.how}>
-					{#each COPY.howText as text (text)}
-						<p>{text}</p>
+	{#if !compute}
+		<EmptyState
+			icon={UsageIcon}
+			tone="muted"
+			title={neverCounted ? COPY.nothingKnown : COPY.nothingYet}
+			description={neverCounted
+				? COPY.nothingKnownText
+				: isOverdue(usage)
+					? COPY.nothingYetOverdue
+					: COPY.nothingYetText}
+		/>
+	{:else}
+		<section class="surface-card flex min-w-0 flex-col gap-4 p-4 sm:p-5" aria-label={COPY.totals}>
+			{#if hasContainers || hasWork}
+				<dl
+					class="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-4"
+					data-testid="usage-totals"
+				>
+					{#each totals as total (total.id)}
+						<div class="flex min-w-0 flex-col">
+							<dt class="text-sm text-muted">{COPY.totalsTime[total.id]}</dt>
+							<dd class="text-xl font-semibold text-foreground">
+								{#if compute.incomplete_days > 0}
+									<span class="block text-xs font-normal text-muted">paling sedikit</span>
+								{/if}
+								{formatUsageTime(total.seconds)}
+							</dd>
+						</div>
 					{/each}
-				</LearnMore>
-			</section>
-
-			<div class="grid min-w-0 gap-4 lg:grid-cols-2">
-				{#if hasContainers}
-					<UsageChartCard
-						id="containers"
-						title={CHARTS.containers.title}
-						summary={containerSummary(containerDays)}
-						days={containerDays}
-						series={containerSeries}
-						formatValue={formatUsageTime}
-						formatAxis={formatAxisDuration}
-						increments={DURATION_AXIS_STEPS}
-					/>
-				{/if}
-				{#if hasWork}
-					<UsageChartCard
-						id="work"
-						title={hasJobs ? CHARTS.work.title : CHARTS.builds.title}
-						summary={timeSummary(workDays)}
-						days={workDays}
-						series={workSeries}
-						formatValue={formatUsageTime}
-						formatAxis={formatAxisDuration}
-						increments={DURATION_AXIS_STEPS}
-					/>
-				{/if}
-				{#each storageCharts as chart (chart.kind)}
-					<UsageChartCard
-						id={chart.kind}
-						title={CHARTS[chart.kind].title}
-						summary={sizeSummary(chart.days)}
-						days={chart.days}
-						series={[{ label: CHARTS.sizeColumn }]}
-						formatValue={formatBytes}
-						increments={BYTE_STEPS}
-						noneLabel={CHARTS[chart.kind].none}
-					/>
+				</dl>
+			{:else}
+				<p class="text-sm text-foreground" data-testid="usage-unused">{COPY.unused}</p>
+			{/if}
+			<p class="text-sm text-muted" data-testid="usage-counted">
+				{formatCount(countedDays)} hari tercatat dari {formatCount(days.length)} hari sejak {formatDay(
+					days[0].day
+				)}.
+			</p>
+			{#if notes.length > 0}
+				<dl
+					class="grid gap-x-6 gap-y-3 border-t border-border pt-4 text-sm md:grid-cols-2"
+					aria-label={COPY.notes}
+					data-testid="usage-notes"
+				>
+					{#each notes as note (note.id)}
+						<div class="flex min-w-0 flex-col" data-testid={`usage-note-${note.id}`}>
+							<dt class="font-medium text-foreground">{note.title}: {note.days}</dt>
+							<dd class="text-muted">{note.text}</dd>
+						</div>
+					{/each}
+				</dl>
+			{/if}
+			<LearnMore topic={COPY.how}>
+				{#each COPY.howText as text (text)}
+					<p>{text}</p>
 				{/each}
-			</div>
+			</LearnMore>
+		</section>
 
-			<ProjectUsageCard projects={usage.projects} count={usage.projects_count} {projectHref} />
-		{/if}
-	</div>
-</section>
+		<div class="grid min-w-0 gap-4 lg:grid-cols-2">
+			{#if hasContainers}
+				<UsageChartCard
+					id="containers"
+					title={CHARTS.containers.title}
+					summary={containerSummary(containerDays)}
+					days={containerDays}
+					series={containerSeries}
+					formatValue={formatUsageTime}
+					formatAxis={formatAxisDuration}
+					increments={DURATION_AXIS_STEPS}
+				/>
+			{/if}
+			{#if hasWork}
+				<UsageChartCard
+					id="work"
+					title={hasJobs ? CHARTS.work.title : CHARTS.builds.title}
+					summary={timeSummary(workDays)}
+					days={workDays}
+					series={workSeries}
+					formatValue={formatUsageTime}
+					formatAxis={formatAxisDuration}
+					increments={DURATION_AXIS_STEPS}
+				/>
+			{/if}
+			{#each storageCharts as chart (chart.kind)}
+				<UsageChartCard
+					id={chart.kind}
+					title={CHARTS[chart.kind].title}
+					summary={sizeSummary(chart.days)}
+					days={chart.days}
+					series={[{ label: CHARTS.sizeColumn }]}
+					formatValue={formatBytes}
+					increments={BYTE_STEPS}
+					noneLabel={CHARTS[chart.kind].none}
+				/>
+			{/each}
+		</div>
+
+		<ProjectUsageCard projects={usage.projects} count={usage.projects_count} {projectHref} />
+	{/if}
+</div>

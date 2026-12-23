@@ -57,7 +57,9 @@ function hatch(
 function dots(ctx: CanvasRenderingContext2D, box: Box, scale: number) {
 	const spacing = PENDING_SPACING_PX * scale;
 	const first = (start: number) => Math.ceil(start / spacing) * spacing;
-	for (let x = first(box.x); x < box.x + box.width; x += spacing) {
+	// A stretch narrower than the grid can fall between its columns; it gets one of its own.
+	const start = box.width < spacing ? box.x + box.width / 2 : first(box.x);
+	for (let x = start; x < box.x + box.width; x += spacing) {
 		for (let y = first(box.y); y < box.y + box.height; y += spacing) {
 			ctx.beginPath();
 			ctx.arc(x, y, PENDING_DOT_PX * scale, 0, 2 * Math.PI);
@@ -66,7 +68,7 @@ function dots(ctx: CanvasRenderingContext2D, box: Box, scale: number) {
 	}
 }
 
-/** A day without a value, over the height of the plot. */
+/** Days in a row without a value, over the height of the plot. */
 export function drawGap(
 	ctx: CanvasRenderingContext2D,
 	mark: DayMark,
@@ -80,6 +82,10 @@ export function drawGap(
 	if (mark === 'pending') dots(ctx, slot, scale);
 	if (mark === 'missed' || mark === 'unknown') hatch(ctx, slot, HATCH_SPACING_PX * scale, 1, scale);
 	if (mark === 'unknown') hatch(ctx, slot, HATCH_SPACING_PX * scale, -1, scale);
+	// Too narrow for the hatching to read as lines: one line through the day instead.
+	if ((mark === 'missed' || mark === 'unknown') && slot.width < HATCH_SPACING_PX * scale) {
+		ctx.fillRect(slot.x + (slot.width - scale) / 2, slot.y, scale, slot.height);
+	}
 	if (mark === 'none') {
 		const width = Math.min(NONE_DASH_PX * scale, slot.width * 0.6);
 		const middle = slot.y + slot.height - 4 * scale;

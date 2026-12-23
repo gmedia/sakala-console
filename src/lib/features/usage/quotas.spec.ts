@@ -103,6 +103,59 @@ describe('quotaGroups', () => {
 	});
 });
 
+describe('a store at its limit', () => {
+	const full = {
+		quota: 'valkey_usage',
+		unit: 'bytes',
+		used: 64,
+		limit: 64,
+		level: 'reached',
+		resource: { id: 'v1', name: 'antrean' }
+	};
+
+	it('is an alarm in persistent mode, where new data is refused', () => {
+		const groups = quotaGroups([full], limits, { v1: 'persistent' });
+		expect(groups[0].rows[0]).toMatchObject({
+			needsAttention: true,
+			consequence: 'Data baru ditolak, termasuk job antrean.',
+			meter: { level: 'full' }
+		});
+		expect(quotaSummary(groups).near).toBe(true);
+	});
+
+	it.each([
+		['in cache mode', { v1: 'cache' }],
+		['with a mode nobody told', {}]
+	])('is no alarm %s, and says why', (_name, modes) => {
+		const groups = quotaGroups([full], limits, modes);
+		expect(groups[0].rows[0]).toMatchObject({ needsAttention: false, meter: { level: 'ok' } });
+		expect(groups[0].rows[0].consequence).toContain('penuh itu wajar');
+		expect(quotaSummary(groups).near).toBe(false);
+	});
+});
+
+describe('full database storage', () => {
+	it('does not ask to delete rows from a database that is locked', () => {
+		const storage = (level: string) =>
+			quotaGroups(
+				[
+					{
+						quota: 'database_storage',
+						unit: 'bytes',
+						used: 9,
+						limit: 10,
+						level,
+						resource: null
+					}
+				],
+				limits
+			)[0].rows[0];
+		expect(storage('warning').action).toContain('Hapus data ');
+		expect(storage('reached').action).not.toContain('Hapus data ');
+		expect(storage('reached').consequence).toContain('aplikasi tidak bisa terhubung');
+	});
+});
+
 describe('quotaSummary', () => {
 	it('answers whether anything needs attention', () => {
 		expect(quotaSummary(quotaGroups(quotasFixture().quotas, limits))).toEqual({

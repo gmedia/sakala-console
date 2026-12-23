@@ -132,7 +132,13 @@
 			current.forEach((day, i) => {
 				const left = bbox.left + i * slot;
 				if (!hasValue(day)) {
-					const box = { x: left, y: bbox.top, width: slot, height: bbox.height };
+					// Neighbours with the same mark are one stretch, drawn at its first day. "Had none"
+					// stays one dash per day.
+					const alone = day.mark === 'none';
+					if (!alone && current[i - 1]?.mark === day.mark) return;
+					const next = current.findIndex((item, j) => j > i && item.mark !== day.mark);
+					const length = alone ? 1 : (next === -1 ? current.length : next) - i;
+					const box = { x: left, y: bbox.top, width: slot * length, height: bbox.height };
 					return drawGap(ctx, day.mark, box, ink, scale);
 				}
 				const heights = day.values.map((value) => baseline - plot.valToPos(value, 'y', true));

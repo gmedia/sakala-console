@@ -1,0 +1,54 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"id": "71366fa8-c6a2-47ac-816d-7719e18061e0",
+				"category": "quota",
+				"title": "Kuota workspace hampir habis",
+				"message": "Pemakaian workspace Fa Nugroho Prastuti Tbk: proyek 4 dari 5. Saat penuh, proyek baru tidak bisa dibuat.",
+				"project_id": null,
+				"deployment_id": null,
+				"invitation_id": null,
+				"workspace_id": "01a2a1c7-d589-78ed-9220-b85bb893e6b6",
+				"read_at": null,
+				"created_at": "2026-12-23T07:42:38+00:00"
+			}
+		],
+		"links": {
+			"first": "http://api.sakala.localhost:8000/api/v1/app/notifications?page=1",
+			"last": "http://api.sakala.localhost:8000/api/v1/app/notifications?page=1",
+			"prev": null,
+			"next": null
+		},
+		"meta": {
+			"current_page": 1,
+			"from": 1,
+			"last_page": 1,
+			"links": [
+				{
+					"url": null,
+					"label": "&laquo; Previous",
+					"page": null,
+					"active": false
+				},
+				{
+					"url": "http://api.sakala.localhost:8000/api/v1/app/notifications?page=1",
+					"label": "1",
+					"page": 1,
+					"active": true
+				},
+				{
+					"url": null,
+					"label": "Next &raquo;",
+					"page": null,
+					"active": false
+				}
+			],
+			"path": "http://api.sakala.localhost:8000/api/v1/app/notifications",
+			"per_page": 20,
+			"to": 1,
+			"total": 1
+		}
+	}
+}
