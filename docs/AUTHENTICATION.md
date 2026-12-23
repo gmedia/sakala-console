@@ -79,6 +79,26 @@ Kalau dokumen berganti saat session berjalan, API menjawab `403 LEGAL_ACCEPTANCE
 
 Mutation yang `401`-nya punya arti lain memasang `meta: { handlesUnauthenticated: true }`. Saat ini itu login (kata sandi salah) dan logout. `403`, `419`, `422`, network, dan `5xx` tidak ikut mengarah ke login.
 
+### Verifikasi Dua Langkah
+
+Kontraknya `docs/AUTHENTICATION.md#verifikasi-dua-langkah` di sakala-api. Kodenya ada di `src/lib/features/two-factor`, dan semua teksnya di `copy.ts`.
+
+**Masuk.** `login()` mengembalikan `signed_in` atau `two_factor_required` (jawaban `202`). Untuk yang kedua belum ada yang masuk: Console mengosongkan cache session sebelumnya lalu membuka `/login/verifikasi`, dengan `returnTo` yang sama. Login GitHub dan Google yang butuh kode mendarat di halaman yang sama (`?via=`), yang membaca `GET auth/two-factor-challenge`. Setelah kodenya benar, `afterChallengePath()` membuka `returnTo` untuk kata sandi, `/auth/github/callback` untuk GitHub, dan `/dashboard` untuk Google; dua yang terakhir meneruskan ke `return_url` di `localStorage` seperti login biasa. `via` dibaca dari jawaban API, bukan dari alamat. Proses masuk berlaku 5 menit; `409 TWO_FACTOR_CHALLENGE_EXPIRED` atau waktu yang habis menampilkan "Masuk lagi dari awal". "Batal" memanggil logout, yang membatalkan proses masuk itu di API.
+
+**Akun dan keamanan.** `TwoFactorSection` tampil hanya kalau `GET auth/two-factor` menjawab `available` atau `enabled`. Akun yang sudah mendaftar tetap bisa mengelolanya saat `available` `false`. Mematikan mengakhiri session ini, jadi Console pindah ke `/login` dengan pemberitahuan sekali tampil.
+
+**Konfirmasi baru (step-up).** Aksi yang bisa dijawab `403 REAUTHENTICATION_REQUIRED` dengan `methods` dijalankan lewat `createStepUp()`, dan halamannya memasang satu `StepUpDialog`:
+
+```svelte
+const stepUp = createStepUp(); await stepUp.run(() => mutation.mutateAsync());
+
+<StepUpDialog controller={stepUp} returnTo={settingsHref('api-tokens')} />
+```
+
+Dialog meminta bukti sesuai `methods` (kode, kode cadangan, kata sandi, atau masuk ulang lewat provider), lalu aksinya diulang. Dialog yang ditutup menolak dengan `StepUpCancelledError`. Hapus akun tidak memakai ini: `REAUTHENTICATION_REQUIRED` di sana tidak membawa `methods`.
+
+**Yang rahasia.** Secret, `otpauth_uri`, kode, dan kode cadangan hanya ada di state component langkah itu. Mutation tidak menerimanya sebagai variabel dan tidak mengembalikannya sebagai hasil (`read` dan `reveal` di `queries.ts`), karena TanStack Query menyimpan keduanya beberapa menit. Kode QR digambar di browser dengan `uqr`. Tidak satu pun ditulis ke storage, alamat, atau log.
+
 ### Pilihan Masuk dan Pengiriman Email
 
 Halaman masuk, daftar, lupa kata sandi, dan Pengaturan membaca `GET /api/v1/auth/options` lewat `useAuthOptions()`. `src/lib/features/auth/availability.ts` mengubah jawabannya menjadi pilihan yang ditawarkan.

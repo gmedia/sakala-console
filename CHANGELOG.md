@@ -4,6 +4,10 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ## [Unreleased]
 
+### Added
+
+- Two-factor authentication (requires gmedia/sakala-api#278 with `SAKALA_TWO_FACTOR_ENABLED`; hidden while it is off and the account has not enrolled). "Verifikasi dua langkah" on Akun dan keamanan turns it on with a QR code drawn in the browser or a typed key, shows ten recovery codes once to copy or download, makes new ones, and turns it off. An account that uses it answers `/login/verifikasi` after its password, GitHub, or Google, with an app code or a recovery code, and still lands on the page it wanted. Sensitive steps ask for a fresh confirmation in one reusable dialog (`StepUpDialog`).
+
 ## [0.17.0] - 2026-12-23
 
 ### Added
