@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Akun admin wajib memakai verifikasi dua langkah, jadi tidak bisa dimatikan.",
+		"code": "TWO_FACTOR_DISABLE_REFUSED"
+	}
+}

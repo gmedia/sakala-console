@@ -3,6 +3,7 @@
 	"body": {
 		"data": {
 			"available": true,
+			"required": false,
 			"enabled": false,
 			"confirmed_at": null,
 			"recovery_codes_generated_at": null,

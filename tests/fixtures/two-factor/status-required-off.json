@@ -1,0 +1,13 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"available": true,
+			"required": true,
+			"enabled": false,
+			"confirmed_at": null,
+			"recovery_codes_generated_at": null,
+			"recovery_codes_remaining": 0
+		}
+	}
+}

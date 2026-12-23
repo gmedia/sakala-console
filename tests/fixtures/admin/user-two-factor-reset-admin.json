@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Akun ini admin. Cabut dulu peran adminnya, lalu reset. Kembalikan perannya setelah pemiliknya mengaktifkan lagi verifikasi dua langkah.",
+		"code": "TWO_FACTOR_RESET_TARGET_IS_ADMIN"
+	}
+}
