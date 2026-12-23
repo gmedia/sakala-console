@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { tick } from 'svelte';
 	import { goto } from '$app/navigation';
-	import { resolve, resolveRoute } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import {
 		ApiError,
 		getErrorMessage,
@@ -263,14 +263,12 @@
 						<ul class="my-1 flex list-disc flex-col gap-1 pl-5">
 							{#each ownedTeams as team (team.id)}
 								<li>
-									<!-- eslint-disable svelte/no-navigation-without-resolve -- resolveRoute() output -->
 									<a
-										href={resolveRoute('/(app)/workspaces/[workspaceId]', { workspaceId: team.id })}
+										href={resolve(`/workspaces/${team.id}`)}
 										class="inline-flex min-h-6 items-center font-medium wrap-anywhere text-primary-dark underline underline-offset-2"
 									>
 										{team.name}
 									</a>
-									<!-- eslint-enable svelte/no-navigation-without-resolve -->
 								</li>
 							{/each}
 						</ul>

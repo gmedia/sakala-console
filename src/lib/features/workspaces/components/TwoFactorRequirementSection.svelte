@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { tick } from 'svelte';
-	import { resolveRoute } from '$app/paths';
+	import { resolve } from '$app/paths';
 	import { ApiError, TWO_FACTOR_ERROR_CODES } from '$lib/api/errors';
 	import type { Workspace } from '$lib/api/resources/workspaces';
 	import Badge from '$lib/components/ui/Badge.svelte';
@@ -37,9 +37,7 @@
 		compliance?.missing.some((member) => member.user.id === user.data?.id) ?? false
 	);
 	const losing = $derived(namesUpTo(compliance?.missing ?? [], MAX_NAMES));
-	const pageHref = $derived(
-		resolveRoute('/(app)/workspaces/[workspaceId]', { workspaceId: workspace.id })
-	);
+	const pageHref = $derived(resolve(`/workspaces/${workspace.id}`));
 	// Off and not offered here: nothing to decide. An error stays readable, whatever changed since.
 	const visible = $derived(required || compliance !== null || error !== '');
 
