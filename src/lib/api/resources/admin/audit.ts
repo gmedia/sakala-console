@@ -38,7 +38,8 @@ export const AUDIT_ALIASES = [
 	'usage_signal',
 	'system',
 	'github_app',
-	'github_installation'
+	'github_installation',
+	'abuse_report'
 ] as const;
 
 const auditListSchema = paginated(auditEventSchema);

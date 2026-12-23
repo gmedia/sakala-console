@@ -18,7 +18,8 @@
 	import SakalaLogo from '$lib/components/brand/SakalaLogo.svelte';
 	import { useCurrentUser } from '$lib/features/auth/queries';
 	import { customDomainsEnabled } from '$lib/features/domains/presentation';
-	import { CampusIcon, ClassroomIcon } from '$lib/components/icons';
+	import { AbuseReportIcon, CampusIcon, ClassroomIcon } from '$lib/components/icons';
+	import { ABUSE_COPY, abuseReportsEnabled } from '../abuse';
 	import { adminCampusEnabled } from '../campus';
 	import { adminClassroomsVisible } from '../classrooms';
 	import { createAdminClassroomsQuery } from '../queries';
@@ -37,6 +38,14 @@
 		match: ['/admin/custom-domains'],
 		label: 'Custom domain',
 		icon: Globe
+	};
+
+	// Abuse reports and appeals: right after Overview, because a phishing report cannot wait.
+	const abuseItem = {
+		href: resolve('/admin/abuse'),
+		match: ['/admin/abuse'],
+		label: ABUSE_COPY.title,
+		icon: AbuseReportIcon
 	};
 
 	// Campus verification (ADR-025): one entry for its claims and its institution domains.
@@ -108,6 +117,11 @@
 	const afterProfiles =
 		baseNavigation.findIndex((item) => item.match.includes('/admin/limit-profiles')) + 1;
 	const navigation = $derived.by(() => {
+		const items = withOptionalPages();
+		return abuseReportsEnabled(limitsQuery.data) ? [items[0], abuseItem, ...items.slice(1)] : items;
+	});
+
+	function withOptionalPages() {
 		const withCampus = adminCampusEnabled(limitsQuery.data)
 			? [
 					...baseNavigation.slice(0, afterProfiles),
@@ -125,7 +139,7 @@
 		if (!customDomainsEnabled(limitsQuery.data)) return withClassrooms;
 		const index = withClassrooms.findIndex((item) => item.match.includes('/admin/projects')) + 1;
 		return [...withClassrooms.slice(0, index), customDomainsItem, ...withClassrooms.slice(index)];
-	});
+	}
 
 	function isActive(item: (typeof baseNavigation)[number]): boolean {
 		const path = page.url.pathname;

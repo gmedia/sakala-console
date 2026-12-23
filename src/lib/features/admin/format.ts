@@ -81,6 +81,19 @@ export const authStatus = (value: string) => lookup(AUTH_STATUS, value);
 export const commandStatus = (value: string) => lookup(COMMAND_STATUS, value);
 export const feedbackStatus = (value: string) => lookup(FEEDBACK_STATUS, value);
 
+/** The bare state of a custom domain claim, without the checks `domainStatusView` looks at. */
+export const CUSTOM_DOMAIN_STATUS_LABELS: Record<string, string> = {
+	pending: 'Menunggu DNS',
+	verified: 'Aktif',
+	failed: 'Gagal',
+	disabled: 'Nonaktif',
+	released: 'Dipakai proyek lain'
+};
+
+export const CUSTOM_DOMAIN_STATUS_OPTIONS = Object.entries(CUSTOM_DOMAIN_STATUS_LABELS).map(
+	([value, label]) => ({ value, label })
+);
+
 export const RUNTIME_STATUS_OPTIONS = Object.entries(RUNTIME_STATUS).map(([value, { label }]) => ({
 	value,
 	label

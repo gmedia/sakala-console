@@ -1,8 +1,8 @@
 <script lang="ts">
-	import { tick, type Snippet } from 'svelte';
+	import { tick, untrack, type Snippet } from 'svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
 	import { ApiError, getErrorMessage, getFieldError } from '$lib/api/errors';
-	import { REASON_HINT, REASON_MAX, reasonProblem as problemOf } from '../reason';
+	import { REASON_HINT, REASON_TEXT, textProblem, type ActionText } from '../reason';
 
 	type Props = {
 		open: boolean;
@@ -35,6 +35,10 @@
 		readFirst?: boolean;
 		/** Why a reason is asked, shown above the field. */
 		reasonHint?: string;
+		/** What the textarea holds, when it is not a reason: a message, a note, or a text to edit. */
+		text?: ActionText;
+		/** Why the API refused the text itself; shown on the textarea instead of `errorText`. */
+		textError?: string | null;
 		id?: string;
 	};
 
@@ -54,6 +58,8 @@
 		unavailable,
 		readFirst = false,
 		reasonHint = REASON_HINT,
+		text = REASON_TEXT,
+		textError = null,
 		id = 'admin-reason'
 	}: Props = $props();
 
@@ -66,10 +72,11 @@
 	/** What opened it, unless the action takes that button away. */
 	let opener: Element | null = null;
 
-	// Every opening starts empty: a reason belongs to one action, never to the next one.
+	// Every opening starts over: a reason belongs to one action, never to the next one. The initial
+	// text is read once, so a refetch behind the dialog never overwrites what was typed.
 	$effect.pre(() => {
 		if (open) {
-			reason = '';
+			reason = untrack(() => text.initial ?? '');
 			submitting = false;
 			attempted = false;
 			opener = document.activeElement;
@@ -85,29 +92,31 @@
 	// that held focus is gone then, so focus moves to the way forward instead of the page.
 	$effect(() => {
 		if (!open || !unavailable) return;
-		void tick().then(() => body?.querySelector<HTMLElement>('a[href]')?.focus());
+		void tick().then(() => body?.querySelector<HTMLElement>('a[href], button')?.focus());
 	});
 
 	const trimmed = $derived(reason.trim());
-	const tooLong = $derived(reason.length > REASON_MAX);
-	const reasonProblem = $derived(problemOf(reason));
+	const tooLong = $derived(reason.length > text.max);
+	const reasonProblem = $derived(textProblem(reason, text));
+	const word = $derived(text.label.toLowerCase());
 	// Too long shows while typing, next to the counter; empty waits for the first confirm.
 	const reasonError = $derived(
-		(tooLong || attempted ? reasonProblem : null) ?? getFieldError(error, 'reason')
+		(tooLong || attempted ? reasonProblem : null) ?? textError ?? getFieldError(error, text.name)
 	);
 	// The confirm button stays enabled (a disabled one cannot say why); this says why it stopped.
 	const blockedText = $derived.by(() => {
 		if (!attempted) return null;
 		const sentences = [
 			fieldsProblem,
-			reasonProblem ? (tooLong ? 'Pendekkan alasannya.' : 'Isi alasan dulu.') : null
+			reasonProblem ? (tooLong ? `Pendekkan ${word}nya.` : `Isi ${word} dulu.`) : null
 		].filter(Boolean);
 		return sentences.length ? `Belum bisa dilanjutkan. ${sentences.join(' ')}` : null;
 	});
 	const generalError = $derived(
 		errorText ??
 			(error &&
-			!(error instanceof ApiError && error.isValidationError && getFieldError(error, 'reason'))
+			!textError &&
+			!(error instanceof ApiError && error.isValidationError && getFieldError(error, text.name))
 				? getErrorMessage(error, 'Permintaan gagal. Coba lagi.')
 				: null)
 	);
@@ -175,7 +184,10 @@
 
 			<div class="space-y-1.5">
 				<label for={`${id}-reason`} class="block text-sm font-medium text-foreground">
-					Alasan <span class="font-normal text-foreground/70">(wajib)</span>
+					{text.label}
+					<span class="font-normal text-foreground/70"
+						>{text.required ? '(wajib)' : '(opsional)'}</span
+					>
 				</label>
 				<p id={`${id}-reason-help`} class="text-xs text-foreground/70">{reasonHint}</p>
 				<textarea
@@ -183,7 +195,7 @@
 					bind:this={textarea}
 					bind:value={reason}
 					rows="3"
-					required
+					required={text.required}
 					disabled={submitting}
 					aria-invalid={reasonError ? 'true' : undefined}
 					aria-describedby={`${id}-reason-help ${id}-reason-status`}
@@ -191,7 +203,7 @@
 				<p id={`${id}-reason-status`} class="flex justify-between gap-3 text-xs">
 					<span class="text-error-base">{reasonError ?? ''}</span>
 					<span class="shrink-0 {tooLong ? 'text-error-base' : 'text-muted'}"
-						>{reason.length}/{REASON_MAX}</span
+						>{reason.length}/{text.max}</span
 					>
 				</p>
 			</div>

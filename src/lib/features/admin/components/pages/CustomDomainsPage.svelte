@@ -25,20 +25,14 @@
 	import { createAdminCustomDomainsQuery } from '../../queries';
 	import { createCustomDomainControlMutation } from '../../mutations';
 	import { useListUrl } from '../../list-url.svelte';
+	import { CUSTOM_DOMAIN_STATUS_OPTIONS } from '../../format';
 	import { readListState, toApiParams } from '../../url-state';
 
-	const STATUS_OPTIONS = [
-		{ value: DOMAIN_STATUS.pending, label: 'Menunggu DNS' },
-		{ value: DOMAIN_STATUS.verified, label: 'Aktif' },
-		{ value: DOMAIN_STATUS.failed, label: 'Gagal' },
-		{ value: DOMAIN_STATUS.disabled, label: 'Nonaktif' },
-		{ value: DOMAIN_STATUS.released, label: 'Dipakai proyek lain' }
-	];
 	/** `failing=1`: verified domains whose checks fail now. Booleans go to Laravel as 1. */
 	const FAILING = '1';
 	const SPEC = {
 		search: 'text',
-		status: STATUS_OPTIONS.map((option) => option.value),
+		status: CUSTOM_DOMAIN_STATUS_OPTIONS.map((option) => option.value),
 		failing: [FAILING]
 	} as const;
 
@@ -121,7 +115,7 @@
 						id="custom-domains-status"
 						label="Status"
 						value={list.status}
-						options={STATUS_OPTIONS}
+						options={CUSTOM_DOMAIN_STATUS_OPTIONS}
 						onChange={(value) => url.update({ status: value })}
 					/>
 					<FilterSelect

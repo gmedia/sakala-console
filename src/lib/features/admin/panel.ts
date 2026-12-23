@@ -3,6 +3,7 @@ import type { PanelStep } from '$lib/components/panel/panel';
 import type { AdminProjectDetail } from '$lib/api/resources/admin/projects';
 import type { AdminUserDetail, AdminWorkspaceDetail } from '$lib/api/resources/admin/accounts';
 import type { AdminAgent } from '$lib/api/resources/admin/agents';
+import type { AbuseReport } from '$lib/api/resources/admin/abuse-reports';
 import type { AdminDeployment } from '$lib/api/resources/admin/deployments';
 import { adminWorkspaceUsageHref } from '$lib/features/usage/routes';
 import { userClaimsHref } from './campus';
@@ -21,7 +22,9 @@ export const ADMIN_PANEL_COPY = {
 	failedCommands: 'Lihat command gagal',
 	similarFailures: 'Lihat kegagalan serupa',
 	campusClaims: 'Lihat klaim kampus',
-	usage: 'Lihat pemakaian'
+	usage: 'Lihat pemakaian',
+	projectReports: 'Lihat laporan proyek',
+	otherReports: 'Lihat laporan lain'
 } as const;
 
 /** The audit log filtered to one subject (`AUDIT_ALIASES` names the types the API knows). */
@@ -36,6 +39,12 @@ const auditStep = (subjectType: string, subjectId: string): PanelStep => ({
 	href: auditHref(subjectType, subjectId)
 });
 
+/** Every report and appeal about one project, closed ones included. */
+export function projectReportsHref(projectId: string): string {
+	const query = new URLSearchParams({ project_id: projectId, status: 'all' });
+	return `${resolve('/admin/abuse')}?${query}`;
+}
+
 type ProjectStepDetail = Pick<AdminProjectDetail, 'deployments_count'> & {
 	project: Pick<AdminProjectDetail['project'], 'id' | 'slug'>;
 };
@@ -44,7 +53,10 @@ type ProjectStepDetail = Pick<AdminProjectDetail, 'deployments_count'> & {
  * Every failure of the project, then its audit trail. The latest deployment is already a link in
  * the facts, so it is not repeated here.
  */
-export function deriveAdminProjectSteps(detail: ProjectStepDetail): PanelStep[] {
+export function deriveAdminProjectSteps(
+	detail: ProjectStepDetail,
+	hasReports: boolean = false
+): PanelStep[] {
 	const { project } = detail;
 	const steps: PanelStep[] = [];
 	if (detail.deployments_count > 0) {
@@ -55,8 +67,31 @@ export function deriveAdminProjectSteps(detail: ProjectStepDetail): PanelStep[] 
 			href: `${resolve('/admin/failures')}?${query}`
 		});
 	}
+	if (hasReports) {
+		steps.push({
+			id: 'reports',
+			label: ADMIN_PANEL_COPY.projectReports,
+			href: projectReportsHref(project.id)
+		});
+	}
 	steps.push(auditStep('project', project.id));
 	return steps;
+}
+
+/** What else was reported about the project (an appeal does not name its report), then the audit. */
+export function deriveAbuseReportSteps(report: Pick<AbuseReport, 'id' | 'project'>): PanelStep[] {
+	return [
+		...(report.project
+			? [
+					{
+						id: 'reports',
+						label: ADMIN_PANEL_COPY.otherReports,
+						href: projectReportsHref(report.project.id)
+					}
+				]
+			: []),
+		auditStep('abuse_report', report.id)
+	];
 }
 
 type UserStepDetail = {

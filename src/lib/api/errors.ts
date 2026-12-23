@@ -187,6 +187,31 @@ export const CUSTOM_DOMAIN_ERROR_CODES = {
 } as const;
 
 /**
+ * Refusals of abuse reports and appeals (AbuseReportRuleException and docs/ABUSE.md in sakala-api).
+ * `status` and `target_status` are read through `api/resources/abuse-refusals.ts`.
+ */
+export const ABUSE_ERROR_CODES = {
+	/** 409 with `status`: someone closed the report meanwhile. */
+	closed: 'ABUSE_REPORT_CLOSED',
+	/** 409: no project is matched, so there is nothing to act on. */
+	notMatched: 'ABUSE_REPORT_NOT_MATCHED',
+	/** 409: the report was matched to another project since the page was read. */
+	matchChanged: 'ABUSE_REPORT_MATCH_CHANGED',
+	/** 409 with `target_status`: the domain, bucket, or Valkey is no longer in a state to act on. */
+	targetState: 'ABUSE_TARGET_STATE',
+	/** 422: the text its project's people would read holds the reporter's name or email. */
+	namesReporter: 'ABUSE_REASON_NAMES_REPORTER',
+	/** 409: closing or matching an appeal as if it were a report. */
+	isAppeal: 'ABUSE_REPORT_IS_APPEAL',
+	/** 409: deciding a report as if it were an appeal. */
+	notAppeal: 'ABUSE_REPORT_NOT_APPEAL',
+	/** 409: this suspension already has an undecided appeal. */
+	appealOpen: 'APPEAL_ALREADY_OPEN',
+	/** 409: the project is not suspended, or nothing about the suspension can be appealed. */
+	appealUnavailable: 'APPEAL_NOT_AVAILABLE'
+} as const;
+
+/**
  * Refusals of campus email verification (InstitutionVerificationRuleException in sakala-api,
  * ADR-025). `rateLimited` carries `retry_after_seconds` and `notEligible` carries `reason` in the body, read through
  * `parseCampusRefusal()` in `api/resources/campus-refusals.ts`.

@@ -92,6 +92,7 @@ type PilotLimitsContract = Pick<
 	uptime?: GeneratedPilotLimits['uptime'];
 	api_tokens?: ApiTokensLimitsContract;
 	usage_metering?: GeneratedPilotLimits['usage_metering'];
+	abuse_reports?: GeneratedPilotLimits['abuse_reports'];
 };
 
 const pilotLimitsResponseSchema = z.object({
@@ -304,6 +305,15 @@ const pilotLimitsResponseSchema = z.object({
 				retention_months: z.number().int().positive(),
 				max_period_days: z.number().int().positive()
 			})
+			.optional(),
+		/**
+		 * Abuse reports and appeals (sakala-api #294, #295). `enabled` follows the server's
+		 * `SAKALA_ABUSE_REPORTS_ENABLED`, off by default, and every report and appeal endpoint answers
+		 * 404 while it is off. Absent from an API before them; either way the Console shows neither and
+		 * a suspension reads as it did before.
+		 */
+		abuse_reports: z
+			.object({ enabled: z.boolean(), max_appeal_length: z.number().int().positive() })
 			.optional()
 	})
 }) satisfies z.ZodType<{ data: PilotLimitsContract }>;

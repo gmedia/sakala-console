@@ -8,6 +8,8 @@
 	import FilterSelect from '../FilterSelect.svelte';
 	import ListPagination from '../ListPagination.svelte';
 	import TimeRangeFilter from '../TimeRangeFilter.svelte';
+	import { createPilotLimitsQuery } from '$lib/features/projects/queries';
+	import { abuseReportsEnabled } from '../../abuse';
 	import { createAuditEventsQuery } from '../../queries';
 	import { useListUrl } from '../../list-url.svelte';
 	import {
@@ -28,7 +30,16 @@
 		subject_type: AUDIT_ALIASES,
 		subject_id: 'id'
 	} as const;
-	const TYPE_OPTIONS = AUDIT_ALIASES.map((value) => ({ value, label: value }));
+	// An API without abuse reports refuses their type, and a server with them off has none.
+	const limitsQuery = createPilotLimitsQuery();
+	const TYPE_OPTIONS = $derived(
+		AUDIT_ALIASES.filter(
+			(value) =>
+				value !== 'abuse_report' ||
+				abuseReportsEnabled(limitsQuery.data) ||
+				list.subject_type === value
+		).map((value) => ({ value, label: value }))
+	);
 
 	const url = useListUrl();
 	const range = $derived(readRange(url.search, RANGES, 'all'));
