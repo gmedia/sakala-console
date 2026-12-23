@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Akun ini bukan pemilik workspace proyek yang dilaporkan.",
+		"errors": {
+			"user_id": ["Akun ini bukan pemilik workspace proyek yang dilaporkan."]
+		}
+	}
+}

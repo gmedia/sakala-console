@@ -1,0 +1,138 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"report": {
+				"id": "01a2a386-8cb7-7bdf-bf89-d9b5cf49f51b",
+				"reference": "LP-7KQ2M9XWTB",
+				"source": "public_form",
+				"category": "phishing",
+				"status": "triaging",
+				"severity": "high",
+				"target_url": "https://bank-masuk.sakala.app/login?next=%3Cscript%3Ealert(1)%3C/script%3E",
+				"target_host": "bank-masuk.sakala.app",
+				"project": {
+					"id": "01a2a386-8c96-7c7e-a8f6-e5473906c264",
+					"name": "Bank Masuk",
+					"slug": "bank-masuk",
+					"status": "active"
+				},
+				"workspace_id": "01a2a386-8c80-7560-a4e6-a1458c9b34ff",
+				"occurrences": 1,
+				"first_seen_at": "2026-12-23T14:05:00+00:00",
+				"last_seen_at": "2026-12-23T14:05:00+00:00",
+				"has_reporter_contact": true,
+				"assigned_to": {
+					"id": 1,
+					"name": "Bagus Admin"
+				},
+				"resolved_at": null,
+				"created_at": "2026-12-23T14:05:00+00:00"
+			},
+			"description": "Halaman ini meniru <b>bank</b> saya.\n<img src=x onerror=\"window.__pwned=1\"> <script>window.__pwned=1</script>\nLihat https://jahat.example/klik",
+			"reporter": {
+				"name": "Rani Pelapor",
+				"email": "rani.pelapor@example.test"
+			},
+			"evidence": null,
+			"reason_template": "Halaman di proyek ini meniru layanan lain untuk mengambil data pengunjungnya.",
+			"appeal": null,
+			"resolution": null,
+			"resolved_by": null,
+			"duplicate_of": null,
+			"workspace": {
+				"id": "01a2a386-8c80-7560-a4e6-a1458c9b34ff",
+				"name": "Tim Promo",
+				"type": "team"
+			},
+			"owners": [
+				{
+					"id": 3,
+					"name": "Dimas Pemilik",
+					"username": "user-43229",
+					"projects": [
+						{
+							"id": "01a2a386-8c96-7c7e-a8f6-e5473906c264",
+							"name": "Bank Masuk",
+							"slug": "bank-masuk",
+							"status": "active",
+							"workspace": {
+								"id": "01a2a386-8c80-7560-a4e6-a1458c9b34ff",
+								"name": "Tim Promo",
+								"type": "team"
+							}
+						},
+						{
+							"id": "01a2a386-8c98-7420-9f0d-97d5d9b2b874",
+							"name": "Bank Verifikasi",
+							"slug": "bank-verifikasi",
+							"status": "active",
+							"workspace": {
+								"id": "01a2a386-8c80-7560-a4e6-a1458c9b34ff",
+								"name": "Tim Promo",
+								"type": "team"
+							}
+						},
+						{
+							"id": "01a2a386-8c9d-7266-87dd-1948127866d7",
+							"name": "Blog Dimas",
+							"slug": "blog-dimas",
+							"status": "suspended",
+							"workspace": {
+								"id": "01a2a386-8c71-7e0c-be40-0ac698cce572",
+								"name": "Santiago Erdman",
+								"type": "personal"
+							}
+						}
+					]
+				}
+			],
+			"domains": [
+				{
+					"id": "01a2a386-8ca1-7cc0-b7a2-d042dfc4c2b4",
+					"hostname": "www.bvg2rr6yhw.com",
+					"status": "verified",
+					"admin_disabled": false
+				}
+			],
+			"buckets": [
+				{
+					"id": "01a2a386-8cac-73d2-ae22-d6c120e97c1b",
+					"name": "unggahan",
+					"status": "ready"
+				}
+			],
+			"valkeys": [
+				{
+					"id": "01a2a386-8cb2-7f1e-897a-302ee894f4eb",
+					"name": "sesi",
+					"status": "ready"
+				}
+			],
+			"events": [
+				{
+					"id": 1,
+					"type": "submitted",
+					"actor": null,
+					"note": null,
+					"metadata": null,
+					"created_at": "2026-12-23T14:05:00+00:00"
+				},
+				{
+					"id": 3,
+					"type": "triaged",
+					"actor": {
+						"id": 1,
+						"name": "Bagus Admin"
+					},
+					"note": "Sudah kulihat.",
+					"metadata": {
+						"severity": "high",
+						"project_id": "01a2a386-8c96-7c7e-a8f6-e5473906c264"
+					},
+					"created_at": "2026-12-23T14:10:00+00:00"
+				}
+			]
+		}
+	}
+}

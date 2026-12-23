@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Tidak ada penangguhan yang bisa dibanding di proyek ini. Muat ulang halamannya. Kalau proyeknya masih ditangguhkan, kirim email ke admin Sakala.",
+		"code": "APPEAL_NOT_AVAILABLE"
+	}
+}

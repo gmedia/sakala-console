@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Isi alamat web yang lengkap, misalnya https://nama.sakala.app/halaman.",
+		"errors": {
+			"target_url": ["Isi alamat web yang lengkap, misalnya https://nama.sakala.app/halaman."]
+		}
+	}
+}

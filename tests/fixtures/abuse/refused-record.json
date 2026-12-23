@@ -1,0 +1,12 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kolom target url wajib diisi saat proyek kosong. (dan 1 kesalahan lainnya)",
+		"errors": {
+			"target_url": ["Kolom target url wajib diisi saat proyek kosong."],
+			"reporter_email": [
+				"Kolom reporter email harus berupa alamat email, misalnya nama@contoh.com."
+			]
+		}
+	}
+}

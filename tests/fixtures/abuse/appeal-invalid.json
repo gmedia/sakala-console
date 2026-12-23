@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kolom pesan paling banyak 2000 karakter.",
+		"errors": {
+			"message": ["Kolom pesan paling banyak 2000 karakter."]
+		}
+	}
+}

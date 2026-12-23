@@ -1,0 +1,9 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Pilih laporan lain yang bukan duplikat.",
+		"errors": {
+			"duplicate_of": ["Pilih laporan lain yang bukan duplikat."]
+		}
+	}
+}

@@ -1,0 +1,139 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"report": {
+				"id": "01a2a386-94e9-7568-bd45-fe69029f1792",
+				"reference": "LP-9Q3PZEFDMP",
+				"source": "appeal",
+				"category": "phishing",
+				"status": "dismissed",
+				"severity": null,
+				"target_url": null,
+				"target_host": null,
+				"project": {
+					"id": "01a2a386-945c-7e14-bc30-b199786eab01",
+					"name": "Bank Masuk",
+					"slug": "bank-masuk",
+					"status": "suspended"
+				},
+				"workspace_id": "01a2a386-944c-7933-948a-8181131b2b58",
+				"occurrences": 1,
+				"first_seen_at": "2026-12-23T14:15:00+00:00",
+				"last_seen_at": "2026-12-23T14:15:00+00:00",
+				"has_reporter_contact": false,
+				"assigned_to": {
+					"id": 1,
+					"name": "Bagus Admin"
+				},
+				"resolved_at": "2026-12-23T14:45:00+00:00",
+				"created_at": "2026-12-23T14:15:00+00:00"
+			},
+			"description": "Ini tugas kuliah.",
+			"reporter": {
+				"name": null,
+				"email": null
+			},
+			"evidence": null,
+			"reason_template": "Halaman di proyek ini meniru layanan lain untuk mengambil data pengunjungnya.",
+			"appeal": {
+				"appellant": {
+					"id": 3,
+					"name": "Olen Graham"
+				},
+				"decision": "upheld",
+				"suspension": {
+					"reason": "Jaringan phishing.",
+					"suspended_at": "2026-12-23T14:05:00+00:00",
+					"suspended_by": {
+						"id": 1,
+						"name": "Bagus Admin"
+					}
+				},
+				"suspended_by_you": true
+			},
+			"resolution": "Halamannya masih meniru bank. Hapus dulu, lalu ajukan lagi.",
+			"resolved_by": {
+				"id": 1,
+				"name": "Bagus Admin"
+			},
+			"duplicate_of": null,
+			"workspace": {
+				"id": "01a2a386-944c-7933-948a-8181131b2b58",
+				"name": "Tim Promo",
+				"type": "team"
+			},
+			"owners": [
+				{
+					"id": 2,
+					"name": "Dimas Pemilik",
+					"username": "user-56812",
+					"projects": [
+						{
+							"id": "01a2a386-945c-7e14-bc30-b199786eab01",
+							"name": "Bank Masuk",
+							"slug": "bank-masuk",
+							"status": "suspended",
+							"workspace": {
+								"id": "01a2a386-944c-7933-948a-8181131b2b58",
+								"name": "Tim Promo",
+								"type": "team"
+							}
+						},
+						{
+							"id": "01a2a386-945e-7893-8273-fbb2cf86bc7c",
+							"name": "Bank Verifikasi",
+							"slug": "bank-verifikasi",
+							"status": "active",
+							"workspace": {
+								"id": "01a2a386-944c-7933-948a-8181131b2b58",
+								"name": "Tim Promo",
+								"type": "team"
+							}
+						},
+						{
+							"id": "01a2a386-9462-70b8-8194-db6be2a3a994",
+							"name": "Blog Dimas",
+							"slug": "blog-dimas",
+							"status": "suspended",
+							"workspace": {
+								"id": "01a2a386-943a-7e8f-b4e1-459b7fa48508",
+								"name": "Aurore Effertz",
+								"type": "personal"
+							}
+						}
+					]
+				}
+			],
+			"domains": [],
+			"buckets": [],
+			"valkeys": [],
+			"events": [
+				{
+					"id": 2,
+					"type": "submitted",
+					"actor": null,
+					"note": null,
+					"metadata": null,
+					"created_at": "2026-12-23T14:15:00+00:00"
+				},
+				{
+					"id": 3,
+					"type": "appeal_upheld",
+					"actor": {
+						"id": 1,
+						"name": "Bagus Admin"
+					},
+					"note": "Halamannya masih meniru bank. Hapus dulu, lalu ajukan lagi.",
+					"metadata": {
+						"project_id": "01a2a386-945c-7e14-bc30-b199786eab01",
+						"project_control_request_id": 1,
+						"decider_suspended": true,
+						"decider_is_appellant": false
+					},
+					"created_at": "2026-12-23T14:45:00+00:00"
+				}
+			]
+		}
+	}
+}

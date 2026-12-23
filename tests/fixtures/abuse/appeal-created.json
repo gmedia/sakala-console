@@ -1,0 +1,19 @@
+{
+	"status": 201,
+	"body": {
+		"data": {
+			"id": "01a2a386-9175-7256-92cf-472bf176aca1",
+			"reference": "LP-KNWJ338G7B",
+			"decision": null,
+			"message": "Ini tugas kuliah keamanan.\nHalamannya sudah kuhapus.",
+			"appellant": {
+				"id": 4,
+				"name": "Eka Anggota"
+			},
+			"decision_message": null,
+			"decided_at": null,
+			"suspended_at": "2026-12-23T14:12:00+00:00",
+			"created_at": "2026-12-23T14:32:00+00:00"
+		}
+	}
+}

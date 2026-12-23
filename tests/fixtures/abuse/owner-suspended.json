@@ -1,0 +1,22 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"project_id": "01a2a386-945c-7e14-bc30-b199786eab01",
+				"slug": "bank-masuk",
+				"outcome": "suspended"
+			},
+			{
+				"project_id": "01a2a386-945e-7893-8273-fbb2cf86bc7c",
+				"slug": "bank-verifikasi",
+				"outcome": "failed"
+			},
+			{
+				"project_id": "01a2a386-9462-70b8-8194-db6be2a3a994",
+				"slug": "blog-dimas",
+				"outcome": "already_suspended"
+			}
+		]
+	}
+}
