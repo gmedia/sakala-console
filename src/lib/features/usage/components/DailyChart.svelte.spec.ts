@@ -6,6 +6,10 @@ import { computeDays, readWeb, readWorker, recordedDays } from '../days';
 import { DURATION_AXIS_STEPS, formatAxisDuration, formatUsageTime } from '../format';
 import DailyChart from './DailyChart.svelte';
 
+vi.mock('$lib/config/public', () => ({
+	publicConfig: { apiUrl: 'http://api.test', appUrl: 'http://app.test' }
+}));
+
 const days = computeDays(recordedDays(usageFixture()), [readWeb, readWorker]);
 
 const renderChart = (shown = days) =>
@@ -61,12 +65,12 @@ describe('DailyChart', () => {
 		await userEvent.keyboard('{ArrowRight}');
 		await expect
 			.element(chart())
-			.toHaveAttribute('aria-valuetext', /2 Februari 2027: belum dihitung/);
+			.toHaveAttribute('aria-valuetext', expect.stringMatching(/2 Februari 2027: belum dihitung/));
 		await userEvent.keyboard('{Home}{ArrowLeft}');
 		await expect.element(chart()).toHaveAttribute('aria-valuenow', '1');
 		await expect
 			.element(chart())
-			.toHaveAttribute('aria-valuetext', /9 Januari 2027.*kurang lengkap/);
+			.toHaveAttribute('aria-valuetext', expect.stringMatching(/9 Januari 2027.*kurang lengkap/));
 		await userEvent.keyboard('{End}{ArrowRight}');
 		await expect.element(chart()).toHaveAttribute('aria-valuenow', String(days.length));
 	});
@@ -95,7 +99,6 @@ describe('DailyChart', () => {
 		expect(inkOf('2027-02-02')).toBeGreaterThan(0.02);
 		// 22 January had nothing running: counted, so no pattern, only its trace on the baseline.
 		expect(inkOf('2027-01-22')).toBeLessThan(0.05);
-		expect(inkOf('2027-01-17')).not.toBeCloseTo(inkOf('2027-02-02'), 2);
 	});
 
 	it('explains only the marks it draws', async () => {

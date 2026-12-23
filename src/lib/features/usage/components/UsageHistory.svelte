@@ -22,6 +22,7 @@
 		type StorageKind
 	} from '../days';
 	import {
+		asWholeDayContainers,
 		DURATION_AXIS_STEPS,
 		formatAxisDuration,
 		formatCount,
@@ -102,7 +103,15 @@
 	function timeSummary(chartDays: readonly ChartDay[]): string {
 		const peak = peakDay(chartDays);
 		if (!peak) return '';
-		return `Paling lama ${formatUsageTime(dayTotal(peak))} pada ${formatDay(peak.day)}.`;
+		return `Paling banyak ${formatUsageTime(dayTotal(peak))} pada ${formatDay(peak.day)}.`;
+	}
+
+	function containerSummary(chartDays: readonly ChartDay[]): string {
+		const peak = peakDay(chartDays);
+		const equal = peak && asWholeDayContainers(dayTotal(peak));
+		return equal
+			? `${timeSummary(chartDays).slice(0, -1)}, setara ${equal}.`
+			: timeSummary(chartDays);
 	}
 
 	function sizeSummary(chartDays: readonly ChartDay[]): string {
@@ -213,7 +222,7 @@
 					<UsageChartCard
 						id="containers"
 						title={CHARTS.containers.title}
-						summary={timeSummary(containerDays)}
+						summary={containerSummary(containerDays)}
 						days={containerDays}
 						series={containerSeries}
 						formatValue={formatUsageTime}

@@ -8,6 +8,7 @@
 	import { bucketHref } from '$lib/features/buckets/routes';
 	import StorageBar from '$lib/features/databases/components/StorageBar.svelte';
 	import { valkeyHref } from '$lib/features/valkeys/routes';
+	import { cn } from '$lib/utils/cn';
 	import { USAGE_COPY } from '../copy';
 	import { quotaGroups, quotaSummary, type QuotaRow } from '../quotas';
 
@@ -68,11 +69,22 @@
 		{/if}
 	</div>
 
-	<div class="grid min-w-0 gap-x-8 gap-y-6 lg:grid-cols-3">
+	<div class="grid min-w-0 gap-x-8 gap-y-6 lg:grid-cols-3 lg:grid-rows-[auto_1fr]">
 		{#each groups as group (group.id)}
-			<div class="flex min-w-0 flex-col gap-4">
+			<!-- Storage has the most rows, so it takes the two columns beside the others. -->
+			<div
+				class={cn(
+					'flex min-w-0 flex-col gap-4',
+					group.id === 'storage' && 'lg:col-span-2 lg:col-start-2 lg:row-span-2 lg:row-start-1'
+				)}
+			>
 				<h3 class="text-sm font-semibold text-primary-dark">{group.title}</h3>
-				<ul class="flex min-w-0 flex-col gap-4">
+				<ul
+					class={cn(
+						'grid min-w-0 content-start gap-x-8 gap-y-4',
+						group.id === 'storage' && 'sm:grid-cols-2'
+					)}
+				>
 					{#each group.rows as row (row.id)}
 						{@const href = resourceHref(row)}
 						<li class="flex min-w-0 flex-col gap-1.5" data-testid={`quota-${row.kind}`}>

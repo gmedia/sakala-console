@@ -117,7 +117,7 @@ describe('days', () => {
 		await expect
 			.element(page.getByTestId('usage-totals'))
 			.toHaveTextContent(
-				/Container web\s+paling sedikit\s+1\.025 jam\s+Container worker\s+paling sedikit\s+374 jam\s+Job terjadwal\s+paling sedikit\s+5 jam 44 menit\s+Build\s+paling sedikit\s+1 jam 3 menit/
+				/Container web\s*paling sedikit\s*1\.025 jam\s*Container worker\s*paling sedikit\s*374 jam\s*Job terjadwal\s*paling sedikit\s*5 jam 44 menit\s*Build\s*paling sedikit\s*1 jam 3 menit/
 			);
 		await expect
 			.element(page.getByTestId('usage-counted'))
@@ -144,7 +144,9 @@ describe('days', () => {
 		}
 		await expect
 			.element(chart('containers'))
-			.toHaveAccessibleDescription('Paling lama 83 jam 53 menit pada 30 Jan.');
+			.toHaveAccessibleDescription(
+				'Paling banyak 83 jam 53 menit pada 30 Jan, setara 3,5 container menyala seharian.'
+			);
 		await expect
 			.element(chart('database'))
 			.toHaveAccessibleDescription('Terakhir 372 MB pada 1 Feb, paling besar di rentang ini.');
@@ -153,7 +155,7 @@ describe('days', () => {
 	it('has every day as a table row, where a missing figure is a dash and not a zero', async () => {
 		await show();
 		await chart('bucket').getByText('Lihat sebagai tabel').click();
-		const row = (day: string) => chart('bucket').getByRole('row', { name: day });
+		const row = (day: string) => chart('bucket').getByRole('row', { name: new RegExp(`^${day}`) });
 
 		await expect.element(row('22 Jan')).toHaveTextContent(/22 Jan\s*0 B\s*$/);
 		await expect.element(row('19 Jan')).toHaveTextContent(/–\s*tidak ada angka\s*Belum ada bucket/);

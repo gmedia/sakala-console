@@ -18,7 +18,7 @@ export const USAGE_COPY = {
 		raiseLink: 'Kirim permintaan',
 		raiseSeat: 'Batas ruang kelas mengikuti kelasnya. Kalau butuh lebih, hubungi pengajar.',
 		raiseSeatStaff: 'Batas ruang ini mengikuti pengaturan kelas.',
-		raiseViewer: 'Kamu pengamat di sini, jadi minta anggota workspace yang merapikannya.'
+		raiseViewer: 'Kamu pengamat di sini, jadi minta pemilik atau anggota workspace merapikannya.'
 	},
 	history: {
 		title: 'Pemakaian per hari',

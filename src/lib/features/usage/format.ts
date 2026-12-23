@@ -41,6 +41,19 @@ export function formatUsageTime(totalSeconds: number): string {
 	return `${formatCount(Math.round(seconds / SECONDS_PER_HOUR))} jam`;
 }
 
+const SECONDS_PER_DAY = 24 * SECONDS_PER_HOUR;
+const oneDecimal = new Intl.NumberFormat('id-ID', { maximumFractionDigits: 1 });
+
+/**
+ * More hours than a day has reads as a mistake until it is said as containers: `3,5 container
+ * menyala seharian`. `null` for a day that needs no such help.
+ */
+export function asWholeDayContainers(seconds: number): string | null {
+	return seconds > SECONDS_PER_DAY
+		? `${oneDecimal.format(seconds / SECONDS_PER_DAY)} container menyala seharian`
+		: null;
+}
+
 /** The same steps shortened for an axis, where only whole units are ever ticked: `24 jam`, `10 mnt`. */
 export function formatAxisDuration(seconds: number): string {
 	if (seconds === 0) return '0';

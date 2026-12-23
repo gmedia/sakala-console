@@ -38,7 +38,7 @@
 	const advice = $derived.by(() => {
 		if (isSeat) return { text: canAct ? COPY.raiseSeat : COPY.raiseSeatStaff };
 		if (!canAct) return { text: COPY.raiseViewer };
-		 
+
 		return {
 			text: COPY.raise,
 			link: { label: COPY.raiseLink, href: resolve(feedbackPath('/feedback', {}) as '/feedback') }

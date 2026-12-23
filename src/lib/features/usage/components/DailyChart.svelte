@@ -55,6 +55,8 @@
 	/** Least room between two dates on the axis, in CSS px. */
 	const DATE_SPACE_PX = 56;
 	const VALUE_SPACE_PX = 32;
+	/** Ticks and one line of dates; uPlot keeps nearly twice that. */
+	const DATE_AXIS_PX = 30;
 	const PAGE_STEP = 7;
 	const GAP_ORDER = ['incomplete', 'missed', 'pending', 'unknown', 'none'] as const;
 
@@ -158,6 +160,7 @@
 					...axis,
 					grid: { show: false },
 					space: DATE_SPACE_PX,
+					size: DATE_AXIS_PX,
 					incrs: [1, 2, 3, 5, 7, 10, 14, 15, 30],
 					values: (_plot, splits) =>
 						splits.map((split) => (current[split] ? formatDay(current[split].day) : ''))
