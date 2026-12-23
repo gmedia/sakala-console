@@ -989,7 +989,7 @@ test.describe('a session that ends mid-way', () => {
 		// the redirect can match two elements, and a strict-mode violation fails at
 		// once instead of retrying.
 		await expect(page).toHaveURL(/\/login\?returnTo=%2Fsettings%3Ftab%3Daccount$/);
-		await expect(page.getByRole('status')).toHaveText('Sesi kamu berakhir, silakan masuk lagi.');
+		await expect(page.getByRole('status')).toContainText('Sesi kamu berakhir, silakan masuk lagi.');
 
 		await page.getByLabel('Email').fill('rani@sakala.local');
 		await page.getByLabel('Kata sandi', { exact: true }).fill('kata-sandi-benar');

@@ -58,6 +58,9 @@ const parsers: Record<string, (body: unknown) => unknown> = {
 	'overview-custom': parseAdminOverview,
 	users: parseAdminUsers,
 	'user-detail': parseAdminUserDetail,
+	'users-two-factor': parseAdminUsers,
+	'user-detail-two-factor': parseAdminUserDetail,
+	'user-two-factor-reset': parseAdminUser,
 	'user-role': parseAdminUser,
 	'user-team-limit': parseAdminUser,
 	'user-limit-profile': parseAdminWorkspace,
@@ -102,6 +105,20 @@ describe('admin schemas against real API responses', () => {
 			expect(() => parse(body)).not.toThrow();
 		});
 	}
+
+	it('reads who has two-factor authentication, and an API that does not say', () => {
+		const { data } = fixture('users-two-factor').body as { data: Record<string, unknown>[] };
+		const [bima, , sari] = parseAdminUsers(fixture('users-two-factor').body).data;
+		expect(bima).toMatchObject({
+			two_factor_enabled: true,
+			two_factor_enabled_at: '2026-12-23T04:30:00+00:00'
+		});
+		expect(sari).toMatchObject({ two_factor_enabled: false, two_factor_enabled_at: null });
+
+		const { two_factor_enabled, two_factor_enabled_at, ...older } = data[0];
+		expect([two_factor_enabled, two_factor_enabled_at]).not.toContain(undefined);
+		expect(parseAdminUser({ data: older }).two_factor_enabled).toBeUndefined();
+	});
 
 	it('covers every successful fixture, so a new capture cannot go unchecked', () => {
 		const successful = Object.entries(fixtures)

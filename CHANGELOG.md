@@ -7,6 +7,12 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 ### Added
 
 - Two-factor authentication (requires gmedia/sakala-api#278 with `SAKALA_TWO_FACTOR_ENABLED`; hidden while it is off and the account has not enrolled). "Verifikasi dua langkah" on Akun dan keamanan turns it on with a QR code drawn in the browser or a typed key, shows ten recovery codes once to copy or download, makes new ones, and turns it off. An account that uses it answers `/login/verifikasi` after its password, GitHub, or Google, with an app code or a recovery code, and still lands on the page it wanted. Sensitive steps ask for a fresh confirmation in one reusable dialog (`StepUpDialog`).
+- Two-factor authentication for admins and API tokens (requires gmedia/sakala-api#285, types exported from sakala-api main a9bc30a; an older API behaves as before). While the server offers it, an admin who has not turned it on gets one page instead of the admin area, which leads to turning it on and back to the page they wanted; the account settings no longer offer to turn it off and say why. Creating and regenerating an API token, changing a role, and resetting someone's second factor ask for a fresh confirmation and then go on, with the form or reason kept. The admin user list and detail show who has it on and since when, and "Reset verifikasi" removes it for an owner who lost their phone and codes, with a reason and a reminder to verify the person first.
+
+### Fixed
+
+- An admin page whose session ended goes to the login page and back, like every other page, instead of showing the error in place. The login page also says that a changed password or account security ends a session.
+- The notice that recovery codes were never shown no longer appears for codes that were never made, and stays when trying again is cancelled. Logging in again as a confirmation offers only the providers linked to the account.
 
 ## [0.17.0] - 2026-12-23
 

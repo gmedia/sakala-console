@@ -1,0 +1,7 @@
+{
+	"status": 403,
+	"body": {
+		"message": "Akun admin wajib memakai verifikasi dua langkah. Aktifkan dulu di pengaturan akun, lalu buka lagi halaman ini.",
+		"code": "TWO_FACTOR_REQUIRED_FOR_ADMIN"
+	}
+}

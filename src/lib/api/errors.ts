@@ -310,7 +310,7 @@ export const API_TOKEN_ERROR_CODES = {
 /**
  * Refusals of two-factor authentication (TwoFactorRuleException in sakala-api,
  * docs/AUTHENTICATION.md#verifikasi-dua-langkah). A step-up is asked for with
- * `REAUTHENTICATION_REQUIRED` and `methods`, read through `parseStepUpMethods()` in
+ * `REAUTHENTICATION_REQUIRED` and `methods`, read through `parseStepUpRequest()` in
  * `api/resources/two-factor.ts`.
  */
 export const TWO_FACTOR_ERROR_CODES = {
@@ -322,8 +322,16 @@ export const TWO_FACTOR_ERROR_CODES = {
 	enrolmentExpired: 'TWO_FACTOR_ENROLMENT_EXPIRED',
 	/** 409: enrolling while it is already on. */
 	alreadyEnabled: 'TWO_FACTOR_ALREADY_ENABLED',
-	/** 409: managing it while it is off. */
-	notEnabled: 'TWO_FACTOR_NOT_ENABLED'
+	/** 409: managing it, or an admin resetting it, while it is off. */
+	notEnabled: 'TWO_FACTOR_NOT_ENABLED',
+	/** 403 on every admin route: this admin has to turn it on first. */
+	requiredForAdmin: 'TWO_FACTOR_REQUIRED_FOR_ADMIN',
+	/** 409: turning it off on an account that must have it (`required`). */
+	disableRefused: 'TWO_FACTOR_DISABLE_REFUSED',
+	/** 409: an admin resetting their own account. */
+	selfReset: 'TWO_FACTOR_SELF_RESET',
+	/** 409: an admin resetting another admin, whose role has to go first. */
+	resetTargetIsAdmin: 'TWO_FACTOR_RESET_TARGET_IS_ADMIN'
 } as const;
 
 export type ValidationErrors = Record<string, string[]>;

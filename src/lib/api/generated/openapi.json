@@ -7,7 +7,7 @@
     },
     "servers": [
         {
-            "url": "http://api.sakala.localhost:8000/api"
+            "url": "http://localhost/api"
         }
     ],
     "paths": {
@@ -1908,7 +1908,7 @@
             },
             "post": {
                 "operationId": "v1.app.api-tokens.store",
-                "summary": "Create a token bound to one workspace. The response carries the plaintext once; it cannot be read again. The\naccount is told in-app, and by email while email delivery is on",
+                "summary": "Create a token bound to one workspace. The response carries the plaintext once; it cannot be read again. The\naccount is told in-app, and by email while email delivery is on. An account with two-factor authentication needs a\nrecent login or confirmation",
                 "tags": [
                     "ApiToken"
                 ],
@@ -1955,6 +1955,63 @@
                                     },
                                     "required": [
                                         "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.\n\nAuthorization error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.",
+                                                    "enum": [
+                                                        "REAUTHENTICATION_REQUIRED"
+                                                    ]
+                                                },
+                                                "methods": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "providers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "methods",
+                                                "providers"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        }
                                     ]
                                 }
                             }
@@ -2055,9 +2112,6 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
                     }
                 }
             },
@@ -2099,7 +2153,7 @@
         "/v1/app/api-tokens/{apiToken}/regenerate": {
             "post": {
                 "operationId": "v1.app.api-tokens.regenerate",
-                "summary": "Give the token a new plaintext; the old one stops working at once. Name, scopes, and workspace stay, and the\nexpiry restarts from now. The response carries the new plaintext once",
+                "summary": "Give the token a new plaintext; the old one stops working at once. Name, scopes, and workspace stay, and the\nexpiry restarts from now. The response carries the new plaintext once. An account with two-factor authentication\nneeds a recent login or confirmation",
                 "tags": [
                     "ApiToken"
                 ],
@@ -2155,6 +2209,63 @@
                                     },
                                     "required": [
                                         "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.\n\nAuthorization error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.",
+                                                    "enum": [
+                                                        "REAUTHENTICATION_REQUIRED"
+                                                    ]
+                                                },
+                                                "methods": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "providers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "methods",
+                                                "providers"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        }
                                     ]
                                 }
                             }
@@ -2222,14 +2333,11 @@
                             }
                         }
                     },
-                    "404": {
-                        "$ref": "#/components/responses/ModelNotFoundException"
-                    },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
                     },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     }
                 }
             }
@@ -11660,6 +11768,14 @@
                             "type": "string",
                             "pattern": "^[a-z][a-z0-9-]*$",
                             "maxLength": 30
+                        }
+                    },
+                    {
+                        "name": "source",
+                        "in": "query",
+                        "description": "`build` sends the build log alone, without what the app and its scheduled runs printed. All lines when absent.",
+                        "schema": {
+                            "$ref": "#/components/schemas/DeploymentLogSource"
                         }
                     }
                 ],
@@ -23056,7 +23172,7 @@
             },
             "delete": {
                 "operationId": "v1.auth.two-factor.destroy",
-                "description": "Ends every session of the account, this one included, and revokes all of its API tokens: sign in again\nafterwards. Needs a recent login or confirmation.",
+                "description": "Ends every session of the account, this one included, and revokes all of its API tokens: sign in again\nafterwards. Needs a recent login or confirmation. Refused for an account that must have it (`required`).",
                 "summary": "Turn two-factor authentication off",
                 "tags": [
                     "TwoFactor"
@@ -23088,7 +23204,55 @@
                         "$ref": "#/components/responses/RecentAuthenticationRequiredException"
                     },
                     "409": {
-                        "$ref": "#/components/responses/TwoFactorNotEnabledException"
+                        "description": "Two-factor authentication is required for this account, so it cannot be turned off.\n\nTwo-factor authentication is not on for this account.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "Two-factor authentication is required for this account, so it cannot be turned off.",
+                                                    "enum": [
+                                                        "TWO_FACTOR_DISABLE_REFUSED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "Two-factor authentication is not on for this account.",
+                                                    "enum": [
+                                                        "TWO_FACTOR_NOT_ENABLED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -23858,7 +24022,7 @@
         "/v1/admin/users/{user}/role": {
             "patch": {
                 "operationId": "user.updateRole",
-                "description": "Answers 409 `ADMIN_SELF_DEMOTION` when demoting yourself and `LAST_ADMIN` when it would leave no admin. Setting\nthe role a user already has changes nothing and records nothing.",
+                "description": "Answers 409 `ADMIN_SELF_DEMOTION` when demoting yourself and `LAST_ADMIN` when it would leave no admin. Setting\nthe role a user already has changes nothing and records nothing. An admin with two-factor authentication needs a\nrecent login or confirmation: a new admin could do whatever this one had to confirm.",
                 "summary": "Promote a user to admin or demote an admin",
                 "tags": [
                     "User"
@@ -23922,11 +24086,65 @@
                             }
                         }
                     },
+                    "403": {
+                        "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.\n\nAuthorization error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.",
+                                                    "enum": [
+                                                        "REAUTHENTICATION_REQUIRED"
+                                                    ]
+                                                },
+                                                "methods": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "providers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "methods",
+                                                "providers"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
                     "404": {
                         "$ref": "#/components/responses/ModelNotFoundException"
-                    },
-                    "403": {
-                        "$ref": "#/components/responses/AuthorizationException"
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
@@ -24092,6 +24310,213 @@
                     },
                     "401": {
                         "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "422": {
+                        "$ref": "#/components/responses/ValidationException"
+                    }
+                }
+            }
+        },
+        "/v1/admin/users/{user}/two-factor/reset": {
+            "post": {
+                "operationId": "user.resetTwoFactor",
+                "description": "Ends every session of the account, revokes its API tokens, and tells the owner in-app and by email. Needs a\nrecent login or confirmation of the admin (`POST /api/v1/auth/confirm`). Not for the own account, and not for\nanother admin before their role is taken away.",
+                "summary": "Remove a user's two-factor authentication, for an owner who lost the device and the recovery codes",
+                "tags": [
+                    "User"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "path",
+                        "required": true,
+                        "description": "The user ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "requestBody": {
+                    "required": true,
+                    "content": {
+                        "application/json": {
+                            "schema": {
+                                "$ref": "#/components/schemas/ResetUserTwoFactorRequest"
+                            }
+                        }
+                    }
+                },
+                "responses": {
+                    "200": {
+                        "description": "`AdminUserResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/AdminUserResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.\n\nAuthorization error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.",
+                                                    "enum": [
+                                                        "REAUTHENTICATION_REQUIRED"
+                                                    ]
+                                                },
+                                                "methods": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "providers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "methods",
+                                                "providers"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Admins cannot reset their own two-factor authentication.\n\nThe account is an admin. Take the admin role away first, and give it back after its owner enrolled again.\n\nTwo-factor authentication is not on for this account.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "Admins cannot reset their own two-factor authentication.",
+                                                    "enum": [
+                                                        "TWO_FACTOR_SELF_RESET"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The account is an admin. Take the admin role away first, and give it back after its owner enrolled again.",
+                                                    "enum": [
+                                                        "TWO_FACTOR_RESET_TARGET_IS_ADMIN"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "Two-factor authentication is not on for this account.",
+                                                    "enum": [
+                                                        "TWO_FACTOR_NOT_ENABLED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
@@ -29993,6 +30418,17 @@
                             "null"
                         ]
                     },
+                    "two_factor_enabled": {
+                        "type": "boolean",
+                        "description": "Whether signing in needs a second factor."
+                    },
+                    "two_factor_enabled_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "Since when, or null while it is off."
+                    },
                     "max_owned_teams": {
                         "type": [
                             "integer",
@@ -30026,6 +30462,8 @@
                     "onboarding_source",
                     "onboarding_completed_at",
                     "last_login_at",
+                    "two_factor_enabled",
+                    "two_factor_enabled_at",
                     "max_owned_teams",
                     "created_at"
                 ],
@@ -30820,7 +31258,7 @@
                                                         "string",
                                                         "null"
                                                     ],
-                                                    "description": "Additive within protocol revision 4 (ADR-022): only on worker\ncontainers, whose samples WorkloadMetricsData drops for now.",
+                                                    "description": "Additive within protocol revision 4 (ADR-022): only on worker\ncontainers, stored under that name.",
                                                     "pattern": "^[a-z][a-z0-9-]*$",
                                                     "maxLength": 30
                                                 }
@@ -34890,6 +35328,14 @@
                     "recorded_at"
                 ],
                 "title": "DeploymentLogResource"
+            },
+            "DeploymentLogSource": {
+                "type": "string",
+                "description": "Which lines of a deployment's log a reader asks for. `build` is the build, the release command, and the deployment's own notices: not what a running container or a scheduled run printed.\n",
+                "enum": [
+                    "build"
+                ],
+                "title": "DeploymentLogSource"
             },
             "DeploymentResource": {
                 "type": "object",
@@ -40200,6 +40646,20 @@
                 ],
                 "title": "ResetPasswordRequest"
             },
+            "ResetUserTwoFactorRequest": {
+                "type": "object",
+                "properties": {
+                    "reason": {
+                        "type": "string",
+                        "description": "Why the admin is doing this. Stored in the audit event.",
+                        "maxLength": 500
+                    }
+                },
+                "required": [
+                    "reason"
+                ],
+                "title": "ResetUserTwoFactorRequest"
+            },
             "RespondWorkspaceInvitationRequest": {
                 "type": "object",
                 "properties": {
@@ -41871,6 +42331,10 @@
                         "type": "boolean",
                         "description": "Whether an account may enrol here (SAKALA_TWO_FACTOR_ENABLED)."
                     },
+                    "required": {
+                        "type": "boolean",
+                        "description": "Whether this account must have it: an admin, while `available` is true. It then cannot be turned off, and admin routes answer `403 TWO_FACTOR_REQUIRED_FOR_ADMIN` until `enabled` is true."
+                    },
                     "enabled": {
                         "type": "boolean",
                         "description": "Whether this account signs in with a second factor, also while `available` is false."
@@ -41894,6 +42358,7 @@
                 },
                 "required": [
                     "available",
+                    "required",
                     "enabled",
                     "confirmed_at",
                     "recovery_codes_generated_at",
@@ -43698,7 +44163,7 @@
                 }
             },
             "RecentAuthenticationRequiredException": {
-                "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in at the provider again.",
+                "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.",
                 "content": {
                     "application/json": {
                         "schema": {
@@ -43710,7 +44175,7 @@
                                 },
                                 "code": {
                                     "type": "string",
-                                    "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in at the provider again.",
+                                    "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.",
                                     "enum": [
                                         "REAUTHENTICATION_REQUIRED"
                                     ]
@@ -43720,12 +44185,19 @@
                                     "items": {
                                         "type": "string"
                                     }
+                                },
+                                "providers": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
                                 }
                             },
                             "required": [
                                 "message",
                                 "code",
-                                "methods"
+                                "methods",
+                                "providers"
                             ]
                         }
                     }

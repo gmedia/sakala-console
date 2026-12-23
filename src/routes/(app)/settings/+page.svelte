@@ -17,6 +17,7 @@
 	} from '$lib/features/settings/tabs';
 	import ApiTokensTab from '$lib/features/api-tokens/components/ApiTokensTab.svelte';
 	import RevokeAllApiTokensSection from '$lib/features/api-tokens/components/RevokeAllApiTokensSection.svelte';
+	import { ADMIN_RETURN_PARAM, adminReturnPath } from '$lib/features/two-factor/admin-return';
 	import { apiTokensEnabled } from '$lib/features/api-tokens/presentation';
 	import CampusSettingsTab from '$lib/features/campus/components/CampusSettingsTab.svelte';
 	import CampusReleaseSection from '$lib/features/campus/components/CampusReleaseSection.svelte';
@@ -105,7 +106,9 @@
 		{:else if activeTab === 'profile'}
 			<ProfilePanel />
 		{:else if activeTab === 'account'}
-			<AccountSettingsTab />
+			<AccountSettingsTab
+				adminReturn={adminReturnPath(page.url.searchParams.get(ADMIN_RETURN_PARAM))}
+			/>
 		{:else if activeTab === 'campus'}
 			<CampusSettingsTab />
 		{:else if activeTab === 'api-tokens'}

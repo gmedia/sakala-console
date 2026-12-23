@@ -6,7 +6,7 @@ import { clearPendingOAuthProvider, loginPathWithReturnTo } from '$lib/features/
 import { disconnectEcho } from '$lib/realtime/echo';
 import { noteSessionEnded } from './session-notice';
 
-const PROTECTED_ROUTE_GROUPS = ['/(app)', '/(onboarding)'];
+const PROTECTED_ROUTE_GROUPS = ['/(app)', '/(onboarding)', '/(admin)'];
 
 let redirecting = false;
 

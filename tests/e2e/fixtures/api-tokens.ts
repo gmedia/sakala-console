@@ -55,6 +55,14 @@ export async function mockApiTokensApi(page: Page, workspaces: Workspace[]) {
 			return fulfill(route, { status: 204, body: null });
 		}
 
+		if (path.endsWith('/regenerate')) {
+			const token = tokens.find((item) => item.id === id);
+			return fulfill(route, {
+				status: 200,
+				body: { data: { plain_text_token: MOCK_PLAINTEXT, token } }
+			});
+		}
+
 		const input = body as { name: string; workspace_id: string; scopes: string[] };
 		const workspace = workspaces.find((item) => item.id === input.workspace_id);
 		const token: Token = {

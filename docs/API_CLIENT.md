@@ -407,4 +407,5 @@ Akses ditentukan API. Console menampilkan menu "Area admin" dan membuka `/admin/
 - `409` tanpa `code` (state proyek tidak mengizinkan) ditampilkan dengan pesan API. `409 LIMIT_PROFILE_IN_USE` menautkan ke daftar workspace yang memakai profil itu.
 - Token node dari `POST agents` dan `POST agents/{id}/rotate` hanya disimpan di state dialog, tidak di cache query (mutasinya `gcTime: 0` dan di-`reset()`), dan dialognya baru bisa ditutup setelah admin mencentang "Saya sudah menyimpan token ini".
 - Setiap perubahan admin meng-invalidate semua query yang diawali `['admin']`.
+- `two_factor_enabled` dan `two_factor_enabled_at` di resource pengguna opsional di Zod, karena API sebelum gmedia/sakala-api#285 tidak mengirimnya; kolom dan barisnya lalu kosong atau tidak tampil. Fixture pengguna yang lebih lama ditambah keduanya dengan nilai akun tanpa verifikasi dua langkah.
 - Yang tidak ditampilkan karena API tidak punya datanya: log proses agent, restart agent, alamat IP node, laporan abuse, dan suspend akun pengguna.

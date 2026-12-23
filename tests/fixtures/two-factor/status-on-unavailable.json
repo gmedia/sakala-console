@@ -3,9 +3,10 @@
 	"body": {
 		"data": {
 			"available": false,
+			"required": false,
 			"enabled": true,
-			"confirmed_at": "2026-12-22T23:43:07+00:00",
-			"recovery_codes_generated_at": "2026-12-22T23:43:07+00:00",
+			"confirmed_at": "2026-12-23T04:30:00+00:00",
+			"recovery_codes_generated_at": "2026-12-23T04:30:00+00:00",
 			"recovery_codes_remaining": 10
 		}
 	}

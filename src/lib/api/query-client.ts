@@ -1,6 +1,7 @@
 import { hashKey, MutationCache, QueryCache, QueryClient } from '@tanstack/svelte-query';
-import { ApiError, LEGAL_ACCEPTANCE_REQUIRED } from './errors';
+import { ApiError, LEGAL_ACCEPTANCE_REQUIRED, TWO_FACTOR_ERROR_CODES } from './errors';
 import { queryKeys, workspaceIdOfQueryKey } from './query-keys';
+import { ADMIN_WITHOUT_TWO_FACTOR } from './resources/two-factor';
 
 type SessionExpiredHandler = () => void;
 type WorkspaceAccessHandler = (workspaceId: string) => void;
@@ -23,6 +24,12 @@ export function reportApiError(error: unknown, meta?: Record<string, unknown>): 
 	// The terms changed during this session. Re-reading the user brings up the acceptance screen.
 	if (error.code === LEGAL_ACCEPTANCE_REQUIRED) {
 		void queryClient.invalidateQueries({ queryKey: queryKeys.auth.currentUser });
+		return;
+	}
+	// Exactly this status is what the refusal means, so `AdminGuard` can replace the admin area at
+	// once. Nothing is asked again, so a refusal can never start a loop.
+	if (error.code === TWO_FACTOR_ERROR_CODES.requiredForAdmin) {
+		queryClient.setQueryData(queryKeys.auth.twoFactor, ADMIN_WITHOUT_TWO_FACTOR);
 		return;
 	}
 	if (!error.isUnauthenticated || meta?.handlesUnauthenticated) return;

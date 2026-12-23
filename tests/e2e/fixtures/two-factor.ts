@@ -4,7 +4,7 @@ import { signedInUser } from './all-routes';
 
 type Captured = { status: number; body: unknown; headers?: Record<string, string> };
 
-/** Bodies captured from sakala-api feat/two-factor-core 14e8649 (tests/fixtures/two-factor). */
+/** Bodies captured from sakala-api main a9bc30a and #278 (tests/fixtures/two-factor). */
 export function capturedTwoFactor(name: string): Captured {
 	const file = new URL(`../../fixtures/two-factor/${name}.json`, import.meta.url);
 	return JSON.parse(readFileSync(file, 'utf8')) as Captured;
@@ -21,7 +21,7 @@ export const MOCK_RECOVERY_CODES = (
 
 type Session = 'guest' | 'pending' | 'signed_in';
 
-function reply(route: Route, { status, body, headers }: Captured) {
+export function reply(route: Route, { status, body, headers }: Captured) {
 	return route.fulfill({
 		status,
 		headers: {
@@ -47,6 +47,8 @@ export async function mockTwoFactorApi(
 		session?: Session;
 		via?: string;
 		expiresIn?: number;
+		/** An admin must have it while the server offers it, and cannot turn it off. */
+		role?: 'user' | 'admin';
 	} = {}
 ) {
 	const state = {
@@ -54,6 +56,7 @@ export async function mockTwoFactorApi(
 		available: options.available ?? true,
 		session: options.session ?? ('signed_in' as Session),
 		via: options.via ?? 'password',
+		role: options.role ?? 'user',
 		/** Like a login longer than 15 minutes ago: the next sensitive step asks for a proof. */
 		stale: false,
 		/** The next first code turns it on, but the answer, with the new session cookie, is lost. */
@@ -67,7 +70,11 @@ export async function mockTwoFactorApi(
 		const { data } = capturedTwoFactor('challenge').body as { data: object };
 		return { status, body: { data: { ...data, via: state.via, expires_in: expiresIn } } };
 	};
-	const user: Captured = { status: 200, body: { data: signedInUser } };
+	const user: Captured = {
+		status: 200,
+		body: { data: { ...signedInUser, role: state.role } }
+	};
+	const required = () => state.available && state.role === 'admin';
 	const unauthenticated: Captured = { status: 401, body: { message: 'Unauthenticated.' } };
 
 	function accepts(body: { code?: string; recovery_code?: string }): boolean {
@@ -80,6 +87,7 @@ export async function mockTwoFactorApi(
 
 	function status(): Captured {
 		if (!state.enabled) {
+			if (required()) return capturedTwoFactor('status-required-off');
 			return capturedTwoFactor(state.available ? 'status-off' : 'status-unavailable');
 		}
 		const { data } = capturedTwoFactor('status-on').body as { data: object };
@@ -89,6 +97,7 @@ export async function mockTwoFactorApi(
 				data: {
 					...data,
 					available: state.available,
+					required: required(),
 					recovery_codes_remaining: state.unused.length
 				}
 			}
@@ -137,6 +146,7 @@ export async function mockTwoFactorApi(
 			return capturedTwoFactor('recovery-codes');
 		}
 		if (endpoint === 'DELETE two-factor') {
+			if (required()) return capturedTwoFactor('disable-refused');
 			state.enabled = false;
 			state.unused = [];
 			state.session = 'guest';

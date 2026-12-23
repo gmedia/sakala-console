@@ -70,6 +70,14 @@ export async function mockAdminApi(page: Page, { role = 'admin', override }: Opt
 	await page.route('**/api/v1/auth/user', (route) =>
 		fulfill(route, { status: 200, body: { data: currentUser(role) } })
 	);
+	// Read before the admin area opens; this admin has two-factor authentication on.
+	const twoFactorOn = JSON.parse(
+		readFileSync(
+			fileURLToPath(new URL('../../fixtures/two-factor/status-required-on.json', import.meta.url)),
+			'utf8'
+		)
+	) as Fixture;
+	await page.route('**/api/v1/auth/two-factor', (route) => fulfill(route, twoFactorOn));
 	// The profile form offers the regions runtime nodes report, as sakala-api answered them.
 	const regions = JSON.parse(
 		readFileSync(

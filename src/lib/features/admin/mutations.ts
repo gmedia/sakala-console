@@ -1,10 +1,12 @@
 import { createMutation, useQueryClient } from '@tanstack/svelte-query';
+import { ApiError } from '$lib/api/errors';
 import { queryKeys } from '$lib/api/query-keys';
 import {
 	assignAdminUserLimitProfile,
 	assignAdminWorkspaceLimitProfile,
 	createLimitProfile,
 	deleteLimitProfile,
+	resetAdminUserTwoFactor,
 	updateAdminUserRole,
 	updateAdminUserTeamLimit,
 	updateLimitProfile,
@@ -43,14 +45,20 @@ import {
  */
 function createAdminMutation<TVariables, TResult>(
 	mutationFn: (variables: TVariables) => Promise<TResult>,
-	options: { keepResult?: boolean } = {}
+	options: { keepResult?: boolean; refreshOnConflict?: boolean } = {}
 ) {
 	const queryClient = useQueryClient();
 	return createMutation(() => ({
 		mutationFn,
 		// A token must not outlive the dialog that shows it, so its result is dropped at once.
 		gcTime: options.keepResult === false ? 0 : undefined,
-		onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.all })
+		onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.admin.all }),
+		// Refused because the page shows a state that has changed since it was read.
+		onError: (error: Error) => {
+			if (options.refreshOnConflict && error instanceof ApiError && error.status === 409) {
+				void queryClient.invalidateQueries({ queryKey: queryKeys.admin.all });
+			}
+		}
 	}));
 }
 
@@ -64,6 +72,14 @@ export function createProjectControlMutation() {
 export function createUserRoleMutation() {
 	return createAdminMutation((input: WithReason & { id: number; role: 'user' | 'admin' }) =>
 		updateAdminUserRole(input.id, { role: input.role, reason: input.reason })
+	);
+}
+
+export function createResetTwoFactorMutation() {
+	return createAdminMutation(
+		(input: WithReason & { id: number }) =>
+			resetAdminUserTwoFactor(input.id, { reason: input.reason }),
+		{ refreshOnConflict: true }
 	);
 }
 

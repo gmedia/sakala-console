@@ -58,7 +58,8 @@ beforeEach(() => {
 	Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 });
 
-const open = () => render(QueryTestHost, { props: { component: TwoFactorSection, client } });
+const open = (props = {}) =>
+	render(QueryTestHost, { props: { component: TwoFactorSection, props, client } });
 const section = () => page.getByTestId('two-factor-section');
 const button = (name: string | RegExp) => page.getByRole('button', { name });
 const turnOn = () => button(/^Aktifkan/);
@@ -315,5 +316,139 @@ describe('while it is on', () => {
 		await button(COPY.regenerate).click();
 		await inDialog(COPY.regenerateConfirm).click();
 		await expect.element(page.getByRole('alert')).toHaveTextContent('40 detik');
+	});
+});
+
+describe('recovery codes whose answer was lost', () => {
+	const unseen = () => page.getByTestId('recovery-codes-unseen');
+	const newSet = async () => {
+		const { data } = getTwoFactorFixture('status-on').body as Data<object>;
+		return { data: { ...data, recovery_codes_generated_at: '2026-12-24T01:00:00+00:00' } };
+	};
+
+	beforeEach(() => {
+		answers[STATUS] = fixture('status-on');
+		answers[REGENERATE] = () => Promise.reject(new NetworkError());
+	});
+
+	async function regenerate() {
+		await button(COPY.regenerate).click();
+		await inDialog(COPY.regenerateConfirm).click();
+	}
+
+	it('keeps saying so when the retry is cancelled', async () => {
+		await open();
+		await regenerate();
+		await expect.element(page.getByRole('alert')).toHaveTextContent(COPY.regenerateUnanswered);
+		answers[REGENERATE] = fixture('reauth-code');
+		await regenerate();
+		await expect.element(page.getByRole('dialog')).toHaveTextContent(COPY.stepUpTitle);
+		await inDialog(COPY.cancel).click();
+		await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+		await expect.element(page.getByRole('alert')).toHaveTextContent(COPY.regenerateUnanswered);
+	});
+
+	it('mentions codes never shown after signing in again, but only when there are any', async () => {
+		const first = await open();
+		await regenerate();
+		await expect.element(page.getByRole('alert')).toBeVisible();
+		// The retry finds the session ended.
+		answers[REGENERATE] = () => Promise.reject(apiErrorFromResponse(401));
+		await regenerate();
+		await vi.waitFor(() =>
+			expect(request.mock.calls.filter(([path]) => path.endsWith('/recovery-codes'))).toHaveLength(
+				2
+			)
+		);
+		await first.unmount();
+
+		// The lost request never arrived: the codes are still the ones from before.
+		client.clear();
+		const second = await open();
+		await expect.element(section()).toHaveTextContent('10 dari 10');
+		await expect.element(unseen()).not.toBeInTheDocument();
+		await second.unmount();
+
+		// It did arrive: there is a new set nobody saw.
+		client.clear();
+		answers[STATUS] = newSet;
+		await open();
+		await expect.element(unseen()).toHaveTextContent(COPY.codesNeverSeen);
+	});
+});
+
+describe('an account that must have it', () => {
+	it('says why it cannot be turned off, and does not offer it', async () => {
+		answers[STATUS] = fixture('status-required-on');
+		await open();
+		await expect
+			.element(page.getByTestId('two-factor-required'))
+			.toHaveTextContent(COPY.requiredOn);
+		await expect.element(button(COPY.regenerate)).toBeVisible();
+		await expect.element(button(/^Matikan/)).not.toBeInTheDocument();
+		await expect.element(section()).toHaveTextContent(COPY.learnNewPhoneRequired);
+		await expect.element(section()).not.toHaveTextContent(COPY.learnNewPhone);
+	});
+
+	it('says what waits for it while it is off', async () => {
+		answers[STATUS] = fixture('status-required-off');
+		await open();
+		await expect
+			.element(page.getByTestId('two-factor-required'))
+			.toHaveTextContent(COPY.requiredOff);
+		await expect.element(turnOn()).toBeVisible();
+	});
+
+	it('explains the refusal when the role came after the page was read', async () => {
+		answers[STATUS] = fixture('status-on');
+		answers[DISABLE] = async () => {
+			answers[STATUS] = fixture('status-required-on');
+			return answerFromFixture('disable-refused');
+		};
+		await open();
+		await button(/^Matikan/).click();
+		await inDialog(COPY.turnOffConfirm).click();
+		await expect.element(page.getByRole('alert')).toHaveTextContent(COPY.disableRefused);
+		await expect.element(button(/^Matikan/)).not.toBeInTheDocument();
+		expect(goto).not.toHaveBeenCalled();
+	});
+});
+
+describe('for an admin sent here from the admin area', () => {
+	const props = { adminReturn: '/admin/users?role=admin' };
+
+	it('starts at this section and goes back once the codes are saved', async () => {
+		answers[STATUS] = fixture('status-required-off');
+		await open(props);
+		await expect.element(page.getByRole('heading', { name: COPY.title })).toHaveFocus();
+		await turnOn().click();
+		await firstCode().fill('123456');
+		answers[STATUS] = fixture('status-required-on');
+		await button(COPY.confirm).click();
+		await page.getByRole('checkbox', { name: COPY.saved }).click();
+		expect(goto).not.toHaveBeenCalled();
+		await button(COPY.done).click();
+		await vi.waitFor(() => expect(goto).toHaveBeenCalledWith('/admin/users?role=admin'));
+	});
+
+	it('knows it is on even when the status cannot be read again', async () => {
+		answers[STATUS] = fixture('status-required-off');
+		await open(props);
+		await turnOn().click();
+		await firstCode().fill('123456');
+		answers[STATUS] = () => Promise.reject(new NetworkError());
+		await button(COPY.confirm).click();
+		await expect.element(page.getByRole('heading', { name: COPY.codesTitle })).toBeVisible();
+		await vi.waitFor(() =>
+			expect(client.getQueryData(['auth', 'two-factor'])).toMatchObject({ enabled: true })
+		);
+	});
+
+	it('offers the way back when it is on already', async () => {
+		answers[STATUS] = fixture('status-required-on');
+		await open(props);
+		await expect
+			.element(page.getByRole('link', { name: COPY.backToAdmin }))
+			.toHaveAttribute('href', '/admin/users?role=admin');
 	});
 });

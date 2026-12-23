@@ -30,6 +30,8 @@
 		initialFocus?: Emphasis | (() => HTMLElement | null | undefined);
 		/** Where focus goes on close, for a dialog opened from something that is gone by then. */
 		returnFocus?: () => HTMLElement | null | undefined;
+		/** Opens over another open dialog, whichever of the two is first in the page. */
+		stacked?: boolean;
 		class?: string;
 		titleClass?: string;
 		descriptionClass?: string;
@@ -56,6 +58,7 @@
 		hideConfirm = false,
 		initialFocus,
 		returnFocus,
+		stacked = false,
 		class: className,
 		titleClass,
 		descriptionClass,
@@ -104,12 +107,13 @@
 <!-- Function binding keeps this controlled: bits-ui must not close itself while `loading` refuses. -->
 <DialogPrimitive.Root bind:open={() => open, handleOpenChange}>
 	<DialogPrimitive.Portal>
-		<DialogPrimitive.Overlay class="fixed inset-0 z-50 bg-scrim/50" />
+		<DialogPrimitive.Overlay class={cn('fixed inset-0 bg-scrim/50', stacked ? 'z-60' : 'z-50')} />
 		<DialogPrimitive.Content
 			onOpenAutoFocus={handleAutoFocus}
 			onCloseAutoFocus={handleCloseAutoFocus}
 			class={cn(
-				'fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2',
+				stacked ? 'z-60' : 'z-50',
+				'fixed top-1/2 left-1/2 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2',
 				'max-h-[calc(100dvh-2rem)] overflow-y-auto',
 				'rounded-overlay border border-border bg-surface p-6 shadow-overlay',
 				className

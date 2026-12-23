@@ -5,7 +5,7 @@ import { apiRequest } from '$lib/api/client';
 import { apiErrorFromResponse } from '$lib/api/errors';
 import { redirectToGithubAuth } from '$lib/features/auth/utils/oauth';
 import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
-import { answerFromFixture } from '$lib/testing/two-factor-fixtures';
+import { answerFromFixture, errorFromTwoFactorFixture } from '$lib/testing/two-factor-fixtures';
 import { TWO_FACTOR_COPY as COPY } from '../copy';
 import StepUpTestHost from './StepUpTestHost.svelte';
 
@@ -27,13 +27,7 @@ beforeEach(() => {
 	confirmAnswers = ['reauth-confirmed'];
 	request.mockReset().mockImplementation(async (path) => {
 		if (path === 'api/v1/auth/confirm') return answerFromFixture(confirmAnswers.shift()!);
-		return {
-			data: {
-				email_delivery_enabled: true,
-				providers: { github: true, google: false },
-				legal: { terms_version: 's', acceptable_use_version: 'p', privacy_notice_version: 'v' }
-			}
-		};
+		throw new Error(`Not needed here: ${path}`);
 	});
 });
 
@@ -118,6 +112,40 @@ describe('StepUpDialog', () => {
 		await expect.element(confirm()).not.toBeInTheDocument();
 		await dialog().getByRole('button', { name: 'Masuk ulang lewat GitHub' }).click();
 		expect(redirectToGithubAuth).toHaveBeenCalledWith('/settings?tab=api-tokens');
+	});
+
+	it.each([
+		[['google'], ['Masuk ulang lewat Google']],
+		[
+			['github', 'google'],
+			['Masuk ulang lewat GitHub', 'Masuk ulang lewat Google']
+		],
+		[[], []],
+		[['gitlab'], []]
+	])('offers only what is linked to the account: %j', async (providers, offered) => {
+		const refusal = errorFromTwoFactorFixture('reauth-login');
+		await render(QueryTestHost, {
+			props: {
+				component: StepUpTestHost,
+				props: {
+					action: () =>
+						Promise.reject(
+							apiErrorFromResponse(403, {
+								code: refusal.code,
+								details: { ...refusal.details, providers }
+							})
+						)
+				}
+			}
+		});
+		await page.getByRole('button', { name: 'Jalankan' }).click();
+		await expect.element(dialog()).toBeVisible();
+		const buttons = dialog().getByRole('button', { name: /^Masuk ulang/ });
+		expect(buttons.elements().map((one) => one.textContent?.trim())).toEqual(offered);
+		if (offered.length === 0) {
+			await expect.element(dialog()).toHaveTextContent(COPY.stepUpUnsupported);
+			await expect.element(dialog()).not.toHaveTextContent(COPY.stepUpLoginBody);
+		}
 	});
 
 	it('cancels the action when closed, and forgets what was typed', async () => {

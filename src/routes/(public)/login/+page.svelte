@@ -31,7 +31,8 @@
 	import {
 		consumeAccountDeletedNotice,
 		consumeSessionEndedNotice,
-		consumeTwoFactorDisabledNotice
+		consumeTwoFactorDisabledNotice,
+		SESSION_ENDED_NOTICE
 	} from '$lib/features/auth/session-notice';
 	import { challengePath } from '$lib/features/two-factor/challenge';
 	import { TWO_FACTOR_COPY } from '$lib/features/two-factor/copy';
@@ -309,7 +310,7 @@
 				class="rounded-control border border-primary/30 bg-primary-50 p-3 text-sm font-medium text-foreground"
 				role="status"
 			>
-				Sesi kamu berakhir, silakan masuk lagi.
+				{SESSION_ENDED_NOTICE}
 			</p>
 		{/if}
 

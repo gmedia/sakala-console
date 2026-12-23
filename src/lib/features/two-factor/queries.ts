@@ -14,7 +14,8 @@ import {
 	startTwoFactorEnrolment,
 	type IdentityProof,
 	type TwoFactorEnrolment,
-	type TwoFactorProof
+	type TwoFactorProof,
+	type TwoFactorStatus
 } from '$lib/api/resources/two-factor';
 import { forgetSession, noteTwoFactorDisabled } from '$lib/features/auth/session-notice';
 import { disconnectEcho } from '$lib/realtime/echo';
@@ -62,10 +63,11 @@ export function createCancelChallengeMutation() {
 }
 
 /** `404` comes from an API without two-factor authentication, and does not get better by asking. */
-export function createTwoFactorStatusQuery() {
+export function createTwoFactorStatusQuery(enabled: () => boolean = () => true) {
 	return createQuery(() => ({
 		queryKey: queryKeys.auth.twoFactor,
 		queryFn: getTwoFactorStatus,
+		enabled: enabled(),
 		retry: false
 	}));
 }
@@ -75,9 +77,15 @@ function useRefreshStatus() {
 	return () => client.invalidateQueries({ queryKey: queryKeys.auth.twoFactor });
 }
 
-function useAccountId() {
+/** The account, and which set of recovery codes it has, as last read. */
+function useCodeSet() {
 	const client = useQueryClient();
-	return () => client.getQueryData<CurrentUser>(queryKeys.auth.currentUser)?.id;
+	return () => ({
+		userId: client.getQueryData<CurrentUser>(queryKeys.auth.currentUser)?.id,
+		generatedAt:
+			client.getQueryData<TwoFactorStatus>(queryKeys.auth.twoFactor)?.recovery_codes_generated_at ??
+			null
+	});
 }
 
 export function createStartEnrolmentMutation(reveal: (enrolment: TwoFactorEnrolment) => void) {
@@ -93,20 +101,27 @@ export function createConfirmEnrolmentMutation(
 	read: () => string,
 	reveal: (codes: string[]) => void
 ) {
+	const client = useQueryClient();
 	const refresh = useRefreshStatus();
-	const accountId = useAccountId();
+	const codeSet = useCodeSet();
 	return createMutation(() => ({
 		mutationFn: async () =>
-			reveal(await expectCodes(accountId(), () => confirmTwoFactorEnrolment(read()))),
+			reveal(await expectCodes(codeSet(), () => confirmTwoFactorEnrolment(read()))),
+		// Known without asking, so the admin area is open even when reading the status again fails.
+		onSuccess: () =>
+			client.setQueryData<TwoFactorStatus>(
+				queryKeys.auth.twoFactor,
+				(status) => status && { ...status, enabled: true }
+			),
 		onSettled: refresh
 	}));
 }
 
 export function createRegenerateCodesMutation(reveal: (codes: string[]) => void) {
 	const refresh = useRefreshStatus();
-	const accountId = useAccountId();
+	const codeSet = useCodeSet();
 	return createMutation(() => ({
-		mutationFn: async () => reveal(await expectCodes(accountId(), regenerateRecoveryCodes)),
+		mutationFn: async () => reveal(await expectCodes(codeSet(), regenerateRecoveryCodes)),
 		onSettled: refresh
 	}));
 }

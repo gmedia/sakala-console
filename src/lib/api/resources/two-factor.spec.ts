@@ -13,7 +13,7 @@ import {
 	disableTwoFactor,
 	getTwoFactorChallenge,
 	getTwoFactorStatus,
-	parseStepUpMethods,
+	parseStepUpRequest,
 	regenerateRecoveryCodes,
 	startTwoFactorEnrolment
 } from './two-factor';
@@ -59,14 +59,25 @@ describe('login with a second factor', () => {
 });
 
 describe('managing two-factor authentication', () => {
-	it.each(['status-off', 'status-on', 'status-unavailable', 'status-on-unavailable'])(
-		'reads %s as it is',
-		async (name) => {
-			answerWith(name);
-			const { data } = getTwoFactorFixture(name).body as { data: unknown };
-			await expect(getTwoFactorStatus()).resolves.toEqual(data);
-		}
-	);
+	it.each([
+		'status-off',
+		'status-on',
+		'status-unavailable',
+		'status-on-unavailable',
+		'status-required-off',
+		'status-required-on'
+	])('reads %s as it is', async (name) => {
+		answerWith(name);
+		const { data } = getTwoFactorFixture(name).body as { data: unknown };
+		await expect(getTwoFactorStatus()).resolves.toEqual(data);
+	});
+
+	it('reads an API that requires it of nobody yet', async () => {
+		const { data } = getTwoFactorFixture('status-on').body as { data: Record<string, unknown> };
+		delete data.required;
+		request.mockResolvedValue({ data });
+		await expect(getTwoFactorStatus()).resolves.toMatchObject({ enabled: true, required: false });
+	});
 
 	it('enrols, confirms, regenerates, and disables at the right addresses', async () => {
 		answerWith('enrolment');
@@ -97,19 +108,19 @@ describe('managing two-factor authentication', () => {
 
 describe('step-up', () => {
 	it.each([
-		['reauth-code', ['totp', 'recovery_code']],
-		['reauth-password', ['password']],
-		['reauth-login', ['login']]
-	])('reads the methods of %s', (name, methods) => {
-		expect(parseStepUpMethods(errorFromTwoFactorFixture(name))).toEqual(methods);
+		['reauth-code', { methods: ['totp', 'recovery_code'], providers: [] }],
+		['reauth-password', { methods: ['password'], providers: [] }],
+		['reauth-login', { methods: ['login'], providers: ['github'] }]
+	])('reads what %s asks for', (name, wanted) => {
+		expect(parseStepUpRequest(errorFromTwoFactorFixture(name))).toEqual(wanted);
 	});
 
 	it('leaves other refusals alone, account deletion without methods included', () => {
-		expect(parseStepUpMethods(errorFromTwoFactorFixture('code-invalid'))).toBeNull();
+		expect(parseStepUpRequest(errorFromTwoFactorFixture('code-invalid'))).toBeNull();
 		expect(
-			parseStepUpMethods(apiErrorFromResponse(403, { code: REAUTHENTICATION_REQUIRED }))
+			parseStepUpRequest(apiErrorFromResponse(403, { code: REAUTHENTICATION_REQUIRED }))
 		).toBeNull();
-		expect(parseStepUpMethods(new Error('x'))).toBeNull();
+		expect(parseStepUpRequest(new Error('x'))).toBeNull();
 	});
 
 	it('sends one proof', async () => {

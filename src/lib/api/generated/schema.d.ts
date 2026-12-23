@@ -449,7 +449,8 @@ export interface paths {
         put?: never;
         /**
          * Create a token bound to one workspace. The response carries the plaintext once; it cannot be read again. The
-         *     account is told in-app, and by email while email delivery is on
+         *     account is told in-app, and by email while email delivery is on. An account with two-factor authentication needs a
+         *     recent login or confirmation
          */
         post: operations["v1.app.api-tokens.store"];
         /** Revoke every token of the account, in every workspace */
@@ -470,7 +471,8 @@ export interface paths {
         put?: never;
         /**
          * Give the token a new plaintext; the old one stops working at once. Name, scopes, and workspace stay, and the
-         *     expiry restarts from now. The response carries the new plaintext once
+         *     expiry restarts from now. The response carries the new plaintext once. An account with two-factor authentication
+         *     needs a recent login or confirmation
          */
         post: operations["v1.app.api-tokens.regenerate"];
         delete?: never;
@@ -3320,7 +3322,7 @@ export interface paths {
         /**
          * Turn two-factor authentication off
          * @description Ends every session of the account, this one included, and revokes all of its API tokens: sign in again
-         *     afterwards. Needs a recent login or confirmation.
+         *     afterwards. Needs a recent login or confirmation. Refused for an account that must have it (`required`).
          */
         delete: operations["v1.auth.two-factor.destroy"];
         options?: never;
@@ -3458,7 +3460,8 @@ export interface paths {
         /**
          * Promote a user to admin or demote an admin
          * @description Answers 409 `ADMIN_SELF_DEMOTION` when demoting yourself and `LAST_ADMIN` when it would leave no admin. Setting
-         *     the role a user already has changes nothing and records nothing.
+         *     the role a user already has changes nothing and records nothing. An admin with two-factor authentication needs a
+         *     recent login or confirmation: a new admin could do whatever this one had to confirm.
          */
         patch: operations["user.updateRole"];
         trace?: never;
@@ -3491,6 +3494,28 @@ export interface paths {
         /** Attach a limit profile to the user's personal workspace, or `null` to return to the personal default */
         put: operations["user.assignLimitProfile"];
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/admin/users/{user}/two-factor/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Remove a user's two-factor authentication, for an owner who lost the device and the recovery codes
+         * @description Ends every session of the account, revokes its API tokens, and tells the owner in-app and by email. Needs a
+         *     recent login or confirmation of the admin (`POST /api/v1/auth/confirm`). Not for the own account, and not for
+         *     another admin before their role is taken away.
+         */
+        post: operations["user.resetTwoFactor"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4611,6 +4636,10 @@ export interface components {
             onboarding_source: string | null;
             onboarding_completed_at: string | null;
             last_login_at: string | null;
+            /** @description Whether signing in needs a second factor. */
+            two_factor_enabled: boolean;
+            /** @description Since when, or null while it is off. */
+            two_factor_enabled_at: string | null;
             /** @description The per-user cap on owned teams set by an admin, or null for the configured default. */
             max_owned_teams: number | null;
             /** @description Projects this user created, in any workspace. */
@@ -4843,7 +4872,7 @@ export interface components {
                         restart_count: number;
                         /**
                          * @description Additive within protocol revision 4 (ADR-022): only on worker
-                         *     containers, whose samples WorkloadMetricsData drops for now.
+                         *     containers, stored under that name.
                          */
                         process?: string | null;
                     }[];
@@ -6296,6 +6325,12 @@ export interface components {
             message: string;
             recorded_at: string;
         };
+        /**
+         * DeploymentLogSource
+         * @description Which lines of a deployment's log a reader asks for. `build` is the build, the release command, and the deployment's own notices: not what a running container or a scheduled run printed.
+         * @enum {string}
+         */
+        DeploymentLogSource: "build";
         /** DeploymentResource */
         DeploymentResource: {
             id: string;
@@ -8025,6 +8060,11 @@ export interface components {
             password: string;
             password_confirmation: string;
         };
+        /** ResetUserTwoFactorRequest */
+        ResetUserTwoFactorRequest: {
+            /** @description Why the admin is doing this. Stored in the audit event. */
+            reason: string;
+        };
         /** RespondWorkspaceInvitationRequest */
         RespondWorkspaceInvitationRequest: {
             /**
@@ -8845,6 +8885,8 @@ export interface components {
         TwoFactorStatusResource: {
             /** @description Whether an account may enrol here (SAKALA_TWO_FACTOR_ENABLED). */
             available: boolean;
+            /** @description Whether this account must have it: an admin, while `available` is true. It then cannot be turned off, and admin routes answer `403 TWO_FACTOR_REQUIRED_FOR_ADMIN` until `enabled` is true. */
+            required: boolean;
             /** @description Whether this account signs in with a second factor, also while `available` is false. */
             enabled: boolean;
             confirmed_at: string | null;
@@ -9614,7 +9656,7 @@ export interface components {
                 };
             };
         };
-        /** @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in at the provider again. */
+        /** @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method. */
         RecentAuthenticationRequiredException: {
             headers: {
                 [name: string]: unknown;
@@ -9624,11 +9666,12 @@ export interface components {
                     /** @description Error overview, in Indonesian. */
                     message: string;
                     /**
-                     * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in at the provider again.
+                     * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
                      * @enum {string}
                      */
                     code: "REAUTHENTICATION_REQUIRED";
                     methods: string[];
+                    providers: string[];
                 };
             };
         };
@@ -10985,7 +11028,32 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
+            /**
+             * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+             *
+             *     Authorization error
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+                         * @enum {string}
+                         */
+                        code: "REAUTHENTICATION_REQUIRED";
+                        methods: string[];
+                        providers: string[];
+                    } | {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
             /**
              * @description A requested scope needs a higher role in the workspace than the account has now: `scopes` lists the refused ones, `role` is the current role (`owner`, `member`, or `viewer`).
              *
@@ -11100,7 +11168,32 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
+            /**
+             * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+             *
+             *     Authorization error
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+                         * @enum {string}
+                         */
+                        code: "REAUTHENTICATION_REQUIRED";
+                        methods: string[];
+                        providers: string[];
+                    } | {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
             404: components["responses"]["ModelNotFoundException"];
             /**
              * @description The account holds as many unexpired API tokens as it may (`limit`, `current`), across every workspace. Expired tokens do not count; revoking one makes room.
@@ -15810,6 +15903,8 @@ export interface operations {
                  *     deployment's own lines (build, release command, and web), which carry no process. All lines when absent.
                  */
                 process?: string;
+                /** @description `build` sends the build log alone, without what the app and its scheduled runs printed. All lines when absent. */
+                source?: components["schemas"]["DeploymentLogSource"];
             };
             header?: never;
             path: {
@@ -21544,7 +21639,35 @@ export interface operations {
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["RecentAuthenticationRequiredException"];
-            409: components["responses"]["TwoFactorNotEnabledException"];
+            /**
+             * @description Two-factor authentication is required for this account, so it cannot be turned off.
+             *
+             *     Two-factor authentication is not on for this account.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Two-factor authentication is required for this account, so it cannot be turned off.
+                         * @enum {string}
+                         */
+                        code: "TWO_FACTOR_DISABLE_REFUSED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Two-factor authentication is not on for this account.
+                         * @enum {string}
+                         */
+                        code: "TWO_FACTOR_NOT_ENABLED";
+                    };
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {
@@ -21972,7 +22095,32 @@ export interface operations {
                 };
             };
             401: components["responses"]["AuthenticationException"];
-            403: components["responses"]["AuthorizationException"];
+            /**
+             * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+             *
+             *     Authorization error
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+                         * @enum {string}
+                         */
+                        code: "REAUTHENTICATION_REQUIRED";
+                        methods: string[];
+                        providers: string[];
+                    } | {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
             404: components["responses"]["ModelNotFoundException"];
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
@@ -22064,6 +22212,115 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             404: components["responses"]["ModelNotFoundException"];
+            422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "user.resetTwoFactor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The user ID */
+                user: number;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetUserTwoFactorRequest"];
+            };
+        };
+        responses: {
+            /** @description `AdminUserResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["AdminUserResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /**
+             * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+             *
+             *     Authorization error
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+                         * @enum {string}
+                         */
+                        code: "REAUTHENTICATION_REQUIRED";
+                        methods: string[];
+                        providers: string[];
+                    } | {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description Admins cannot reset their own two-factor authentication.
+             *
+             *     The account is an admin. Take the admin role away first, and give it back after its owner enrolled again.
+             *
+             *     Two-factor authentication is not on for this account.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Admins cannot reset their own two-factor authentication.
+                         * @enum {string}
+                         */
+                        code: "TWO_FACTOR_SELF_RESET";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The account is an admin. Take the admin role away first, and give it back after its owner enrolled again.
+                         * @enum {string}
+                         */
+                        code: "TWO_FACTOR_RESET_TARGET_IS_ADMIN";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Two-factor authentication is not on for this account.
+                         * @enum {string}
+                         */
+                        code: "TWO_FACTOR_NOT_ENABLED";
+                    };
+                };
+            };
             422: components["responses"]["ValidationException"];
             /** @description Too many requests */
             429: {

@@ -13,7 +13,9 @@ import {
 import { getCurrentUser } from '$lib/api/resources/auth';
 import { getPilotLimits, parsePilotLimitsResponse } from '$lib/api/resources/pilot-limits';
 import { listWorkspaces, type Workspace } from '$lib/api/resources/workspaces';
+import { confirmIdentity } from '$lib/api/resources/two-factor';
 import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
+import { errorFromTwoFactorFixture } from '$lib/testing/two-factor-fixtures';
 import created from '../../../../../tests/fixtures/api-tokens/create.json';
 import limitRefusal from '../../../../../tests/fixtures/api-tokens/create-limit-exceeded.json';
 import scopeRefusal from '../../../../../tests/fixtures/api-tokens/create-scope-not-allowed.json';
@@ -43,8 +45,15 @@ vi.mock('$lib/api/resources/workspaces', async (original) => ({
 }));
 vi.mock('$lib/api/resources/auth', () => ({
 	getAuthOptions: vi.fn(),
-	getCurrentUser: vi.fn()
+	getCurrentUser: vi.fn(),
+	logout: vi.fn(),
+	submitTwoFactorChallenge: vi.fn()
 }));
+vi.mock('$lib/api/resources/two-factor', async (original) => ({
+	...(await original<typeof import('$lib/api/resources/two-factor')>()),
+	confirmIdentity: vi.fn()
+}));
+vi.mock('$lib/realtime/echo', () => ({ disconnectEcho: vi.fn() }));
 vi.mock('$app/navigation', () => ({
 	goto: vi.fn(),
 	beforeNavigate: vi.fn(),
@@ -98,6 +107,7 @@ beforeEach(() => {
 	vi.mocked(createApiToken).mockReset();
 	vi.mocked(regenerateApiToken).mockReset();
 	vi.mocked(revokeApiToken).mockReset();
+	vi.mocked(confirmIdentity).mockReset().mockResolvedValue(undefined);
 	writeText = vi.fn().mockResolvedValue(undefined);
 	Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
 });
@@ -477,5 +487,92 @@ describe('ApiTokensTab', () => {
 
 		await expect.element(page.getByRole('alert')).toBeVisible();
 		await expect.element(button('Coba lagi')).toBeVisible();
+	});
+});
+
+describe('with two-factor authentication on and a login too long ago', () => {
+	const stepUp = () => page.getByRole('dialog', { name: 'Pastikan ini kamu' });
+	const code = () => stepUp().getByLabelText('Kode 6 angka');
+
+	async function fillForm() {
+		await openForm();
+		await page.getByLabelText('Nama token').fill('github-actions');
+		await page.getByRole('radio', { name: '7 hari' }).click();
+		await button('Buat token').click();
+		await expect.element(code()).toHaveFocus();
+	}
+
+	it('asks for a code, then creates the same token without the form being filled again', async () => {
+		vi.mocked(createApiToken)
+			.mockRejectedValueOnce(errorFromTwoFactorFixture('reauth-code'))
+			.mockResolvedValueOnce(parseIssuedApiToken(created.body));
+		await fillForm();
+		await code().fill('246 810');
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(page.getByTestId('new-api-token-value')).toHaveTextContent(PLAINTEXT);
+		await expect.element(page.getByRole('heading', { name: 'Salin token sekarang' })).toHaveFocus();
+		expect(confirmIdentity).toHaveBeenCalledWith({ code: '246810' });
+		const [first, second] = vi.mocked(createApiToken).mock.calls;
+		expect(second).toEqual(first);
+		expect(second[0]).toMatchObject({ name: 'github-actions', expires_in_days: 7 });
+	});
+
+	it('keeps the form as it was when the confirmation is cancelled', async () => {
+		vi.mocked(createApiToken).mockRejectedValue(errorFromTwoFactorFixture('reauth-code'));
+		await fillForm();
+		await userEvent.keyboard('{Escape}');
+
+		await expect.element(stepUp()).not.toBeInTheDocument();
+		await expect.element(page.getByLabelText('Nama token')).toHaveValue('github-actions');
+		await expect.element(page.getByRole('radio', { name: '7 hari' })).toBeChecked();
+		await expect.element(button('Buat token')).toHaveFocus();
+		await expect.element(page.getByTestId('api-token-form-error')).not.toBeInTheDocument();
+		expect(createApiToken).toHaveBeenCalledTimes(1);
+	});
+
+	it('shows what the API says when the repeated request is refused for another reason', async () => {
+		const { message, code: refused, ...details } = limitRefusal.body;
+		vi.mocked(createApiToken)
+			.mockRejectedValueOnce(errorFromTwoFactorFixture('reauth-code'))
+			.mockRejectedValueOnce(
+				apiErrorFromResponse(422, { apiMessage: message, code: refused, details })
+			);
+		await fillForm();
+		await code().fill('246810');
+		await userEvent.keyboard('{Enter}');
+
+		await expect.element(page.getByTestId('api-token-form-error')).toHaveFocus();
+		await expect.element(page.getByLabelText('Nama token')).toHaveValue('github-actions');
+		await expect.element(button('Buat token')).toBeEnabled();
+	});
+
+	it('goes through the same confirmation to regenerate, and back to the dialog on cancel', async () => {
+		vi.mocked(listApiTokens).mockResolvedValue(parseApiTokenList(listDemoted.body));
+		vi.mocked(regenerateApiToken).mockRejectedValue(errorFromTwoFactorFixture('reauth-code'));
+		await renderTab();
+		await page
+			.getByRole('button', { name: /^Buat ulang token/ })
+			.first()
+			.click();
+		const ask = page.getByRole('dialog', { name: /^Buat ulang token/ });
+		await ask.getByRole('button', { name: 'Buat ulang token' }).click();
+		await expect.element(code()).toHaveFocus();
+		await userEvent.keyboard('{Escape}');
+		await expect.element(stepUp()).not.toBeInTheDocument();
+		await expect.element(ask).toBeVisible();
+		await expect.element(ask.getByRole('alert')).not.toBeInTheDocument();
+		expect(ask.element().contains(document.activeElement)).toBe(true);
+
+		vi.mocked(regenerateApiToken)
+			.mockReset()
+			.mockRejectedValueOnce(errorFromTwoFactorFixture('reauth-code'))
+			.mockResolvedValueOnce(parseIssuedApiToken(regenerated.body));
+		await ask.getByRole('button', { name: 'Buat ulang token' }).click();
+		await code().fill('246810');
+		await userEvent.keyboard('{Enter}');
+		await expect.element(page.getByTestId('new-api-token')).toBeVisible();
+		await expect.element(ask).not.toBeInTheDocument();
+		await expect.element(page.getByRole('heading', { name: 'Salin token sekarang' })).toHaveFocus();
 	});
 });

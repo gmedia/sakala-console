@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Kamu tidak bisa mereset verifikasi dua langkah akunmu sendiri. Kelola lewat pengaturan akun.",
+		"code": "TWO_FACTOR_SELF_RESET"
+	}
+}
