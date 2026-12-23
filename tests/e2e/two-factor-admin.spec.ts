@@ -240,6 +240,7 @@ test('an admin without it is led through turning it on, and back to the page the
 	await section(page)
 		.getByRole('button', { name: /^Aktifkan/ })
 		.click();
+	await expect(stepUp(page).getByRole('textbox', { name: 'Kata sandi saat ini' })).toBeFocused();
 	await page.keyboard.type(MOCK_PASSWORD);
 	await page.keyboard.press('Enter');
 	await appCode(page).fill(MOCK_CODE);
