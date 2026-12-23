@@ -39,6 +39,7 @@
 	import AdminError from '../AdminError.svelte';
 	import AdminPageHeader from '../AdminPageHeader.svelte';
 	import AppealReview from '../abuse/AppealReview.svelte';
+	import DetectorEvidence from '../abuse/DetectorEvidence.svelte';
 	import ReportActionDialog from '../abuse/ReportActionDialog.svelte';
 	import ReportBadges from '../abuse/ReportBadges.svelte';
 	import ReportOwners from '../abuse/ReportOwners.svelte';
@@ -66,7 +67,10 @@
 	const mine = $derived(
 		report?.assigned_to != null && report.assigned_to.id === currentUser.data?.id
 	);
-	const evidence = $derived(Object.entries(detail?.evidence ?? {}));
+	const detector = $derived(report ? isDetectorReport(report) : false);
+	const hasReporter = $derived(
+		Boolean(report?.has_reporter_contact || detail?.reporter.name || detail?.reporter.email)
+	);
 
 	let actions = $state<ReturnType<typeof ReportActionDialog> | null>(null);
 	let triage = $state<ReturnType<typeof TriageDialog> | null>(null);
@@ -178,7 +182,7 @@
 					{/if}
 					<Button
 						variant="secondary"
-						onclick={() => act({ kind: 'dismiss', reference: report.reference })}
+						onclick={() => act({ kind: 'dismiss', reference: report.reference, detector })}
 						>Tolak laporan</Button
 					>
 					<Button
@@ -280,7 +284,8 @@
 							</Button>
 						{/if}
 					{/if}
-					{#if !mine}
+					<!-- A report an admin took can be new again, when its finding got worse. -->
+					{#if !mine || report.status === 'new'}
 						<Button variant="secondary" disabled={taking} onclick={take}>
 							{taking ? 'Mengambil...' : 'Ambil laporan'}
 						</Button>
@@ -289,6 +294,12 @@
 						<Button variant="ghost" onclick={() => triage?.open()}>Ubah triase</Button>
 					{/if}
 				</div>
+				{#if report.status === 'new' && report.assigned_to}
+					<p class="text-sm text-foreground" data-testid="report-new-again">
+						Baru lagi setelah ditangani {report.assigned_to.name}: temuannya memburuk atau proyeknya
+						ditangguhkan otomatis.
+					</p>
+				{/if}
 				{#if takeProblem}
 					<p role="alert" class="text-sm text-error-dark">{takeProblem}</p>
 				{/if}
@@ -297,7 +308,10 @@
 
 		{#if appeal}
 			<AppealReview {detail} {appeal} onAction={open ? act : null} />
-		{:else}
+		{:else if detector}
+			<DetectorEvidence {detail} />
+		{/if}
+		{#if !appeal && (!detector || detail.description || hasReporter)}
 			<section
 				aria-labelledby="report-content"
 				class="surface-card flex min-w-0 flex-col gap-3 p-4 sm:p-5"
@@ -305,25 +319,10 @@
 				<h2 id="report-content" class="text-base">Isi laporan</h2>
 				{#if detail.description}
 					<ReportedText text={detail.description} testid="report-description" />
-				{:else if evidence.length === 0}
+				{:else}
 					<p class="text-sm text-muted">Pelapor tidak menulis keterangan.</p>
 				{/if}
-				{#if evidence.length > 0}
-					<dl class="flex flex-col gap-2 text-sm" data-testid="report-evidence">
-						{#each evidence as [key, value] (key)}
-							<div>
-								<dt class="font-mono text-xs text-muted">{key}</dt>
-								<dd>
-									<ReportedText
-										mono
-										text={typeof value === 'string' ? value : JSON.stringify(value, null, 1)}
-									/>
-								</dd>
-							</div>
-						{/each}
-					</dl>
-				{/if}
-				{#if report.has_reporter_contact || detail.reporter.name || detail.reporter.email}
+				{#if hasReporter}
 					<div
 						class="flex min-w-0 flex-col gap-1 border-t border-border pt-3"
 						data-testid="reporter"

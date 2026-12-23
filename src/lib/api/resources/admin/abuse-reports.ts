@@ -4,7 +4,7 @@ import type { components } from '../../generated/schema';
 import { paginated, single, type Paginated, type QueryParams } from './common';
 
 /*
- * Abuse reports and appeals, for admins (docs/ABUSE.md in sakala-api, #294 and #295). Every endpoint
+ * Abuse reports and appeals, for admins (docs/ABUSE.md in sakala-api, #294 to #296). Every endpoint
  * answers 404 while `SAKALA_ABUSE_REPORTS_ENABLED` is off. Checked against tests/fixtures/abuse.
  *
  * Everything a reporter sent (`target_url`, `target_host`, `description`) is hostile input: show it
@@ -81,7 +81,9 @@ const appealSchema = z.object({
 		.object({
 			reason: z.string().nullable(),
 			suspended_at: z.string().nullable(),
-			suspended_by: personSchema.nullable()
+			suspended_by: personSchema.nullable(),
+			/** A detector made it, so `suspended_by` is null. Absent before sakala-api #296. */
+			automatic: z.boolean().optional()
 		})
 		.nullable(),
 	suspended_by_you: z.boolean()
@@ -91,6 +93,7 @@ export const abuseReportDetailSchema = z.object({
 	report: abuseReportSchema,
 	description: z.string().nullable(),
 	reporter: z.object({ name: z.string().nullable(), email: z.string().nullable() }),
+	/** A detector's numbers, empty for a person's report; read with `readEvidence()`. */
 	evidence: mapSchema,
 	/** A starting reason per category, without anything about the reporter. */
 	reason_template: z.string(),

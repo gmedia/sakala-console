@@ -30876,6 +30876,17 @@
     },
     "components": {
         "schemas": {
+            "AbuseDetectorRule": {
+                "type": "string",
+                "description": "Which rule of a detector a project met (docs/ABUSE.md).\n| |\n|---|\n| `scan_suspect` <br/> Many different destinations in several minutes; a busy crawler does this too. |\n| `scan_severe` <br/> Hundreds of destinations per minute outside the web ports, minutes on end. |\n| `fanout_sustained` <br/> Many different addresses for half an hour, as a proxy for others would. |\n| `cpu_sustained` <br/> A container at its CPU limit for an hour, as a miner would be. |",
+                "enum": [
+                    "scan_suspect",
+                    "scan_severe",
+                    "fanout_sustained",
+                    "cpu_sustained"
+                ],
+                "title": "AbuseDetectorRule"
+            },
             "AbuseReportCategory": {
                 "type": "string",
                 "description": "What an abuse report is about.\n",
@@ -30932,8 +30943,132 @@
                             "object",
                             "null"
                         ],
-                        "description": "What a detector measured; null for a person's report.",
-                        "additionalProperties": {}
+                        "description": "What a detector measured; null for a person's report. `minutes` is oldest first, at most 60. For\n`cpu_sustained` a minute has only `ended_at` and `cpu_percent_of_limit`; the keys `container` and\n`had_requests` exist only there, and `top_dst_ports` only for the other rules.",
+                        "properties": {
+                            "rule": {
+                                "$ref": "#/components/schemas/AbuseDetectorRule"
+                            },
+                            "severity": {
+                                "$ref": "#/components/schemas/AbuseReportSeverity"
+                            },
+                            "thresholds": {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "integer"
+                                }
+                            },
+                            "peak": {
+                                "type": "object",
+                                "additionalProperties": {
+                                    "type": "integer"
+                                }
+                            },
+                            "top_dst_ports": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "protocol": {
+                                            "type": "string"
+                                        },
+                                        "port": {
+                                            "type": "integer"
+                                        },
+                                        "new_conns": {
+                                            "type": "integer"
+                                        }
+                                    },
+                                    "required": [
+                                        "protocol",
+                                        "port",
+                                        "new_conns"
+                                    ]
+                                }
+                            },
+                            "container": {
+                                "type": "object",
+                                "properties": {
+                                    "deployment_id": {
+                                        "type": "string"
+                                    },
+                                    "process": {
+                                        "type": "string"
+                                    },
+                                    "replica": {
+                                        "type": "integer"
+                                    },
+                                    "cpu_limit_millis": {
+                                        "type": [
+                                            "integer",
+                                            "null"
+                                        ]
+                                    }
+                                },
+                                "required": [
+                                    "deployment_id",
+                                    "process",
+                                    "replica",
+                                    "cpu_limit_millis"
+                                ]
+                            },
+                            "had_requests": {
+                                "type": "boolean"
+                            },
+                            "minutes": {
+                                "type": "array",
+                                "items": {
+                                    "type": "object",
+                                    "properties": {
+                                        "ended_at": {
+                                            "type": "string"
+                                        },
+                                        "cpu_percent_of_limit": {
+                                            "type": "integer"
+                                        },
+                                        "observed_seconds": {
+                                            "type": "integer"
+                                        },
+                                        "lost_events": {
+                                            "type": [
+                                                "integer",
+                                                "null"
+                                            ]
+                                        },
+                                        "containers": {
+                                            "type": "integer"
+                                        },
+                                        "new_conns": {
+                                            "type": "integer"
+                                        },
+                                        "distinct_dst_ips": {
+                                            "type": "integer"
+                                        },
+                                        "distinct_dst_pairs": {
+                                            "type": "integer"
+                                        },
+                                        "distinct_dst_ports": {
+                                            "type": "integer"
+                                        },
+                                        "off_web_pairs": {
+                                            "type": "integer"
+                                        },
+                                        "distinct_capped": {
+                                            "type": "boolean"
+                                        }
+                                    },
+                                    "required": [
+                                        "ended_at"
+                                    ]
+                                }
+                            }
+                        },
+                        "required": [
+                            "rule",
+                            "severity",
+                            "thresholds",
+                            "peak",
+                            "minutes"
+                        ]
                     },
                     "reason_template": {
                         "type": "string",
@@ -30944,7 +31079,7 @@
                             "object",
                             "null"
                         ],
-                        "description": "Only for `source` `appeal`: `description` is what the appellant wrote, and `resolution` what they were\nanswered. `suspended_by_you` is true when you made the suspension; another maintainer should decide then,\nif there is one.",
+                        "description": "Only for `source` `appeal`: `description` is what the appellant wrote, and `resolution` what they were\nanswered. `suspended_by_you` is true when you made the suspension; another maintainer should decide then,\nif there is one. `suspension.automatic` is true when a detector made it.",
                         "properties": {
                             "appellant": {
                                 "type": [
@@ -31006,12 +31141,16 @@
                                             "id",
                                             "name"
                                         ]
+                                    },
+                                    "automatic": {
+                                        "type": "boolean"
                                     }
                                 },
                                 "required": [
                                     "reason",
                                     "suspended_at",
-                                    "suspended_by"
+                                    "suspended_by",
+                                    "automatic"
                                 ]
                             },
                             "suspended_by_you": {
@@ -31256,7 +31395,7 @@
                     },
                     "events": {
                         "type": "array",
-                        "description": "Oldest first. `actor` is null for the public form.",
+                        "description": "Oldest first. `actor` is null for the public form and for what a detector did.",
                         "items": {
                             "type": "object",
                             "properties": {
@@ -31333,10 +31472,12 @@
             },
             "AbuseReportEventType": {
                 "type": "string",
-                "description": "One step in the timeline of an abuse report.\n| |\n|---|\n| `submitted` <br/> Came in through the public form. |\n| `recorded` <br/> Typed in by an admin. |\n| `triaged` <br/>  |\n| `note_added` <br/>  |\n| `project_suspended` <br/>  |\n| `domain_disabled` <br/>  |\n| `bucket_lock_requested` <br/>  |\n| `valkey_lock_requested` <br/>  |\n| `resolved` <br/>  |\n| `dismissed` <br/>  |\n| `marked_duplicate` <br/>  |\n| `appeal_lifted` <br/>  |\n| `appeal_upheld` <br/>  |\n| `appeal_withdrawn` <br/> The project was deleted while its appeal was open. |",
+                "description": "One step in the timeline of an abuse report.\n| |\n|---|\n| `submitted` <br/> Came in through the public form. |\n| `recorded` <br/> Typed in by an admin. |\n| `detected` <br/> Found by a detector. |\n| `escalated` <br/> A detector's finding got worse while its report was open. |\n| `triaged` <br/>  |\n| `note_added` <br/>  |\n| `project_suspended` <br/>  |\n| `domain_disabled` <br/>  |\n| `bucket_lock_requested` <br/>  |\n| `valkey_lock_requested` <br/>  |\n| `resolved` <br/>  |\n| `dismissed` <br/>  |\n| `marked_duplicate` <br/>  |\n| `appeal_lifted` <br/>  |\n| `appeal_upheld` <br/>  |\n| `appeal_withdrawn` <br/> The project was deleted while its appeal was open. |",
                 "enum": [
                     "submitted",
                     "recorded",
+                    "detected",
+                    "escalated",
                     "triaged",
                     "note_added",
                     "project_suspended",
@@ -31510,7 +31651,7 @@
             },
             "AbuseReportSeverity": {
                 "type": "string",
-                "description": "How bad an admin, or later a detector, judges a report to be.\n",
+                "description": "How bad an admin or a detector judges a report to be.\n",
                 "enum": [
                     "low",
                     "medium",
@@ -31520,7 +31661,7 @@
             },
             "AbuseReportSource": {
                 "type": "string",
-                "description": "Where an abuse report came from.\n| |\n|---|\n| `public_form` <br/> The form on the public site (`POST public/abuse-reports`). |\n| `email` <br/> A message to the abuse mailbox, typed in by an admin. |\n| `admin` <br/> Something an admin found. |\n| `detector_egress` <br/> Reserved: outbound connections that look like scanning or proxying. Nothing writes it yet. |\n| `detector_cpu` <br/> Reserved: CPU use that looks like mining. Nothing writes it yet. |\n| `appeal` <br/> An owner or member objects to a suspension (`POST app/projects/{project}/appeals`). |",
+                "description": "Where an abuse report came from.\n| |\n|---|\n| `public_form` <br/> The form on the public site (`POST public/abuse-reports`). |\n| `email` <br/> A message to the abuse mailbox, typed in by an admin. |\n| `admin` <br/> Something an admin found. |\n| `detector_egress` <br/> Outbound connections that look like scanning or proxying (EgressClassifier). |\n| `detector_cpu` <br/> CPU use that looks like mining (`abuse:detect-cpu`). |\n| `appeal` <br/> An owner or member objects to a suspension (`POST app/projects/{project}/appeals`). |",
                 "enum": [
                     "public_form",
                     "email",
@@ -34319,7 +34460,7 @@
                     },
                     "control_requests": {
                         "type": "array",
-                        "description": "The newest admin control requests (stop, suspend, unsuspend, reconcile), with the admin's reason.",
+                        "description": "The newest admin control requests (stop, suspend, unsuspend, reconcile), with the reason. `actor_id` is null when the platform acted by itself.",
                         "items": {
                             "type": "object",
                             "properties": {
@@ -34333,7 +34474,10 @@
                                     "type": "string"
                                 },
                                 "actor_id": {
-                                    "type": "string"
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
                                 },
                                 "agent_command_id": {
                                     "type": [

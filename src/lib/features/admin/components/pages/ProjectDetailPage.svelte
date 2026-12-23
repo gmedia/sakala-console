@@ -162,11 +162,15 @@
 							<td class="px-4 py-3 font-medium">{label(request.action)}</td>
 							<td class="px-4 py-3 wrap-anywhere">{request.reason}</td>
 							<td class="px-4 py-3">
-								<a
-									href={resolve(`/admin/users/${request.actor_id}`)}
-									class="inline-flex min-h-6 items-center underline underline-offset-2"
-									>Pengguna #{request.actor_id}</a
-								>
+								{#if request.actor_id === null}
+									Otomatis
+								{:else}
+									<a
+										href={resolve(`/admin/users/${request.actor_id}`)}
+										class="inline-flex min-h-6 items-center underline underline-offset-2"
+										>Pengguna #{request.actor_id}</a
+									>
+								{/if}
 							</td>
 							<td class="px-4 py-3 whitespace-nowrap">{formatWibDateTime(request.created_at)}</td>
 						</tr>

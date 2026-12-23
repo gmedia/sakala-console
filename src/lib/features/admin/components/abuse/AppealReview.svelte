@@ -47,9 +47,11 @@
 				testid="appeal-suspension-reason"
 			/>
 			<p class="text-xs text-muted">
-				{formatWibDateTime(appeal.suspension.suspended_at)}{appeal.suspension.suspended_by
-					? `, oleh ${appeal.suspension.suspended_by.name}`
-					: ''}
+				{formatWibDateTime(appeal.suspension.suspended_at)}{appeal.suspension.automatic
+					? ', otomatis oleh detektor'
+					: appeal.suspension.suspended_by
+						? `, oleh ${appeal.suspension.suspended_by.name}`
+						: ''}
 			</p>
 		{:else}
 			<p class="text-sm text-muted">Penangguhannya tidak tercatat.</p>

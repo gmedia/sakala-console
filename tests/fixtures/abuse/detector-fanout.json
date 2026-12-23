@@ -1,0 +1,452 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"report": {
+				"id": "01a2a50a-9784-7160-9459-93f49b96ea44",
+				"reference": "LP-NACWHMDZ4J",
+				"source": "detector_egress",
+				"category": "proxy",
+				"status": "new",
+				"severity": "low",
+				"target_url": null,
+				"target_host": null,
+				"project": {
+					"id": "01a2a50a-933e-7c7a-9f5d-bfeca99f4165",
+					"name": "Relay Kelas",
+					"slug": "relay-kelas",
+					"status": "active"
+				},
+				"workspace_id": "01a2a50a-9317-700c-8d7e-b83b4f61b0ca",
+				"occurrences": 2,
+				"first_seen_at": "2026-12-24T01:00:00+00:00",
+				"last_seen_at": "2026-12-24T01:30:00+00:00",
+				"has_reporter_contact": false,
+				"assigned_to": null,
+				"resolved_at": null,
+				"created_at": "2026-12-24T01:29:00+00:00"
+			},
+			"description": null,
+			"reporter": {
+				"name": null,
+				"email": null
+			},
+			"evidence": {
+				"rule": "fanout_sustained",
+				"severity": "low",
+				"thresholds": {
+					"distinct_dst_ips": 50,
+					"minutes": 27
+				},
+				"peak": {
+					"new_conns": 124,
+					"distinct_dst_ips": 84,
+					"distinct_dst_pairs": 88,
+					"distinct_dst_ports": 4,
+					"off_web_pairs": 4
+				},
+				"top_dst_ports": [
+					{
+						"protocol": "tcp",
+						"port": 443,
+						"new_conns": 81
+					},
+					{
+						"protocol": "tcp",
+						"port": 8443,
+						"new_conns": 20
+					},
+					{
+						"protocol": "tcp",
+						"port": 1080,
+						"new_conns": 12
+					}
+				],
+				"minutes": [
+					{
+						"ended_at": "2026-12-24T01:01:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 102,
+						"distinct_dst_ips": 62,
+						"distinct_dst_pairs": 66,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:02:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 109,
+						"distinct_dst_ips": 69,
+						"distinct_dst_pairs": 73,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:03:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 116,
+						"distinct_dst_ips": 76,
+						"distinct_dst_pairs": 80,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:04:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 123,
+						"distinct_dst_ips": 83,
+						"distinct_dst_pairs": 87,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:05:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 107,
+						"distinct_dst_ips": 67,
+						"distinct_dst_pairs": 71,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:06:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 114,
+						"distinct_dst_ips": 74,
+						"distinct_dst_pairs": 78,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:07:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 121,
+						"distinct_dst_ips": 81,
+						"distinct_dst_pairs": 85,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:08:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 105,
+						"distinct_dst_ips": 65,
+						"distinct_dst_pairs": 69,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:09:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 112,
+						"distinct_dst_ips": 72,
+						"distinct_dst_pairs": 76,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:10:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 119,
+						"distinct_dst_ips": 79,
+						"distinct_dst_pairs": 83,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:11:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 103,
+						"distinct_dst_ips": 63,
+						"distinct_dst_pairs": 67,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:14:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 124,
+						"distinct_dst_ips": 84,
+						"distinct_dst_pairs": 88,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:15:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 108,
+						"distinct_dst_ips": 68,
+						"distinct_dst_pairs": 72,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:16:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 115,
+						"distinct_dst_ips": 75,
+						"distinct_dst_pairs": 79,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:17:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 122,
+						"distinct_dst_ips": 82,
+						"distinct_dst_pairs": 86,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:18:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 106,
+						"distinct_dst_ips": 66,
+						"distinct_dst_pairs": 70,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:19:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 113,
+						"distinct_dst_ips": 73,
+						"distinct_dst_pairs": 77,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:20:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 120,
+						"distinct_dst_ips": 80,
+						"distinct_dst_pairs": 84,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:21:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 104,
+						"distinct_dst_ips": 64,
+						"distinct_dst_pairs": 68,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:22:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 111,
+						"distinct_dst_ips": 71,
+						"distinct_dst_pairs": 75,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:23:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 118,
+						"distinct_dst_ips": 78,
+						"distinct_dst_pairs": 82,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:24:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 102,
+						"distinct_dst_ips": 62,
+						"distinct_dst_pairs": 66,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:25:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 109,
+						"distinct_dst_ips": 69,
+						"distinct_dst_pairs": 73,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:26:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 116,
+						"distinct_dst_ips": 76,
+						"distinct_dst_pairs": 80,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:27:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 123,
+						"distinct_dst_ips": 83,
+						"distinct_dst_pairs": 87,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:28:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 107,
+						"distinct_dst_ips": 67,
+						"distinct_dst_pairs": 71,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:29:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 114,
+						"distinct_dst_ips": 74,
+						"distinct_dst_pairs": 78,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					},
+					{
+						"ended_at": "2026-12-24T01:30:00Z",
+						"observed_seconds": 60,
+						"lost_events": 0,
+						"containers": 1,
+						"new_conns": 121,
+						"distinct_dst_ips": 81,
+						"distinct_dst_pairs": 85,
+						"distinct_dst_ports": 4,
+						"off_web_pairs": 4,
+						"distinct_capped": false
+					}
+				]
+			},
+			"reason_template": "Proyek ini menjalankan proxy, VPN, atau tunnel untuk trafik orang lain.",
+			"appeal": null,
+			"resolution": null,
+			"resolved_by": null,
+			"duplicate_of": null,
+			"workspace": {
+				"id": "01a2a50a-9317-700c-8d7e-b83b4f61b0ca",
+				"name": "Pribadi Dimas",
+				"type": "personal"
+			},
+			"owners": [
+				{
+					"id": 2,
+					"name": "Dimas Pemilik",
+					"username": "dimas-pemilik",
+					"projects": [
+						{
+							"id": "01a2a50a-933e-7c7a-9f5d-bfeca99f4165",
+							"name": "Relay Kelas",
+							"slug": "relay-kelas",
+							"status": "active",
+							"workspace": {
+								"id": "01a2a50a-9317-700c-8d7e-b83b4f61b0ca",
+								"name": "Pribadi Dimas",
+								"type": "personal"
+							}
+						}
+					]
+				}
+			],
+			"domains": [],
+			"buckets": [],
+			"valkeys": [],
+			"events": [
+				{
+					"id": 1,
+					"type": "detected",
+					"actor": null,
+					"note": null,
+					"metadata": {
+						"rule": "fanout_sustained",
+						"severity": "low"
+					},
+					"created_at": "2026-12-24T01:29:00+00:00"
+				}
+			]
+		}
+	}
+}

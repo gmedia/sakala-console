@@ -8,6 +8,7 @@ import {
 	REPORTER,
 	reportId
 } from './fixtures/abuse';
+import { mockAdminApi } from './fixtures/admin';
 import { auditDom } from './fixtures/dom-audit';
 
 const reportUrl = (name: string) => `/admin/abuse/${reportId(name)}`;
@@ -198,6 +199,26 @@ test.describe('hostile input', () => {
 	});
 });
 
+test.describe('what a detector found', () => {
+	test('is drawn, and taking it again tells the API', async ({ page }) => {
+		const calls = await mockAbuseAdminApi(page, { report: 'detector-scan-severe' });
+		await page.goto(reportUrl('detector-scan-severe'));
+		await expect(page.getByTestId('evidence-chart').locator('canvas')).toBeVisible();
+		await expect(page.getByTestId('report-timeline')).toContainText('Proyek ditangguhkan otomatis');
+		await page.getByRole('button', { name: 'Ambil laporan' }).click();
+		await expect.poll(() => calls.some((call) => call.path.endsWith('/triage'))).toBe(true);
+	});
+
+	test('a project it suspended opens in the admin area', async ({ page }) => {
+		await mockAdminApi(page, {
+			override: (call) =>
+				call.path.startsWith('projects/') ? capturedAbuse('detector-project') : undefined
+		});
+		await page.goto('/admin/projects/p');
+		await expect(page.getByRole('cell', { name: 'Otomatis', exact: true })).toBeVisible();
+	});
+});
+
 test.describe('triage and recording', () => {
 	test('matches a project, sending only what changed', async ({ page }) => {
 		const calls = await mockAbuseAdminApi(page, { report: 'report-unmatched' });
@@ -337,7 +358,12 @@ const ADMIN_STATES: Record<string, (page: Page) => Promise<void>> = {
 			'report-resolved',
 			'appeal-report',
 			'appeal-report-own',
-			'appeal-report-upheld'
+			'appeal-report-upheld',
+			'detector-scan-suspect',
+			'detector-scan-severe',
+			'detector-fanout',
+			'detector-cpu',
+			'detector-appeal'
 		].map((name) => [
 			name,
 			async (page: Page) => {
@@ -347,6 +373,36 @@ const ADMIN_STATES: Record<string, (page: Page) => Promise<void>> = {
 			}
 		])
 	),
+	'detector-queue': async (page) => {
+		await mockAbuseAdminApi(page, { list: 'detector-list' });
+		await page.goto('/admin/abuse');
+		await expect(page.getByText('Mendesak').first()).toBeVisible();
+	},
+	'detector-minutes': async (page) => {
+		await mockAbuseAdminApi(page, { report: 'detector-scan-suspect' });
+		await page.goto(reportUrl('detector-scan-suspect'));
+		await page.getByText('Angka per menit').click();
+		await expect(page.getByText('diamati 38 detik')).toBeVisible();
+	},
+	'detector-days': async (page) => {
+		// A finding that kept coming back for three days while its report stayed open.
+		await mockAbuseAdminApi(page, { report: 'detector-scan-suspect' });
+		const { status, body } = capturedAbuse<{
+			data: { evidence: { minutes: { ended_at: string }[] } };
+		}>('detector-scan-suspect');
+		const [minute] = body.data.evidence.minutes;
+		const start = Date.parse('2026-12-21T01:00:00Z');
+		body.data.evidence.minutes = Array.from({ length: 60 }, (_, index) => ({
+			...minute,
+			ended_at: new Date(start + index * 73 * 60_000).toISOString()
+		}));
+		const id = reportId('detector-scan-suspect');
+		await page.route(new RegExp(`/admin/abuse-reports/${id}$`), (route) =>
+			route.fulfill({ status, json: body })
+		);
+		await page.goto(reportUrl('detector-scan-suspect'));
+		await expect(page.getByTestId('evidence-chart')).toContainText('21 Des');
+	},
 	record: async (page) => {
 		await mockAbuseAdminApi(page);
 		await page.goto('/admin/abuse/new');

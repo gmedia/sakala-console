@@ -384,3 +384,102 @@ describe('after a review', () => {
 		await expect.element(page.getByTestId('report-action-stale')).toBeVisible();
 	});
 });
+
+describe('a detector finding', () => {
+	const evidence = () => page.getByTestId('report-evidence');
+	const showWith = (name: string, change: (report: ReturnType<typeof detail>) => void) => {
+		const report = detail(name);
+		change(report);
+		vi.mocked(getAbuseReport).mockResolvedValue(report);
+		render(QueryTestHost, { props: { component: AbuseReportPage, props: { id: 'r' } } });
+	};
+
+	it('says the rule, the numbers against their limits, and what they do not prove', async () => {
+		show('detector-scan-suspect');
+		await expect.element(evidence()).toHaveTextContent('Dugaan pemindaian, tingkat sedang');
+		await expect.element(evidence()).toHaveTextContent('Ini belum bukti.');
+		await expect.element(evidence()).toHaveTextContent('Pemeriksa tautan');
+		await expect
+			.element(page.getByRole('row', { name: /Alamat berbeda/ }).first())
+			.toHaveTextContent(/550\s*100/);
+		await expect.element(evidence()).toHaveTextContent('443/tcp (HTTPS)');
+		await expect.element(evidence()).toHaveTextContent('1 menit teramati sebagian');
+		// Nobody wrote it, so there is no empty card about a reporter.
+		await expect
+			.element(page.getByRole('heading', { name: 'Isi laporan' }))
+			.not.toBeInTheDocument();
+	});
+
+	it('gives the chart in words and in a table', async () => {
+		show('detector-scan-suspect');
+		await expect
+			.element(page.getByTestId('evidence-chart'))
+			.toHaveTextContent('Tertinggi di grafik ini 550 pada 08.01 WIB, batasnya 100.');
+		await page.getByText('Angka per menit').click();
+		await expect
+			.element(page.getByRole('row', { name: /08\.02/ }))
+			.toHaveTextContent('diamati 38 detik, 12 event hilang');
+	});
+
+	it('says which container and whether anyone visited, for CPU', async () => {
+		show('detector-cpu');
+		const container = page.getByTestId('evidence-container');
+		await expect
+			.element(container)
+			.toHaveTextContent('Container web, replika ke-1, batas 0,5 core');
+		await expect.element(container).toHaveTextContent('Tidak ada pengunjung selama jam itu.');
+		await expect.element(page.getByTestId('evidence-ports')).not.toBeInTheDocument();
+	});
+
+	it('can be taken again when it is new again, by the same admin too', async () => {
+		showWith('detector-scan-severe', (report) => {
+			report.report.assigned_to = { id: 2, name: 'Citra Admin' };
+		});
+		await expect.element(page.getByRole('button', { name: 'Ambil laporan' })).toBeVisible();
+		await expect.element(page.getByTestId('report-new-again')).toHaveTextContent('Citra Admin');
+	});
+
+	it('is not offered again to who already has it', async () => {
+		showWith('detector-triaged', (report) => {
+			report.report.assigned_to = { id: 2, name: 'Citra Admin' };
+		});
+		await expect.element(evidence()).toBeVisible();
+		await expect
+			.element(page.getByRole('button', { name: 'Ambil laporan' }))
+			.not.toBeInTheDocument();
+	});
+
+	it('says that dismissing keeps the same finding quiet', async () => {
+		show('detector-cpu');
+		await page.getByRole('button', { name: 'Tolak laporan' }).click();
+		await expect.element(dialog()).toHaveTextContent('tidak dilaporkan lagi selama 7 hari');
+	});
+
+	it.each([
+		['without any evidence', {}, 'tidak menyertakan angka'],
+		['with a rule only', { rule: 'scan_severe' }, 'Angka per menitnya tidak ada.'],
+		[
+			'from a newer API',
+			{ rule: 'mail_burst', peak: { sent_mails: 9 }, domains: ['a.example'] },
+			'belum mengenal aturannya'
+		],
+		[
+			'of another shape',
+			{ rule: [], thresholds: 'x', peak: 3, minutes: {}, container: 'y' },
+			'Aturan tidak tercatat'
+		]
+	])('still opens %s', async (_case, value, words) => {
+		showWith('detector-cpu', (report) => {
+			report.evidence = value;
+			report.events[0].type = 'merged';
+		});
+		await expect.element(evidence()).toHaveTextContent(words);
+		await expect.element(page.getByTestId('report-timeline')).toHaveTextContent('merged');
+		await expect.element(page.getByRole('button', { name: /^Tangguhkan / }).first()).toBeVisible();
+	});
+
+	it('names an automatic suspension in the appeal against it', async () => {
+		show('detector-appeal');
+		await expect.element(page.getByText(/otomatis oleh detektor/)).toBeVisible();
+	});
+});

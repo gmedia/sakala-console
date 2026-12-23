@@ -1,0 +1,93 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"report": {
+				"id": "01a2a50a-9265-7ef9-ad3a-0e7a56031035",
+				"reference": "LP-2QEEAGUNSX",
+				"source": "appeal",
+				"category": "scanning",
+				"status": "new",
+				"severity": null,
+				"target_url": null,
+				"target_host": null,
+				"project": {
+					"id": "01a2a50a-8cf0-72c4-ad94-931b1a94fe50",
+					"name": "Cek Tautan",
+					"slug": "cek-tautan",
+					"status": "suspended"
+				},
+				"workspace_id": "01a2a50a-8ce0-7d68-9c6a-7830d6c405e4",
+				"occurrences": 1,
+				"first_seen_at": "2026-12-24T01:25:00+00:00",
+				"last_seen_at": "2026-12-24T01:25:00+00:00",
+				"has_reporter_contact": false,
+				"assigned_to": null,
+				"resolved_at": null,
+				"created_at": "2026-12-24T01:25:00+00:00"
+			},
+			"description": "Itu pemeriksa tautan kampus, bukan pemindaian.",
+			"reporter": {
+				"name": null,
+				"email": null
+			},
+			"evidence": null,
+			"reason_template": "Proyek ini memindai atau menyerang sistem lain dari server Sakala.",
+			"appeal": {
+				"appellant": {
+					"id": 2,
+					"name": "Dimas Pemilik"
+				},
+				"decision": null,
+				"suspension": {
+					"reason": "Proyek ini terus membuka koneksi ke ratusan alamat atau port berbeda setiap menit, pola yang biasanya berasal dari pemindaian ke sistem lain. Penangguhan ini otomatis. Kalau ini keliru, ajukan banding dari halaman proyek ini di Console dan admin akan memeriksanya.",
+					"suspended_at": "2026-12-24T01:05:00+00:00",
+					"suspended_by": null,
+					"automatic": true
+				},
+				"suspended_by_you": false
+			},
+			"resolution": null,
+			"resolved_by": null,
+			"duplicate_of": null,
+			"workspace": {
+				"id": "01a2a50a-8ce0-7d68-9c6a-7830d6c405e4",
+				"name": "Pribadi Dimas",
+				"type": "personal"
+			},
+			"owners": [
+				{
+					"id": 2,
+					"name": "Dimas Pemilik",
+					"username": "dimas-pemilik",
+					"projects": [
+						{
+							"id": "01a2a50a-8cf0-72c4-ad94-931b1a94fe50",
+							"name": "Cek Tautan",
+							"slug": "cek-tautan",
+							"status": "suspended",
+							"workspace": {
+								"id": "01a2a50a-8ce0-7d68-9c6a-7830d6c405e4",
+								"name": "Pribadi Dimas",
+								"type": "personal"
+							}
+						}
+					]
+				}
+			],
+			"domains": [],
+			"buckets": [],
+			"valkeys": [],
+			"events": [
+				{
+					"id": 5,
+					"type": "submitted",
+					"actor": null,
+					"note": null,
+					"metadata": null,
+					"created_at": "2026-12-24T01:25:00+00:00"
+				}
+			]
+		}
+	}
+}

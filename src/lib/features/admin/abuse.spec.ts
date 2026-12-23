@@ -41,10 +41,17 @@ describe('abuse reports', () => {
 		expect(reportTitle(detail('appeal-report').report)).toMatch(/^Banding LP-/);
 	});
 
-	it('is urgent for phishing nobody took, and not for an appeal about it', () => {
+	it('is urgent by the rule of platform:health', () => {
 		expect(isUrgentReport(detail('report').report)).toBe(true);
 		expect(isUrgentReport(detail('report-triaged').report)).toBe(false);
-		expect(isUrgentReport(detail('appeal-report').report)).toBe(false);
+		expect(isUrgentReport(detail('report-unmatched').report)).toBe(false);
+		// Appeals and every detector finding, whatever their category, until someone takes them.
+		expect(isUrgentReport(detail('appeal-report').report)).toBe(true);
+		expect(isUrgentReport(detail('appeal-report-upheld').report)).toBe(false);
+		expect(isUrgentReport(detail('detector-cpu').report)).toBe(true);
+		expect(isUrgentReport(detail('detector-triaged').report)).toBe(false);
+		// New again with its assignee, after it got worse.
+		expect(isUrgentReport(detail('detector-scan-severe').report)).toBe(true);
 	});
 
 	it.each([
@@ -145,7 +152,18 @@ describe('timeline and resources', () => {
 			'Penguncian bucket diminta: unggahan',
 			'Penguncian Valkey diminta: sesi'
 		]);
-		expect(eventTitle({ ...full.events[0], type: 'escalated' }, full)).toBe('escalated');
+		expect(eventTitle({ ...full.events[0], type: 'merged' }, full)).toBe('merged');
+	});
+
+	it('names what a detector did', () => {
+		const full = detail('detector-scan-severe');
+		expect(full.events.map((event) => eventTitle(event, full))).toEqual([
+			'Ditemukan detektor: Dugaan pemindaian',
+			'Laporan ditangani',
+			'Temuannya memburuk: Pemindaian ke luar port web',
+			'Proyek ditangguhkan otomatis: cek-tautan'
+		]);
+		expect(eventTitle({ ...full.events[0], metadata: {} }, full)).toBe('Ditemukan detektor');
 	});
 
 	it('knows a lock that was asked for while the node still reports ready', () => {

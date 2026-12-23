@@ -18,6 +18,7 @@ import type {
 	AbuseStatus
 } from '$lib/api/resources/admin/abuse-reports';
 import type { PilotLimits } from '$lib/api/resources/pilot-limits';
+import { detectorRuleLabel } from './evidence';
 import { CUSTOM_DOMAIN_STATUS_LABELS } from './format';
 
 /**
@@ -108,9 +109,15 @@ export const isDetectorReport = (report: Pick<AbuseReport, 'source'>) =>
 	report.source.startsWith('detector_');
 export const isSuspended = (project: { status: string }) => project.status === 'suspended';
 
-/** Phishing and malware nobody has taken yet: those hurt visitors while they wait. */
+/**
+ * What `platform:health` alerts maintainers about, by the same rule (`abuse_reports` in the API's
+ * docs/PLATFORM_HEALTH.md): new phishing and malware, detector findings, and appeals.
+ */
 export const isUrgentReport = (report: Pick<AbuseReport, 'status' | 'category' | 'source'>) =>
-	report.status === 'new' && !isAppealReport(report) && URGENT_CATEGORIES.includes(report.category);
+	report.status === 'new' &&
+	(URGENT_CATEGORIES.includes(report.category) ||
+		isDetectorReport(report) ||
+		isAppealReport(report));
 
 /** The heading of a report everywhere, its page title included: never its address or reporter. */
 export const reportTitle = (report: Pick<AbuseReport, 'reference' | 'source'>) =>
@@ -171,6 +178,8 @@ export function reportedUrlProblem(raw: string): string | null {
 const EVENT_LABELS: Record<string, string> = {
 	submitted: 'Laporan masuk',
 	recorded: 'Laporan dicatat',
+	detected: 'Ditemukan detektor',
+	escalated: 'Temuannya memburuk',
 	triaged: 'Laporan ditangani',
 	note_added: 'Catatan',
 	project_suspended: 'Proyek ditangguhkan',
@@ -187,13 +196,21 @@ const EVENT_LABELS: Record<string, string> = {
 
 /** What happened, with the thing it happened to when the report knows its name. */
 export function eventTitle(event: AbuseReportEvent, detail: AbuseReportDetail): string {
-	const label = EVENT_LABELS[event.type] ?? event.type;
+	const label =
+		event.type === 'project_suspended' && event.metadata.automatic === true
+			? 'Proyek ditangguhkan otomatis'
+			: (EVENT_LABELS[event.type] ?? event.type);
 	const text = (key: string) => {
 		const value = event.metadata[key];
 		return typeof value === 'string' && value ? value : null;
 	};
 	const named = (() => {
 		switch (event.type) {
+			case 'detected':
+			case 'escalated': {
+				const rule = text('rule');
+				return rule ? detectorRuleLabel(rule) : null;
+			}
 			case 'project_suspended':
 				return text('project_slug');
 			case 'domain_disabled':

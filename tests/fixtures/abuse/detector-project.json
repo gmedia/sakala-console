@@ -1,0 +1,60 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"project": {
+				"id": "01a2a50a-8cf0-72c4-ad94-931b1a94fe50",
+				"name": "Cek Tautan",
+				"slug": "cek-tautan",
+				"status": "suspended",
+				"runtime_status": "running",
+				"repository_url": "https://github.com/sakala-demo/quis-facere-vel",
+				"repository_full_name": "sakala-demo/quis-facere-vel",
+				"branch": "main",
+				"public_url": "https://quis-facere-vel.run.sakala.localhost",
+				"active_deployment_id": "01a2a50a-8cfa-7f2b-a0ea-74a05829553d",
+				"idle_sleep_blocked": false,
+				"workspace": {
+					"id": "01a2a50a-8ce0-7d68-9c6a-7830d6c405e4",
+					"name": "Pribadi Dimas",
+					"slug": "user-10390",
+					"type": "personal"
+				},
+				"creator": {
+					"id": 2,
+					"name": "Dimas Pemilik",
+					"username": "dimas-pemilik"
+				},
+				"latest_deployment": {
+					"id": "01a2a50a-8cfa-7f2b-a0ea-74a05829553d",
+					"sequence": 1,
+					"status": "succeeded",
+					"branch": "main",
+					"commit_sha": "c820ce7d055c583ebbebf0c17d99086d5920c325",
+					"commit_message": "Ratione ut laudantium quis maxime quae.",
+					"created_at": "2026-12-24T01:00:00+00:00",
+					"finished_at": "2026-12-24T00:00:00+00:00"
+				},
+				"suspension": {
+					"reason": "Proyek ini terus membuka koneksi ke ratusan alamat atau port berbeda setiap menit, pola yang biasanya berasal dari pemindaian ke sistem lain. Penangguhan ini otomatis. Kalau ini keliru, ajukan banding dari halaman proyek ini di Console dan admin akan memeriksanya.",
+					"suspended_at": "2026-12-24T01:05:00+00:00"
+				},
+				"last_deployed_at": "2026-12-24T00:00:00+00:00",
+				"created_at": "2026-12-24T01:00:00+00:00"
+			},
+			"deployments_count": 1,
+			"effective_port": 3000,
+			"inspection_status": null,
+			"control_requests": [
+				{
+					"id": 1,
+					"action": "suspend",
+					"reason": "Proyek ini terus membuka koneksi ke ratusan alamat atau port berbeda setiap menit, pola yang biasanya berasal dari pemindaian ke sistem lain. Penangguhan ini otomatis. Kalau ini keliru, ajukan banding dari halaman proyek ini di Console dan admin akan memeriksanya.",
+					"actor_id": null,
+					"agent_command_id": "01a2a50a-8f3b-7f5c-a222-d9b7f3379a39",
+					"created_at": "2026-12-24T01:05:00+00:00"
+				}
+			]
+		}
+	}
+}

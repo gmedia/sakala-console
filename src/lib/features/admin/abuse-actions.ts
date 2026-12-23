@@ -16,7 +16,8 @@ export type ReportAction =
 	| { kind: 'lock-bucket'; bucket: AbuseReportDetail['buckets'][number]; template: string }
 	| { kind: 'lock-valkey'; valkey: AbuseReportDetail['valkeys'][number]; template: string }
 	| { kind: 'resolve'; reference: string }
-	| { kind: 'dismiss'; reference: string }
+	/** `detector`: nobody waits for an answer, and the same finding stays quiet for a while. */
+	| { kind: 'dismiss'; reference: string; detector?: boolean }
 	| { kind: 'duplicate'; reference: string }
 	| { kind: 'lift'; reference: string; project: Project | null; ownSuspension: boolean }
 	| { kind: 'uphold'; reference: string; project: Project | null; ownSuspension: boolean };
@@ -131,8 +132,11 @@ export function describeAction(action: ReportAction): ReportActionView {
 			return {
 				title: 'Tolak laporan?',
 				subject: `Laporan ${action.reference}`,
-				consequence:
-					'Laporan ditutup tanpa tindakan dan tidak bisa dibuka lagi. Pelapor tidak diberi tahu.',
+				consequence: `Laporan ditutup tanpa tindakan dan tidak bisa dibuka lagi. ${
+					action.detector
+						? 'Temuan yang sama tidak dilaporkan lagi selama 7 hari, kecuali memburuk.'
+						: 'Pelapor tidak diberi tahu.'
+				}`,
 				confirmLabel: 'Tolak laporan',
 				destructive: false,
 				hint: ADMIN_ONLY,
