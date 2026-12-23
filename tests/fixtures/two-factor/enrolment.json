@@ -1,0 +1,10 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"secret": "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP",
+			"otpauth_uri": "otpauth://totp/Sakala:rani%40example.test?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Sakala&algorithm=SHA1&digits=6&period=30",
+			"expires_at": "2026-12-22T23:58:07+00:00"
+		}
+	}
+}

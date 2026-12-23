@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Waktu verifikasi sudah habis. Masuk lagi dari awal.",
+		"code": "TWO_FACTOR_CHALLENGE_EXPIRED"
+	}
+}

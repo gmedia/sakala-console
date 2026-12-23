@@ -1,0 +1,113 @@
+import { z } from 'zod';
+import { apiRequest } from '../client';
+import { ApiError, REAUTHENTICATION_REQUIRED } from '../errors';
+import type { components } from '../generated/schema';
+
+/*
+ * Two-factor authentication (sakala-api docs/AUTHENTICATION.md#verifikasi-dua-langkah). A secret or
+ * recovery code returned here is shown once: keep it in component state, never in a query,
+ * a mutation result, storage, or a log.
+ */
+
+export type TwoFactorStatus = components['schemas']['TwoFactorStatusResource'];
+export type TwoFactorEnrolment = components['schemas']['TwoFactorEnrolmentResource'];
+
+/** Methods and `via` stay plain strings, as parsed, so a value from a newer API still parses. */
+export type TwoFactorChallenge = Omit<
+	components['schemas']['TwoFactorChallengeResource'],
+	'methods' | 'via'
+> & { methods: string[]; via: string };
+
+export const TWO_FACTOR_METHOD = { totp: 'totp', recoveryCode: 'recovery_code' } as const;
+
+/** What a step-up can ask for: the two above, or these for an account without a second factor. */
+export const STEP_UP_METHOD = {
+	...TWO_FACTOR_METHOD,
+	password: 'password',
+	login: 'login'
+} as const;
+
+/** An authenticator code or a recovery code; the API refuses both at once. */
+export type TwoFactorProof = { code: string } | { recovery_code: string };
+export type IdentityProof = TwoFactorProof | { password: string };
+
+export const twoFactorChallengeSchema = z.object({
+	code: z.literal('TWO_FACTOR_REQUIRED'),
+	methods: z.array(z.string()),
+	via: z.string(),
+	expires_in: z.number()
+}) satisfies z.ZodType<TwoFactorChallenge>;
+
+const challengeResponseSchema = z.object({ data: twoFactorChallengeSchema });
+
+const statusResponseSchema = z.object({
+	data: z.object({
+		available: z.boolean(),
+		enabled: z.boolean(),
+		confirmed_at: z.string().nullable(),
+		recovery_codes_generated_at: z.string().nullable(),
+		recovery_codes_remaining: z.number()
+	}) satisfies z.ZodType<TwoFactorStatus>
+});
+
+const enrolmentResponseSchema = z.object({
+	data: z.object({
+		secret: z.string().min(1),
+		otpauth_uri: z.string().startsWith('otpauth://'),
+		expires_at: z.string()
+	}) satisfies z.ZodType<TwoFactorEnrolment>
+});
+
+const recoveryCodesResponseSchema = z.object({
+	data: z.object({ recovery_codes: z.array(z.string()).min(1) })
+});
+
+const stepUpDetailsSchema = z.object({ methods: z.array(z.string()).min(1) });
+
+/**
+ * How this account can confirm it is still its owner, from a `403 REAUTHENTICATION_REQUIRED`.
+ * `null` for any other error, and for the refusal of account deletion, which names no methods.
+ */
+export function parseStepUpMethods(error: unknown): string[] | null {
+	if (!(error instanceof ApiError) || error.code !== REAUTHENTICATION_REQUIRED) return null;
+	return stepUpDetailsSchema.safeParse(error.details).data?.methods ?? null;
+}
+
+const PATH = 'api/v1/auth/two-factor';
+export const CHALLENGE_PATH = 'api/v1/auth/two-factor-challenge';
+
+/** The login on this session that waits for its code; `409` when there is none. */
+export async function getTwoFactorChallenge(): Promise<TwoFactorChallenge> {
+	return challengeResponseSchema.parse(await apiRequest<unknown>(CHALLENGE_PATH)).data;
+}
+
+export async function getTwoFactorStatus(): Promise<TwoFactorStatus> {
+	return statusResponseSchema.parse(await apiRequest<unknown>(PATH)).data;
+}
+
+/** Starts enrolment. Calling it again replaces a secret that was not confirmed yet. */
+export async function startTwoFactorEnrolment(): Promise<TwoFactorEnrolment> {
+	return enrolmentResponseSchema.parse(await apiRequest<unknown>(PATH, { method: 'POST' })).data;
+}
+
+/** Turns it on with the first code, and answers the recovery codes, this once. */
+export async function confirmTwoFactorEnrolment(code: string): Promise<string[]> {
+	const response = await apiRequest<unknown>(`${PATH}/confirm`, { method: 'POST', json: { code } });
+	return recoveryCodesResponseSchema.parse(response).data.recovery_codes;
+}
+
+/** Replaces every recovery code; the new ones are answered this once. */
+export async function regenerateRecoveryCodes(): Promise<string[]> {
+	const response = await apiRequest<unknown>(`${PATH}/recovery-codes`, { method: 'POST' });
+	return recoveryCodesResponseSchema.parse(response).data.recovery_codes;
+}
+
+/** Turns it off. This session ends with every other one, and all API tokens are revoked. */
+export async function disableTwoFactor(): Promise<void> {
+	await apiRequest<void>(PATH, { method: 'DELETE' });
+}
+
+/** Step-up: after this the session may do sensitive steps for a while. */
+export async function confirmIdentity(proof: IdentityProof): Promise<void> {
+	await apiRequest<unknown>('api/v1/auth/confirm', { method: 'POST', json: proof });
+}

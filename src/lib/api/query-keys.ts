@@ -7,7 +7,11 @@ import type { QueryKey } from '@tanstack/svelte-query';
 export const queryKeys = {
 	auth: {
 		currentUser: ['auth', 'currentUser'] as const,
-		options: ['auth', 'options'] as const
+		options: ['auth', 'options'] as const,
+		/** Whether the account uses two-factor authentication; never a secret or a code. */
+		twoFactor: ['auth', 'two-factor'] as const,
+		/** The login on this session that waits for its second step. */
+		twoFactorChallenge: ['auth', 'two-factor-challenge'] as const
 	},
 	projects: {
 		all: ['projects'] as const,

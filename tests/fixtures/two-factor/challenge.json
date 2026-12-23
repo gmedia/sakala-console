@@ -1,0 +1,11 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"code": "TWO_FACTOR_REQUIRED",
+			"methods": ["totp", "recovery_code"],
+			"via": "password",
+			"expires_in": 300
+		}
+	}
+}

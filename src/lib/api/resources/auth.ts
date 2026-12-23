@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { apiRequest } from '../client';
 import type { components, operations } from '../generated/schema';
+import {
+	CHALLENGE_PATH,
+	twoFactorChallengeSchema,
+	type TwoFactorChallenge,
+	type TwoFactorProof
+} from './two-factor';
 
 type GeneratedUser = components['schemas']['UserResource'];
 /**
@@ -99,11 +105,27 @@ export type RegisterPayload = LegalAcceptancePayload & {
 	password_confirmation: string;
 };
 
-export async function login(payload: LoginPayload): Promise<CurrentUser> {
+/** A right password signs in, or on an account with two-factor authentication only starts the login. */
+export type LoginResult =
+	| { status: 'signed_in'; user: CurrentUser }
+	| { status: 'two_factor_required'; challenge: TwoFactorChallenge };
+
+const loginChallengeResponseSchema = z.object({ data: twoFactorChallengeSchema });
+
+export async function login(payload: LoginPayload): Promise<LoginResult> {
 	const response = await apiRequest<unknown>('api/v1/auth/login', {
 		method: 'POST',
 		json: payload
 	});
+	// The API answers 202 for this one; its `code` tells the two bodies apart.
+	const challenge = loginChallengeResponseSchema.safeParse(response);
+	if (challenge.success) return { status: 'two_factor_required', challenge: challenge.data.data };
+	return { status: 'signed_in', user: parseCurrentUserResponse(response) };
+}
+
+/** The second step of a login that answered `two_factor_required`, or that came back from a provider. */
+export async function submitTwoFactorChallenge(proof: TwoFactorProof): Promise<CurrentUser> {
+	const response = await apiRequest<unknown>(CHALLENGE_PATH, { method: 'POST', json: proof });
 	return parseCurrentUserResponse(response);
 }
 

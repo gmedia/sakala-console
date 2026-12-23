@@ -1,0 +1,7 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Kode salah, sudah kedaluwarsa, atau sudah pernah dipakai. Coba kode yang baru.",
+		"code": "TWO_FACTOR_CODE_INVALID"
+	}
+}

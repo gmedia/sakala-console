@@ -1,0 +1,8 @@
+{
+	"status": 403,
+	"body": {
+		"message": "Demi keamanan, masuk ulang lewat GitHub atau Google dulu, lalu ulangi langkah ini.",
+		"code": "REAUTHENTICATION_REQUIRED",
+		"methods": ["login"]
+	}
+}
