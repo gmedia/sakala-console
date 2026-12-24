@@ -11,17 +11,26 @@
 		LEGAL_VERSIONS_UNAVAILABLE_MESSAGE,
 		legalConsentError
 	} from '../legal-consent';
+	import { acceptedVersions, legalChanges } from '../legal-changes';
 	import { useAcceptLegalDocuments, useLogout } from '../mutations';
-	import { useAuthOptions } from '../queries';
+	import { useAuthOptions, useLegalDocumentStates } from '../queries';
 	import AuthSplitLayout from './AuthSplitLayout.svelte';
+	import LegalChanges from './LegalChanges.svelte';
 	import LegalConsentField from './LegalConsentField.svelte';
 
 	const client = useQueryClient();
 	const options = useAuthOptions();
+	const documents = useLegalDocumentStates();
 	const accept = useAcceptLegalDocuments();
 	const logout = useLogout();
 
-	const legal = $derived(options.data?.legal);
+	// A failed read keeps its old data, which must not go on naming versions the API refused.
+	const states = $derived(documents.isSuccess ? documents.data : []);
+	const changes = $derived(legalChanges(states));
+	const hasChanges = $derived(changes.waiting.length + changes.informed.length > 0);
+	const legal = $derived(acceptedVersions(states) ?? options.data?.legal);
+	// The summary is given up after a moment, and then this is the screen without it.
+	const loading = $derived(documents.isPending || (!legal && options.isPending));
 
 	let checked = $state(false);
 	let consentError = $state('');
@@ -47,6 +56,7 @@
 			if (isOutdatedLegalVersion(error)) {
 				checked = false;
 				void client.invalidateQueries({ queryKey: queryKeys.auth.options });
+				void client.invalidateQueries({ queryKey: queryKeys.auth.legalAcceptance });
 			}
 			const fieldMessage = legalConsentError(error);
 			if (fieldMessage) consentError = fieldMessage;
@@ -62,11 +72,13 @@
 <!-- The consent field links the privacy notice, so the footer does not repeat it. -->
 <AuthSplitLayout
 	title="Satu langkah lagi"
-	description="Sebelum memakai Sakala, baca dan setujui dokumen berikut."
+	description={changes.waiting.length > 0
+		? 'Dokumen Sakala diperbarui. Baca perubahannya, lalu setujui untuk melanjutkan.'
+		: 'Sebelum memakai Sakala, baca dan setujui dokumen berikut.'}
 	privacyLinkInBody={Boolean(legal)}
 >
 	<div class="space-y-6">
-		{#if options.isPending}
+		{#if loading}
 			<div class="skeleton h-32" role="status" aria-label="Memuat dokumen"></div>
 		{:else if !legal}
 			<div class="space-y-3" role="alert">
@@ -76,6 +88,9 @@
 				</Button>
 			</div>
 		{:else}
+			{#if hasChanges}
+				<LegalChanges {...changes} />
+			{/if}
 			<form class="space-y-6" onsubmit={handleSubmit} novalidate>
 				<LegalConsentField
 					id="legal-accept"
