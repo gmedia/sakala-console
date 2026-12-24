@@ -135,6 +135,9 @@ export async function mockTeamTwoFactorApi(
 		state.joined = true;
 		return reply(route, { status: 200, body: { data: team() } });
 	});
+	await page.route(/\/api\/v1\/app\/workspace-invitations(\?.*)?$/, (route) =>
+		reply(route, capturedTwoFactor('team-invitations-mine'))
+	);
 	await page.route(/\/api\/v1\/app\/pilot-limits$/, (route) =>
 		reply(route, capturedApiTokens('pilot-limits-on'))
 	);
