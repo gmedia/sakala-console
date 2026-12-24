@@ -24,7 +24,9 @@
 			<h2 id="legal-changes-title" class="text-base">Yang berubah</h2>
 			{#each waiting as item (item.document)}
 				<div class="space-y-1.5">
-					<h3 class="text-sm font-semibold">{@render name(item)}</h3>
+					<h3 class="text-sm font-semibold [&_a]:inline-flex [&_a]:min-h-6 [&_a]:items-center">
+						{@render name(item)}
+					</h3>
 					{#if item.changes.length > 0}
 						{@render list(item.changes)}
 					{:else}
