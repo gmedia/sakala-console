@@ -291,6 +291,8 @@ test.describe('states after adding', () => {
 			withId(domainStates.released(), 'd-released', 'lama.kopi-senja.com'),
 			withId(domainStates.waitingForNode(), 'd-waiting', 'menu.kopi-senja.com')
 		];
+		// Within the 30 days in which the captured, disabled domain can come back (until 28 December 2026).
+		await page.clock.setFixedTime('2026-12-01T00:00:00Z');
 		await mockDomainsApi(page, { domains, max: 6 });
 		await page.goto(SETTINGS_URL);
 		await settled(page);
