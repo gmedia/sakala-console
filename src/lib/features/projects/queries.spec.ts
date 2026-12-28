@@ -170,6 +170,19 @@ describe('project header polling', () => {
 		expect(resolveProjectPollInterval()).toBe(false);
 	});
 
+	it('looks for a push that begins to wait, which nothing announces', () => {
+		realtimeState.status = 'connected';
+
+		expect(resolveProjectPollInterval(null, { auto_deploy: true, waiting_push: null })).toBe(
+			HEADER_POLL_IDLE_MS
+		);
+		expect(resolveProjectPollInterval(null, { auto_deploy: false, waiting_push: null })).toBe(
+			false
+		);
+		// An API without waiting pushes.
+		expect(resolveProjectPollInterval(null, { auto_deploy: true })).toBe(false);
+	});
+
 	it('stays slow when idle, and still catches a deployment started elsewhere', () => {
 		expect(resolveHeaderPollInterval(false)).toBe(HEADER_POLL_IDLE_MS);
 	});

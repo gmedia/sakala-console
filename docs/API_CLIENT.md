@@ -244,6 +244,14 @@ Kontraknya `DeploymentResource.triggered_by`, `rollback`, `rollback_target`, `Pr
 - Banner jeda auto-deploy (`AutoDeployPausedBanner`) tampil selama `auto_deploy_pause` tidak `null`. Nomor versi tujuan diambil dari `rollback.target_sequence` deployment rollback itu (daftar terbaru, atau satu baca deployment). "Nyalakan lagi auto-deploy" mengirim `auto_deploy: true` lewat `createUpdateProjectMutation()`; viewer membaca siapa yang bisa menyalakannya. Selama jeda, Redeploy di header bernama "Redeploy commit terbaru", dan `RedeployRequiredNotice` menjelaskan hal yang sama dengan tombol sekunder. Push yang ditahan (`reason` `auto_deploy_paused` di skipped pushes) tampil sebagai "Ditahan".
 - Restart ada di menu Redeploy (Hick, satu aksi utama) selama `runtime_status` `running` atau `crashed`, dengan dialog konfirmasi. Selama `restart` tidak `null`, header menampilkan "Sedang restart" dan `useProjectRestart()` membaca ulang project tiap 5 detik paling lama 2 menit. Hasilnya hanya dikatakan dari `restart.outcome` di broadcast `deployment.updated` untuk command yang diminta halaman itu; polling saja tidak menyimpulkan berhasil. `PROJECT_NOT_RUNNING`, `PROJECT_RUNTIME_BUSY`, dan `PROJECT_SUSPENDED` dibaca dari `code`.
 
+## Push yang Menunggu Giliran
+
+Push yang tiba saat batas deployment bersamaan atau build per jam sudah tercapai disimpan API dan di-deploy sendiri begitu ada tempat (gmedia/sakala-api#312). `ProjectResource.waiting_push` dibaca opsional, jadi API lama hanya membuat pemberitahuannya tidak tampil.
+
+- `WaitingPushNotice` tampil di header proyek selama `waiting_push` tidak `null`: commit, yang push, apa yang ditunggu (`waiting_for`, teksnya di `features/projects/waiting-push.ts`), dan "Batalkan deploy" untuk owner dan member. Alasan yang belum dikenal tampil sebagai menunggu biasa.
+- Membatalkan memanggil `DELETE app/projects/{project}/waiting-pushes/{delivery_id}`. `409 WAITING_PUSH_GONE` (sudah mulai, diganti, atau dilepas) dijawab toast, lalu proyek dan daftar deployment dibaca ulang.
+- Mulai menunggu tidak disiarkan lewat realtime. Karena itu proyek dengan `auto_deploy` dibaca ulang tiap 60 detik selama halamannya terbuka, juga saat realtime tersambung. Mulainya deployment ditangkap polling daftar deployment yang sudah ada.
+
 ## Deploy Commit Tertentu
 
 Kontraknya `commit_sha` opsional di `POST app/projects/{project}/deployments` (sakala-api, deploy commit tertentu): SHA 7 sampai 40 karakter heksadesimal yang ada di riwayat branch proyek. API memeriksanya ke GitHub dan menjawab `422` pada `commit_sha` bila commit tidak dikenal atau bukan bagian dari branch. Teks dan aturannya ada di `features/deployments/deploy-commit.ts`, state dialognya di `use-deploy-commit.svelte.ts`.

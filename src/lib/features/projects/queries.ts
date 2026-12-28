@@ -73,10 +73,18 @@ export function resolveHeaderPollInterval(hasRunningDeployment: boolean, error?:
 		: HEADER_POLL_RUNNING_MS;
 }
 
-/** Without realtime nothing announces a crash, so the header re-reads the project now and then. */
-export function resolveProjectPollInterval(error?: unknown): number | false {
+/**
+ * Without realtime nothing announces a crash, so the header re-reads the project now and then. With
+ * it, one thing still comes unannounced: a push that begins to wait, on an auto-deploy project of an
+ * API that keeps one.
+ */
+export function resolveProjectPollInterval(
+	error?: unknown,
+	project?: Pick<Project, 'auto_deploy' | 'waiting_push'>
+): number | false {
 	const wait = rateLimitWait(error);
 	if (wait !== undefined) return wait;
+	if (project?.auto_deploy && project.waiting_push !== undefined) return HEADER_POLL_IDLE_MS;
 	return realtimeState.status === 'connected' ? false : HEADER_POLL_IDLE_MS;
 }
 
@@ -149,7 +157,8 @@ export function createProjectQuery(projectId: () => string, options: { poll?: bo
 		queryFn: () => getProject(projectId()),
 		enabled: !!projectId(),
 		refetchInterval: options.poll
-			? (query: { state: { error: unknown } }) => resolveProjectPollInterval(query.state.error)
+			? (query: { state: { data: Project | undefined; error: unknown } }) =>
+					resolveProjectPollInterval(query.state.error, query.state.data)
 			: undefined
 	}));
 }

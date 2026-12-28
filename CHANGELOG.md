@@ -11,6 +11,7 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - What a detector measured on its report (requires gmedia/sakala-api#296): the rule in words, the highest numbers against their limits, the minutes as a chart and a table, destination ports, the container, and what the numbers do not prove. Automatic suspensions are named in the timeline, the appeal, and the project's control history.
 - What changed in the terms and the acceptable use policy, on the screen that asks to agree to them again, and separately the documents that changed and ask for nothing (requires gmedia/sakala-api#299; without it, or when it takes over 3 seconds, the screen is as before).
 - The list of invitations says that a team requires two-factor authentication before you accept, as the emailed link already did (requires gmedia/sakala-api#298; an older API shows the invitation without it).
+- A push that waits for its turn is shown on the project, with what it waits for and a button to cancel it (requires gmedia/sakala-api#312; an older API shows nothing).
 
 ## [0.18.0] - 2026-12-23
 

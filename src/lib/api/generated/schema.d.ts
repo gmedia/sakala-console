@@ -3977,6 +3977,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/app/projects/{project}/waiting-pushes/{deliveryId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel the push that waits for its turn
+         * @description `deliveryId` is `waiting_push.delivery_id` of the project, so a newer push the caller has not seen is never
+         *     cancelled. The commit is not deployed; the next push deploys as usual. 409 `WAITING_PUSH_GONE` when that push
+         *     does not wait any more. Whoever may cancel a deployment may do this.
+         */
+        delete: operations["v1.app.projects.waiting-pushes.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/app/workspaces": {
         parameters: {
             query?: never;
@@ -4723,6 +4745,17 @@ export interface components {
                 root_directory: string | null;
                 configured_port: number | null;
                 auto_deploy: boolean;
+                /** @description The push that waits for a free deployment or build slot, at most a day; null without one. */
+                waiting_push: {
+                    delivery_id: string;
+                    commit_sha: string;
+                    commit_message: string | null;
+                    branch: string;
+                    pushed_by: string | null;
+                    waiting_for: components["schemas"]["WaitingPushReason"];
+                    waiting_since: string;
+                    expires_at: string;
+                } | null;
                 thumbnail_url: string | null;
                 created_at: string | null;
                 deleted_at: string | null;
@@ -8521,6 +8554,23 @@ export interface components {
                 held_push_count: number;
             } | null;
             /**
+             * @description The latest push, while it waits for a limit that passes by itself; null when none waits. It deploys on its
+             *     own once there is room, longest waiting project first, and is let go at `expires_at`. `waiting_for` is
+             *     `active_deployment_limit` (deployments at the same time) or `build_rate_limit` (builds per hour).
+             *     `waiting_since` is when the project began to wait, also when a newer push took the place of an older one.
+             *     See docs/API_CONVENTIONS.md#push-yang-menunggu-giliran.
+             */
+            waiting_push: {
+                delivery_id: string;
+                commit_sha: string;
+                commit_message: string | null;
+                branch: string;
+                pushed_by: string | null;
+                waiting_for: components["schemas"]["WaitingPushReason"];
+                waiting_since: string;
+                expires_at: string;
+            } | null;
+            /**
              * @description Non-null while a restart a member asked for is queued or running on the node; null once it succeeded,
              *     failed, or expired. `requested_at` is when it was asked for.
              */
@@ -10464,6 +10514,16 @@ export interface components {
         VerificationNotificationResource: {
             request_accepted: boolean;
         };
+        /**
+         * WaitingPushReason
+         * @description What a waiting push (WaitingPush) waits for. Both pass by themselves; whatever needs a person is skipped instead.
+         *     | |
+         *     |---|
+         *     | `active_deployment_limit` <br/> The project or its workspace already runs as many deployments as it may at the same time. |
+         *     | `build_rate_limit` <br/> The workspace, or the class of a class seat, reached its builds per hour. |
+         * @enum {string}
+         */
+        WaitingPushReason: "active_deployment_limit" | "build_rate_limit";
         /** WorkspaceInvitationDetailsResource */
         WorkspaceInvitationDetailsResource: {
             id: string;
@@ -25882,6 +25942,43 @@ export interface operations {
                 valkey: string;
                 /** @description The project ID */
                 project: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description No content */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.projects.waiting-pushes.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The project ID */
+                project: string;
+                deliveryId: string;
             };
             cookie?: never;
         };
