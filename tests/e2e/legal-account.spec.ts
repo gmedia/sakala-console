@@ -1,6 +1,7 @@
-import { readFileSync } from 'node:fs';
+import { mkdirSync, readFileSync } from 'node:fs';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import { signedInUser } from './fixtures/all-routes';
+import { auditDom } from './fixtures/dom-audit';
 import {
 	baseProject,
 	DETAIL_URL,
@@ -26,6 +27,10 @@ async function mockAccount(page: Page, overrides: Record<string, unknown> = {}) 
 		json(route, {
 			data: { email_delivery_enabled: true, providers: { github: true, google: false }, legal }
 		})
+	);
+	// An API from before the summary of changes (gmedia/sakala-api#299).
+	await page.route('**/api/v1/auth/legal-acceptance', (route) =>
+		json(route, { message: 'The GET method is not supported for this route.' }, 405)
 	);
 	// An API from before two-factor authentication.
 	await page.route('**/api/v1/auth/two-factor', (route) => json(route, { message: '' }, 404));
@@ -65,6 +70,7 @@ test.describe('accepting the terms', () => {
 		const account = await mockAccount(page, { legal_acceptance_required: true });
 		const bodies: unknown[] = [];
 		await page.route('**/api/v1/auth/legal-acceptance', (route) => {
+			if (route.request().method() === 'GET') return route.fallback();
 			bodies.push(route.request().postDataJSON());
 			return json(route, { data: account.accept() });
 		});
@@ -152,6 +158,67 @@ test.describe('accepting the terms', () => {
 
 		await expect(page.getByRole('heading', { name: 'Satu langkah lagi' })).toBeVisible();
 	});
+});
+
+test.describe('what changed in the terms', () => {
+	const states = (name: string) =>
+		JSON.parse(
+			readFileSync(new URL(`../fixtures/legal/${name}.json`, import.meta.url), 'utf8')
+		) as { status: number; body: unknown };
+	const screenshots = process.env.LEGAL_SCREENSHOTS;
+	const submit = (page: Page) => page.getByRole('button', { name: 'Setuju dan lanjutkan' });
+
+	async function open(page: Page, answer: (route: Route) => unknown) {
+		await mockAccount(page, { legal_acceptance_required: true });
+		await page.route('**/api/v1/auth/legal-acceptance', (route) =>
+			route.request().method() === 'GET' ? answer(route) : route.fallback()
+		);
+		await page.goto('/projects');
+	}
+
+	test('a summary that never comes does not hold the screen up', async ({ page }) => {
+		await open(page, () => undefined);
+		await expect(submit(page)).toBeEnabled({ timeout: 8_000 });
+		await expect(page.getByTestId('legal-changes')).toHaveCount(0);
+		await expect(page.getByRole('checkbox')).toBeEnabled();
+		await expect(page.getByRole('main').getByRole('link', { name: 'Syarat Layanan' })).toHaveCount(
+			2
+		);
+	});
+
+	const STATES = {
+		changed: (page: Page) => open(page, (route) => json(route, states('states-long').body)),
+		one: (page: Page) => open(page, (route) => json(route, states('states-one').body)),
+		'no-summary': (page: Page) =>
+			open(page, (route) => json(route, states('states-no-summary').body)),
+		'without-the-read': (page: Page) => open(page, (route) => route.fallback())
+	};
+	for (const width of [320, 1280] as const) {
+		for (const [name, show] of Object.entries(STATES)) {
+			test(`${name} meets the accessibility floor at ${width} px`, async ({ page }) => {
+				await page.setViewportSize({ width, height: 800 });
+				await show(page);
+				await expect(submit(page)).toBeEnabled();
+				await expect(page.getByTestId('legal-changes')).toHaveCount(
+					name === 'without-the-read' ? 0 : 1
+				);
+				const audit = await auditDom(page, 24, width < 768 ? 44 : 24);
+				expect.soft(audit.overflow).toEqual([]);
+				expect.soft(audit.contrast).toEqual([]);
+				expect.soft(audit.targets).toEqual([]);
+				expect.soft(audit.primaryTargets).toEqual([]);
+				expect.soft(audit.h1).toBe(1);
+				expect.soft(audit.main).toBe(1);
+				if (screenshots) {
+					mkdirSync(screenshots, { recursive: true });
+					await page.screenshot({
+						path: `${screenshots}/legal-${name}-${width}.png`,
+						fullPage: true
+					});
+				}
+			});
+		}
+	}
 });
 
 test.describe('deleting the account', () => {

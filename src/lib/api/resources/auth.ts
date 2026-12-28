@@ -136,6 +136,30 @@ export async function register(payload: RegisterPayload): Promise<void> {
 	});
 }
 
+const legalDocumentStateSchema = z.object({
+	/** `terms`, `acceptable_use`, or `privacy_notice`. */
+	document: z.string(),
+	title: z.string(),
+	version: z.string(),
+	/** `needs_agreement`, `changed` (asks for nothing), or `current`. */
+	status: z.string(),
+	/** The last version this account accepted or acknowledged; null without any record. */
+	recorded_version: z.string().nullable(),
+	/** Plain text, oldest first. Empty when there is no complete summary. */
+	changes: z.array(z.string())
+});
+export type LegalDocumentState = z.infer<typeof legalDocumentStateSchema>;
+
+export const parseLegalDocumentStates = (response: unknown): LegalDocumentState[] =>
+	z.object({ data: z.array(legalDocumentStateSchema) }).parse(response).data;
+
+/** What each document asks of this account and what changed. An API before #299 answers 405. */
+export async function getLegalDocumentStates(signal?: AbortSignal): Promise<LegalDocumentState[]> {
+	return parseLegalDocumentStates(
+		await apiRequest<unknown>('api/v1/auth/legal-acceptance', { signal })
+	);
+}
+
 export async function acceptLegalDocuments(payload: LegalAcceptancePayload): Promise<CurrentUser> {
 	const response = await apiRequest<unknown>('api/v1/auth/legal-acceptance', {
 		method: 'POST',

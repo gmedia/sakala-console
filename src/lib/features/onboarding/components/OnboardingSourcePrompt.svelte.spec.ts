@@ -8,7 +8,11 @@ import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
 import { sourcePromptDismissedKey } from '../source-prompt';
 import OnboardingSourcePrompt from './OnboardingSourcePrompt.svelte';
 
-vi.mock('$lib/api/resources/auth', () => ({ getAuthOptions: vi.fn(), getCurrentUser: vi.fn() }));
+vi.mock('$lib/api/resources/auth', () => ({
+	getAuthOptions: vi.fn(),
+	getCurrentUser: vi.fn(),
+	getLegalDocumentStates: vi.fn()
+}));
 vi.mock('$lib/api/resources/onboarding', () => ({
 	submitOnboardingCompleted: vi.fn(),
 	submitOnboardingSource: vi.fn()

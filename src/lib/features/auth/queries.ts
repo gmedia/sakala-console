@@ -1,6 +1,6 @@
 import { createQuery } from '@tanstack/svelte-query';
 import { queryKeys } from '$lib/api/query-keys';
-import { getAuthOptions, getCurrentUser } from '$lib/api/resources/auth';
+import { getAuthOptions, getCurrentUser, getLegalDocumentStates } from '$lib/api/resources/auth';
 import { ApiError } from '$lib/api/errors';
 
 /**
@@ -43,6 +43,26 @@ export function useAuthOptions() {
 		retry: false,
 		retryOnMount: false,
 		staleTime: 1000 * 60 * 5
+	}));
+}
+
+/** How long the acceptance screen waits for the summary of changes before it goes on without it. */
+export const LEGAL_CHANGES_TIMEOUT_MS = 3_000;
+
+/**
+ * Extra on a screen that blocks the whole app, so it may never hold it up: one attempt, given up
+ * after a moment, also offline (`networkMode`, or the query would stay paused). It is given up for
+ * good rather than shown late, because a list that appears then pushes the button from under a thumb.
+ * Per account and only for this visit, so nothing of it stays in the cache.
+ */
+export function useLegalDocumentStates() {
+	return createQuery(() => ({
+		queryKey: queryKeys.auth.legalAcceptance,
+		queryFn: () => getLegalDocumentStates(AbortSignal.timeout(LEGAL_CHANGES_TIMEOUT_MS)),
+		retry: false,
+		networkMode: 'always' as const,
+		staleTime: Infinity,
+		gcTime: 0
 	}));
 }
 

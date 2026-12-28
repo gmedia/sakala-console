@@ -16,6 +16,7 @@ vi.mock('$lib/api/resources/auth', () => ({
 	changePassword: vi.fn(),
 	forgotPassword: vi.fn(),
 	getAuthOptions: vi.fn(),
+	getLegalDocumentStates: vi.fn(),
 	getCurrentUser: vi.fn(),
 	login: vi.fn(),
 	logout: vi.fn(),

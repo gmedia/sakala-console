@@ -65,6 +65,8 @@ Formulir daftar punya satu kotak centang wajib, dengan teks yang tertulis di `sa
 
 Saat `GET auth/user` menjawab `legal_acceptance_required: true`, misalnya setelah login pertama lewat GitHub atau setelah versi berganti, `AuthGuard` menampilkan `LegalAcceptanceScreen` sebelum app dan sebelum onboarding, lalu memanggil `POST auth/legal-acceptance`. `/settings` tetap terbuka, supaya orang bisa mengunduh data dan menghapus akun tanpa harus setuju dulu; tautan di layar itu membuka tab Akun dan keamanan (`/settings?tab=account`). Versi yang ditolak `422` berarti dokumennya baru saja berubah: kotaknya dikosongkan dan options dibaca ulang.
 
+Layar itu juga membaca `GET auth/legal-acceptance` (gmedia/sakala-api#299) dan menampilkan apa yang berubah: satu daftar untuk dokumen `needs_agreement`, lalu dokumen `changed` disebut terpisah karena tidak perlu disetujui. Akun yang belum pernah menyetujui (`recorded_version` kosong) tidak mendapat daftar. Versi yang dikirim saat menyetujui diambil dari jawaban ini, supaya yang dicatat sama dengan yang ditampilkan. Ringkasannya hanya tambahan: kalau gagal, tidak dikenal API, atau lewat 3 detik (`LEGAL_CHANGES_TIMEOUT_MS`), layarnya tampil tanpa ringkasan dengan versi dari `GET auth/options`.
+
 Kalau dokumen berganti saat session berjalan, API menjawab `403 LEGAL_ACCEPTANCE_REQUIRED`. `reportApiError()` membaca ulang user, dan layar persetujuan muncul sendiri.
 
 ### Hapus Akun dan Unduh Data

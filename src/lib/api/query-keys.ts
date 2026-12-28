@@ -8,6 +8,8 @@ export const queryKeys = {
 	auth: {
 		currentUser: ['auth', 'currentUser'] as const,
 		options: ['auth', 'options'] as const,
+		/** Each legal document as it stands with this account. */
+		legalAcceptance: ['auth', 'legal-acceptance'] as const,
 		/** Whether the account uses two-factor authentication; never a secret or a code. */
 		twoFactor: ['auth', 'two-factor'] as const,
 		/** The login on this session that waits for its second step. */

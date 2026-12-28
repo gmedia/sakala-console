@@ -1,0 +1,37 @@
+{
+	"status": 200,
+	"body": {
+		"data": [
+			{
+				"document": "terms",
+				"title": "Syarat Layanan",
+				"url": "https://sakala.dev/syarat",
+				"version": "syarat-v8",
+				"status": "needs_agreement",
+				"recorded_version": "syarat-v1",
+				"changes_since": null,
+				"changes": []
+			},
+			{
+				"document": "acceptable_use",
+				"title": "Kebijakan Penggunaan Wajar",
+				"url": "https://sakala.dev/penggunaan-wajar",
+				"version": "penggunaan-wajar-v8",
+				"status": "current",
+				"recorded_version": "penggunaan-wajar-v8",
+				"changes_since": null,
+				"changes": []
+			},
+			{
+				"document": "privacy_notice",
+				"title": "Pemberitahuan Privasi",
+				"url": "https://sakala.dev/privasi",
+				"version": "privasi-v9",
+				"status": "current",
+				"recorded_version": "privasi-v9",
+				"changes_since": null,
+				"changes": []
+			}
+		]
+	}
+}

@@ -45,6 +45,7 @@ vi.mock('$lib/api/resources/workspaces', async (original) => ({
 }));
 vi.mock('$lib/api/resources/auth', () => ({
 	getAuthOptions: vi.fn(),
+	getLegalDocumentStates: vi.fn(),
 	getCurrentUser: vi.fn(),
 	logout: vi.fn(),
 	submitTwoFactorChallenge: vi.fn()
