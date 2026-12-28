@@ -5,16 +5,13 @@
 	import { CampusIcon } from '$lib/components/icons';
 	import Button from '$lib/components/ui/Button.svelte';
 	import { useAuthOptions, useCurrentUser } from '$lib/features/auth/queries';
-	import { browserPromptStorage } from '$lib/features/onboarding/source-prompt';
 	import { settingsHref } from '$lib/features/settings/tabs';
+	import { CAMPUS_INVITE_COPY as COPY, hasNoCampusClaim, mayInviteToCampus } from '../invite';
 	import {
-		CAMPUS_INVITE_COPY as COPY,
-		dismissCampusInvite,
-		hasNoCampusClaim,
-		isCampusInviteDismissed,
-		mayInviteToCampus
-	} from '../invite';
-	import { wasRefusedCampus } from '../invite-refusals.svelte';
+		dismissCampusInviteFor,
+		hasDismissedCampusInvite,
+		wasRefusedCampus
+	} from '../invite-state.svelte';
 	import { createCampusVerificationQuery } from '../queries';
 
 	type Props = {
@@ -29,19 +26,12 @@
 	const currentUser = useCurrentUser();
 	const user = $derived(currentUser.data);
 
-	/** Also when storage refuses: hidden at least until a reload. */
-	let dismissedHere = $state(false);
-	const dismissed = $derived(
-		dismissedHere ||
-			(user !== undefined && isCampusInviteDismissed(browserPromptStorage(), user.id))
-	);
-
 	const candidate = $derived(
 		mayInviteToCampus({
 			accountEmail: user?.email,
 			workspace,
 			limits,
-			dismissed,
+			dismissed: hasDismissedCampusInvite(user?.id),
 			refused: wasRefusedCampus(user?.id)
 		})
 	);
@@ -58,8 +48,7 @@
 	);
 
 	function dismiss() {
-		if (user) dismissCampusInvite(browserPromptStorage(), user.id);
-		dismissedHere = true;
+		if (user) dismissCampusInviteFor(user.id);
 		// The button that had focus is gone with the card.
 		document.getElementById('main-content')?.focus();
 	}

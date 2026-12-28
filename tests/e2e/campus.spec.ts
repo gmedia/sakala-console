@@ -309,6 +309,37 @@ test.describe('the invitation on the project list', () => {
 		await expect(invite(page)).toHaveCount(0);
 	});
 
+	test('stays put while a search finds nothing', async ({ page }) => {
+		await openProjects(page);
+		// "Any project at all?" is asked only now, and is still unanswered here.
+		let asked = false;
+		await page.route(/\/api\/v1\/app\/projects\?.*per_page=1(&|$)/, () => {
+			asked = true;
+		});
+		await page.route(/\/api\/v1\/app\/projects\?.*search=/, (route) =>
+			route.fulfill({
+				json: {
+					data: [],
+					links: { first: null, last: null, prev: null, next: null },
+					meta: {
+						current_page: 1,
+						from: null,
+						last_page: 1,
+						links: [],
+						path: null,
+						per_page: 6,
+						to: null,
+						total: 0
+					}
+				}
+			})
+		);
+		await page.getByPlaceholder('Cari proyek').fill('tidak-ada');
+		await expect.poll(() => asked).toBe(true);
+		await expect(page.getByText('toko-kopi-web')).toHaveCount(0);
+		await expect(invite(page)).toBeVisible();
+	});
+
 	for (const width of [320, 1280]) {
 		for (const firstRun of [true, false]) {
 			const name = firstRun ? 'first-run' : 'list';
@@ -330,7 +361,8 @@ test.describe('the invitation on the project list', () => {
 				await page.setViewportSize({ width, height });
 				await page.screenshot({ path: `${SCREENSHOT_DIR}/${name}-${width}.png` });
 				await invite(page).getByRole('link', { name: 'Buka verifikasi' }).click();
-				await expect(page.getByLabel('Email kampus')).toHaveValue(CAMPUS_EMAIL);
+				await expect(page).toHaveURL('/settings?tab=campus');
+				await expect(page.getByRole('textbox', { name: 'Email kampus' })).toHaveValue(CAMPUS_EMAIL);
 				await page.screenshot({ path: `${SCREENSHOT_DIR}/form-${width}.png` });
 			});
 		}

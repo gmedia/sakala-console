@@ -70,10 +70,16 @@
 
 	const isTrulyEmpty = $derived(isCurrentResultEmpty && hasAnyProjectQuery.data?.meta.total === 0);
 
-	// Loaded, and known not to turn into the first-run screen, so nothing jumps between the two.
-	const listSettled = $derived(
-		projectsQuery.isSuccess && (!isCurrentResultEmpty || hasAnyProjectQuery.isSuccess)
-	);
+	// The workspace whose own list was read and did not turn into the first-run screen. It stays
+	// settled while a search or another page loads, so the invitation above the list never flickers,
+	// and not on a switch, which shows the previous workspace's rows until the new ones arrive.
+	let settledWorkspaceId = $state<string | null>(null);
+	$effect(() => {
+		if (!projectsQuery.isSuccess || projectsQuery.isPlaceholderData) return;
+		if (isCurrentResultEmpty && !hasAnyProjectQuery.isSuccess) return;
+		settledWorkspaceId = active?.id ?? null;
+	});
+	const listSettled = $derived(active !== null && settledWorkspaceId === active.id);
 
 	// A few projects all fit on one page. Controls appear once there is something to narrow down,
 	// and stay while a search or filter is on, or the way back would be gone.

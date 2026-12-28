@@ -12,7 +12,7 @@ import { parsePilotLimitsResponse } from '$lib/api/resources/pilot-limits';
 import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
 import { errorFromCampusFixture, getCampusFixture } from '$lib/testing/campus-fixtures';
 import { CAMPUS_INVITE_COPY as COPY, campusInviteDismissedKey } from '../invite';
-import { noteCampusRefusal } from '../invite-refusals.svelte';
+import { noteCampusRefusal } from '../invite-state.svelte';
 import CampusInvite from './CampusInvite.svelte';
 
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
@@ -143,6 +143,24 @@ describe('the campus invitation', () => {
 		vi.mocked(getCurrentUser).mockResolvedValue(user(8) as never);
 		await renderInvite();
 		await expect.element(invite()).toBeVisible();
+	});
+
+	it('stays dismissed for the visit when storage refuses', async () => {
+		vi.mocked(getCurrentUser).mockResolvedValue(user(10) as never);
+		const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+			throw new Error('blocked');
+		});
+		const screen = await renderInvite();
+		await page.getByRole('button', { name: COPY.dismiss }).click();
+		await expect.element(invite()).not.toBeInTheDocument();
+		expect(setItem).toHaveBeenCalled();
+		setItem.mockRestore();
+		await screen.unmount();
+
+		await renderInvite();
+		await vi.waitFor(() => expect(getCurrentUser).toHaveBeenCalledTimes(2));
+		await settle();
+		expect(invite().elements()).toHaveLength(0);
 	});
 
 	it('goes away once the API said the quota is full', async () => {

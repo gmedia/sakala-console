@@ -15,12 +15,12 @@ import { campusVerificationEnabled, suggestedCampusEmail } from './presentation'
  * What the API does not say, so the invitation cannot know: whether it accepts this address (the
  * suffixes and blocked domains live on the server), whether the installation's quota is full, and
  * what the campus profile grants. The first uses the tab's own suggestion, the second is learned
- * from a refusal (`invite-refusals.svelte.ts`), and the third is why no number is promised.
+ * from a refusal (`invite-state.svelte.ts`), and the third is why no number is promised.
  */
 
 export const CAMPUS_INVITE_COPY = {
 	title: 'Verifikasi email kampusmu',
-	body: 'Email akunmu tampaknya email kampus. Verifikasi untuk memakai batas Kampus terverifikasi di workspace pribadimu.',
+	body: 'Email akunmu tampaknya email kampus. Verifikasi untuk memakai batas Kampus terverifikasi.',
 	open: 'Buka verifikasi',
 	dismiss: 'Jangan tampilkan lagi'
 } as const;

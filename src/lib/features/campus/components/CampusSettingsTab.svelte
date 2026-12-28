@@ -7,7 +7,7 @@
 	import FormField from '$lib/components/ui/FormField.svelte';
 	import LearnMore from '$lib/components/ui/LearnMore.svelte';
 	import { useCurrentUser } from '$lib/features/auth/queries';
-	import { noteCampusRefusal } from '../invite-refusals.svelte';
+	import { noteCampusRefusal } from '../invite-state.svelte';
 	import { createCampusVerificationQuery } from '../queries';
 	import { createConfirmCampusCodeMutation, createRequestCampusCodeMutation } from '../mutations';
 	import {
