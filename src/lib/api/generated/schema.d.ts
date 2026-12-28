@@ -1712,7 +1712,8 @@ export interface paths {
         /**
          * Create a database. It is `provisioning` until the database node of its region creates it. With `project_id` it is
          *     attached to that project in the same step, and with `deploy_when_ready` the project is deployed once the
-         *     database is ready (`databases[].deploy_when_ready` on the project)
+         *     database is ready (`databases[].deploy_when_ready` on the project). Needs the current legal terms accepted
+         *     (`LEGAL_ACCEPTANCE_REQUIRED`)
          */
         post: operations["v1.app.workspaces.databases.store"];
         delete?: never;
@@ -2498,7 +2499,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * Every legal document as it stands with this account: which wait for its
+         *     agreement, and what changed. Always all three, in the same order
+         */
+        get: operations["v1.auth.legal-acceptance.show"];
         put?: never;
         /**
          * Accept the current terms and acceptable use policy, and acknowledge the
@@ -7631,6 +7636,54 @@ export interface components {
          *     enforced by the action, not by request rules.
          */
         LeaseRepositoryCredentialRequest: Record<string, never>;
+        /**
+         * LegalDocument
+         * @enum {string}
+         */
+        LegalDocument: "terms" | "acceptable_use" | "privacy_notice";
+        /** LegalDocumentStateResource */
+        LegalDocumentStateResource: {
+            document: components["schemas"]["LegalDocument"];
+            /**
+             * @description The Indonesian title.
+             * @enum {string}
+             */
+            title: "Syarat Layanan" | "Kebijakan Penggunaan Wajar" | "Pemberitahuan Privasi";
+            /** @description The document's page on the public site. */
+            url: string;
+            /** @description The version in force now, to send back when accepting. */
+            version: string;
+            /**
+             * @description `needs_agreement`: waits for this account. `changed`: newer than the version on record, and asks for
+             *     nothing. `current`: on record.
+             *     | |
+             *     |---|
+             *     | `needs_agreement` <br/> The version in force waits for the account's agreement. |
+             *     | `changed` <br/> The version in force is newer than the one on record, or nothing is on record yet, and it asks for nothing. |
+             *     | `current` <br/> The version in force is on record. |
+             */
+            status: components["schemas"]["LegalDocumentStatus"];
+            /** @description The last version this account accepted or acknowledged; null for an account without any record. */
+            recorded_version: string | null;
+            /** @description The version `changes` starts from; null when `changes` is empty. */
+            changes_since: string | null;
+            /**
+             * @description What changed, in Indonesian and plain text, oldest first. Empty when nothing is new, when the account
+             *     has no earlier version on record, and when no complete summary exists.
+             */
+            changes: string[];
+        };
+        /**
+         * LegalDocumentStatus
+         * @description How one legal document stands with one account.
+         *     | |
+         *     |---|
+         *     | `needs_agreement` <br/> The version in force waits for the account's agreement. |
+         *     | `changed` <br/> The version in force is newer than the one on record, or nothing is on record yet, and it asks for nothing. |
+         *     | `current` <br/> The version in force is on record. |
+         * @enum {string}
+         */
+        LegalDocumentStatus: "needs_agreement" | "changed" | "current";
         /** LimitProfileResource */
         LimitProfileResource: {
             id: string;
@@ -10460,6 +10513,11 @@ export interface components {
                 id: string;
                 name: string;
                 slug: string;
+                /**
+                 * @description Whether the team requires two-factor authentication: a member without it joins, but cannot use the
+                 *     team until they turn it on. The same as in the details of an invitation.
+                 */
+                requires_two_factor: boolean;
             };
             /** @description Null once the inviter's account is deleted. */
             invited_by: {
@@ -20544,6 +20602,41 @@ export interface operations {
             404: components["responses"]["ModelNotFoundException"];
             409: components["responses"]["InstitutionVerificationNotBlockingException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.auth.legal-acceptance.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Array of `LegalDocumentStateResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["LegalDocumentStateResource"][];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
             /** @description Too many requests */
             429: {
                 headers: {

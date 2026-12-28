@@ -10,6 +10,7 @@ import OnboardingSourcePrompt from './OnboardingSourcePrompt.svelte';
 
 vi.mock('$lib/api/resources/auth', () => ({ getAuthOptions: vi.fn(), getCurrentUser: vi.fn() }));
 vi.mock('$lib/api/resources/onboarding', () => ({
+	getLegalDocumentStates: vi.fn(),
 	submitOnboardingCompleted: vi.fn(),
 	submitOnboardingSource: vi.fn()
 }));
