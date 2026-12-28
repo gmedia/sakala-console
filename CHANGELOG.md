@@ -10,6 +10,7 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - Appeals against a suspension (requires gmedia/sakala-api#295, same switch). A suspended project shows its appeal, the answer, and a form to send one, also again after a refusal; an admin sees the suspension and the appeal together, is warned when deciding on their own suspension, and lifts or upholds it with a message.
 - What a detector measured on its report (requires gmedia/sakala-api#296): the rule in words, the highest numbers against their limits, the minutes as a chart and a table, destination ports, the container, and what the numbers do not prove. Automatic suspensions are named in the timeline, the appeal, and the project's control history.
 - What changed in the terms and the acceptable use policy, on the screen that asks to agree to them again, and separately the documents that changed and ask for nothing (requires gmedia/sakala-api#299; without it, or when it takes over 3 seconds, the screen is as before).
+- "Sembunyikan dari mesin pencari" in a project's settings (requires gmedia/sakala-api#310 and a node whose agent can do it; hidden otherwise). It covers the Sakala address and every custom domain, applies without a deployment, and is on from the start for projects in a class seat.
 - The list of invitations says that a team requires two-factor authentication before you accept, as the emailed link already did (requires gmedia/sakala-api#298; an older API shows the invitation without it).
 
 ## [0.18.0] - 2026-12-23

@@ -76,8 +76,8 @@ export function settingsSections(features: {
 	);
 }
 
-/** Name, branch, and auto-deploy are on Umum; every other form field is on Build dan start. */
-const GENERAL_FIELDS: readonly string[] = ['name', 'branch', 'auto_deploy'];
+/** Name, branch, auto-deploy, and search engines are on Umum; every other form field is on Build dan start. */
+const GENERAL_FIELDS: readonly string[] = ['name', 'branch', 'auto_deploy', 'search_hidden'];
 
 /** The form page a field of the settings form is on. */
 export function settingsFormPageOf(field: string): SettingsFormPage {

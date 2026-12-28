@@ -433,3 +433,11 @@ Akses ditentukan API. Console menampilkan menu "Area admin" dan membuka `/admin/
 - Setiap perubahan admin meng-invalidate semua query yang diawali `['admin']`.
 - `two_factor_enabled` dan `two_factor_enabled_at` di resource pengguna opsional di Zod, karena API sebelum gmedia/sakala-api#285 tidak mengirimnya; kolom dan barisnya lalu kosong atau tidak tampil. Fixture pengguna yang lebih lama ditambah keduanya dengan nilai akun tanpa verifikasi dua langkah.
 - Yang tidak ditampilkan karena API tidak punya datanya: log proses agent, restart agent, alamat IP node, laporan abuse, dan suspend akun pengguna.
+
+## Mesin pencari
+
+Kontraknya `ProjectResource.search_hidden` dan `search_hiding_supported`, serta `search_hidden` di `PATCH app/projects/{project}` (sakala-api #310). Pembacaannya di `features/projects/search-visibility.ts`.
+
+- Sakelar "Sembunyikan dari mesin pencari" di Pengaturan, Umum, hanya tampil selama `search_hiding_supported` `true`. API lama tidak mengirimnya dan node dengan agent lama mengirim `false`; keduanya berarti tidak ditawarkan.
+- Disimpan bersama draft pengaturan lain, tetapi berlaku tanpa deploy ulang, jadi pesan simpannya tidak menyebut deployment berikutnya.
+- Proyek di ruang peserta kelas mulai tersembunyi; penjelasannya ada di "Pelajari".

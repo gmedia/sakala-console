@@ -42,6 +42,7 @@
 	} from '../../detail/projectDetailState.svelte';
 	import { maxReplicasOf, MIN_REPLICAS, REPLICAS_COPY, replicasOf } from '../../replicas';
 	import { servesFiles, STATIC_FILES_COPY } from '../../serving';
+	import { canHideFromSearch, isSearchHidden, SEARCH_HIDDEN_COPY } from '../../search-visibility';
 	import BranchCombobox from '../create/BranchCombobox.svelte';
 	import ProjectReplicasField from './ProjectReplicasField.svelte';
 	import { PANEL_COPY } from '$lib/components/panel/panel';
@@ -62,7 +63,7 @@
 
 	type Props = {
 		projectId: string;
-		/** Umum (name, branch, auto-deploy) or Build dan start (with Lanjutan). */
+		/** Umum (name, branch, auto-deploy, search engines) or Build dan start (with Lanjutan). */
 		formPage: SettingsFormPage;
 	};
 
@@ -99,6 +100,16 @@
 	const isGithubInstallation = $derived(
 		projectQuery.data?.repository_source === 'github_installation'
 	);
+
+	const autoDeployHelp = $derived(
+		isGithubInstallation ? AUTO_DEPLOY_HELP : AUTO_DEPLOY_UNAVAILABLE_HELP
+	);
+	/** Also while a change to it waits to be saved, so a refusal has a place to show and it can be undone. */
+	const canHideSearch = $derived(
+		canHideFromSearch(projectQuery.data ?? {}) || draft.changedFields.includes('search_hidden')
+	);
+	/** A participant's workspace in a class, where projects start hidden from search engines. */
+	const inClassSeat = $derived(projectQuery.data?.workspace?.type === 'class_seat');
 
 	const branchSource = $derived.by<BranchSource | null>(() => {
 		const project = projectQuery.data;
@@ -256,6 +267,7 @@
 							start_command: error.errors.start_command?.[0],
 							release_command: error.errors.release_command?.[0],
 							root_directory: error.errors.root_directory?.[0],
+							search_hidden: error.errors.search_hidden?.[0],
 							replicas: error.errors.replicas?.[0]
 						};
 						otherPageError = errorsOnOtherPage();
@@ -277,7 +289,7 @@
 {#snippet configField(
 	id: string,
 	label: string,
-	field: Exclude<keyof ProjectConfigDraft, 'auto_deploy' | 'replicas'>,
+	field: Exclude<keyof ProjectConfigDraft, 'auto_deploy' | 'search_hidden' | 'replicas'>,
 	placeholder: string,
 	hint: string,
 	options: { mono?: boolean; numeric?: boolean } = {}
@@ -316,7 +328,17 @@
 					['Nama proyek', data.name ?? data.project_name],
 					['Branch', data.branch],
 					['Subdomain', data.slug],
-					['Auto-deploy', data.auto_deploy ? 'Aktif' : 'Tidak aktif']
+					['Auto-deploy', data.auto_deploy ? 'Aktif' : 'Tidak aktif'],
+					...(canHideFromSearch(data)
+						? [
+								[
+									SEARCH_HIDDEN_COPY.learnTerm,
+									isSearchHidden(data)
+										? SEARCH_HIDDEN_COPY.hiddenFact
+										: SEARCH_HIDDEN_COPY.shownFact
+								]
+							]
+						: [])
 				]
 			: [
 					['Root directory', data.root_directory || 'Root repository'],
@@ -394,9 +416,36 @@
 						/>
 					</div>
 
-					<LearnMore topic="auto-deploy">
-						<p>{isGithubInstallation ? AUTO_DEPLOY_HELP : AUTO_DEPLOY_UNAVAILABLE_HELP}</p>
-					</LearnMore>
+					{#if canHideSearch}
+						<div class="-my-3" data-testid="search-hidden">
+							<ToggleField
+								title={SEARCH_HIDDEN_COPY.label}
+								description={SEARCH_HIDDEN_COPY.hint}
+								checked={config?.search_hidden ?? false}
+								onToggle={() => updateConfig({ search_hidden: !config?.search_hidden })}
+							/>
+							{#if configErrors.search_hidden}
+								<p role="alert" class="pb-3 text-xs text-error-base">
+									{configErrors.search_hidden}
+								</p>
+							{/if}
+						</div>
+						<LearnMore topic="auto-deploy dan mesin pencari">
+							<dl class="flex flex-col gap-2">
+								{@render learnRow('Auto-deploy', autoDeployHelp)}
+								{@render learnRow(
+									SEARCH_HIDDEN_COPY.learnTerm,
+									inClassSeat
+										? `${SEARCH_HIDDEN_COPY.classSeat} ${SEARCH_HIDDEN_COPY.help}`
+										: SEARCH_HIDDEN_COPY.help
+								)}
+							</dl>
+						</LearnMore>
+					{:else}
+						<LearnMore topic="auto-deploy">
+							<p>{autoDeployHelp}</p>
+						</LearnMore>
+					{/if}
 				</section>
 			{:else}
 				<section

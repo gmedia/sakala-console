@@ -16,6 +16,7 @@ import {
 import { SETTINGS_PANEL_COPY } from '../../settings-panel';
 import { REDEPLOY_REQUIRED_COPY } from '../../presentation';
 import { REPLICAS_COPY } from '../../replicas';
+import { SEARCH_HIDDEN_COPY } from '../../search-visibility';
 import { SETTINGS_PAGES, type SettingsPage } from '../../settings-anchors';
 import ProjectSettingsPageTestHost from '../settings/ProjectSettingsPageTestHost.svelte';
 
@@ -418,5 +419,81 @@ describe('Project settings, sections', () => {
 
 		await expect.poll(() => saved).toEqual([{ release_command: null }]);
 		await expect.element(releaseField()).toBeVisible();
+	});
+});
+
+describe('Project settings, search engines', () => {
+	const toggle = () => page.getByRole('switch', { name: SEARCH_HIDDEN_COPY.label });
+
+	it('saves only the setting, and does not send people to a redeploy', async () => {
+		project = { ...project, search_hidden: false, search_hiding_supported: true };
+		await renderTab(SETTINGS_PAGES.general);
+
+		await expect.element(toggle()).toHaveAttribute('aria-checked', 'false');
+		await toggle().click();
+		await save().click();
+
+		await expect.poll(() => saved).toEqual([{ search_hidden: true }]);
+		await expect.element(page.getByText('Perubahan tersimpan.', { exact: true })).toBeVisible();
+		await expect.element(toggle()).toHaveAttribute('aria-checked', 'true');
+	});
+
+	it.each([
+		['an API from before the setting', {}],
+		['a node with an older agent', { search_hidden: true, search_hiding_supported: false }]
+	])('does not offer it with %s', async (_, fields) => {
+		project = { ...project, ...fields };
+		await renderTab(SETTINGS_PAGES.general);
+
+		await expect.element(page.getByRole('switch', { name: 'Auto-deploy' })).toBeVisible();
+		await expect.element(toggle()).not.toBeInTheDocument();
+	});
+
+	it('tells a class participant why the project starts hidden', async () => {
+		project = {
+			...project,
+			search_hidden: true,
+			search_hiding_supported: true,
+			workspace: { ...personalWorkspace, type: 'class_seat' }
+		};
+		await renderTab(SETTINGS_PAGES.general);
+
+		await expect.element(toggle()).toHaveAttribute('aria-checked', 'true');
+		await expect
+			.element(page.getByText(SEARCH_HIDDEN_COPY.classSeat, { exact: false }))
+			.toBeInTheDocument();
+	});
+
+	it('shows a refusal under the switch and keeps it there to undo', async () => {
+		const refusal = 'Server proyek ini belum bisa menyembunyikan situs dari mesin pencari.';
+		project = { ...project, search_hidden: false, search_hiding_supported: true };
+		vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+			const request = new Request(input, init);
+			if (request.method === 'PUT') {
+				return json(422, { message: refusal, errors: { search_hidden: [refusal] } });
+			}
+			return answer(request);
+		});
+		await renderTab(SETTINGS_PAGES.general);
+
+		await toggle().click();
+		await save().click();
+
+		await expect.element(page.getByRole('alert').getByText(refusal)).toBeVisible();
+		await expect.element(toggle()).toHaveAttribute('aria-checked', 'true');
+	});
+
+	it('shows the setting to a viewer as a fact', async () => {
+		const team = { ...personalWorkspace, id: 'team-workspace', type: 'team', role: 'viewer' };
+		project = {
+			...project,
+			workspace: team,
+			search_hidden: true,
+			search_hiding_supported: true
+		};
+		await renderTab(SETTINGS_PAGES.general);
+
+		await expect.element(page.getByText('Disembunyikan', { exact: true })).toBeVisible();
+		await expect.element(toggle()).not.toBeInTheDocument();
 	});
 });

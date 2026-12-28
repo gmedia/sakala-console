@@ -33084,7 +33084,8 @@
                             "LockValkey",
                             "UnlockValkey",
                             "ResizeValkey",
-                            "UpdateProjectDomains"
+                            "UpdateProjectDomains",
+                            "UpdateProjectSearchHidden"
                         ]
                     },
                     "status": {
@@ -35252,7 +35253,8 @@
                             "LockValkey",
                             "UnlockValkey",
                             "ResizeValkey",
-                            "UpdateProjectDomains"
+                            "UpdateProjectDomains",
+                            "UpdateProjectSearchHidden"
                         ]
                     },
                     "status": {
@@ -35349,7 +35351,8 @@
                     "LockValkey",
                     "UnlockValkey",
                     "ResizeValkey",
-                    "UpdateProjectDomains"
+                    "UpdateProjectDomains",
+                    "UpdateProjectSearchHidden"
                 ],
                 "title": "AgentCommandType"
             },
@@ -36442,7 +36445,8 @@
                                     "LockValkey",
                                     "UnlockValkey",
                                     "ResizeValkey",
-                                    "UpdateProjectDomains"
+                                    "UpdateProjectDomains",
+                                    "UpdateProjectSearchHidden"
                                 ]
                             },
                             "status": {
@@ -43185,7 +43189,8 @@
                                     "LockValkey",
                                     "UnlockValkey",
                                     "ResizeValkey",
-                                    "UpdateProjectDomains"
+                                    "UpdateProjectDomains",
+                                    "UpdateProjectSearchHidden"
                                 ]
                             },
                             "status": {
@@ -43907,6 +43912,14 @@
                             "files",
                             null
                         ]
+                    },
+                    "search_hidden": {
+                        "type": "boolean",
+                        "description": "Whether search engines are asked to leave the site out (`X-Robots-Tag: noindex` on every response, on the\nSakala address and on custom domains). True from the start for a project of a class seat. Applies without\na deployment, so it never makes `redeploy_required` true. While `search_hiding_supported` is false it is\nonly what was asked for."
+                    },
+                    "search_hiding_supported": {
+                        "type": "boolean",
+                        "description": "Whether the project's node can do that, or, before the first deployment, a node it may run on. False\nwith an older agent: do not offer the option then."
                     },
                     "region": {
                         "type": [
@@ -44677,6 +44690,8 @@
                     "serving_replicas",
                     "replicas_ready",
                     "serving_mode",
+                    "search_hidden",
+                    "search_hiding_supported",
                     "region",
                     "build_command",
                     "start_command",
@@ -48052,6 +48067,10 @@
                         "type": "integer",
                         "description": "Containers the project runs behind the node's router, from 1 to `max_replicas` of its workspace.\nApplies from the next deployment; `redeploy_required` turns true until then.",
                         "minimum": 1
+                    },
+                    "search_hidden": {
+                        "type": "boolean",
+                        "description": "`true` asks search engines to leave the site out, on its Sakala address and its custom domains; `false`\nlets them index it. Applies within moments, without a deployment. `true` is refused while\n`search_hiding_supported` of the project is false."
                     },
                     "region": {
                         "type": [
