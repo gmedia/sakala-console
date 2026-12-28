@@ -60,7 +60,7 @@
 			</div>
 		{:else}
 			<p class="text-center text-sm text-foreground">
-				Bukan kamu yang mendaftar di Sakala? Tutup halaman ini, dan tidak ada yang berubah.
+				Bukan kamu yang mendaftar di Sakala? Tutup halaman ini.
 			</p>
 		{/if}
 	{/snippet}

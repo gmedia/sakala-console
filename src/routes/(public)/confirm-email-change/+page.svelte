@@ -40,7 +40,7 @@
 >
 	{#snippet notice()}
 		<p class="text-center text-sm text-foreground">
-			Bukan kamu yang meminta ganti email? Tutup halaman ini, dan tidak ada yang berubah.
+			Bukan kamu yang meminta ganti email? Tutup halaman ini.
 		</p>
 	{/snippet}
 </EmailLinkConfirm>

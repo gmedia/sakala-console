@@ -15,8 +15,9 @@ export type EmailLinkFailure =
 	{ kind: 'invalid' } | { kind: 'retry'; title: string; description: string };
 
 /**
- * What a failed press means. Without an answer the change may have been applied, so those texts do
- * not claim that nothing happened; pressing again is harmless either way.
+ * What a failed press means. Without an answer the change may have been applied, and an error after
+ * that says nothing about the press before it, so no text claims that nothing happened. Pressing
+ * again is harmless either way.
  */
 export function emailLinkFailure(error: unknown): EmailLinkFailure {
 	if (error instanceof NetworkError) {
@@ -32,8 +33,8 @@ export function emailLinkFailure(error: unknown): EmailLinkFailure {
 			kind: 'retry',
 			title: 'Terlalu banyak permintaan',
 			description: error.retryAfterSeconds
-				? `Belum ada yang berubah; coba lagi dalam ${error.retryAfterSeconds} detik.`
-				: 'Belum ada yang berubah; coba lagi sebentar lagi.'
+				? `Tunggu ${error.retryAfterSeconds} detik, lalu coba lagi dari halaman ini.`
+				: 'Tunggu sebentar, lalu coba lagi dari halaman ini.'
 		};
 	}
 	return {

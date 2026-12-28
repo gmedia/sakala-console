@@ -43,18 +43,19 @@ describe('emailLinkFailure', () => {
 		});
 		expect(emailLinkFailure(errorFromEmailLinkFixture('rate-limited'))).toMatchObject({
 			kind: 'retry',
-			description: expect.stringContaining('sebentar lagi')
+			description: expect.stringContaining('Tunggu sebentar')
 		});
 	});
 
 	it.each([
 		['no connection', new NetworkError()],
+		['a rate limit', errorFromEmailLinkFixture('rate-limited', 60)],
 		['a server error', new ApiError('Server Error', 500)],
 		['an API without the route', new ApiError('Not found', 404)],
 		['an answer it cannot read', new Error('zod')]
 	])('offers another try after %s, without claiming that nothing changed', (_name, error) => {
 		const failure = emailLinkFailure(error);
 		expect(failure.kind).toBe('retry');
-		expect(JSON.stringify(failure)).not.toMatch(/belum ada yang berubah/i);
+		expect(JSON.stringify(failure)).not.toMatch(/(belum|tidak) ada yang berubah/i);
 	});
 });

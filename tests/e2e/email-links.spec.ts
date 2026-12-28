@@ -128,11 +128,13 @@ for (const [kind, { path, endpoint, button, done, dead }] of Object.entries(PAGE
 			expect(response?.headers()['referrer-policy']).toBe('no-referrer');
 			await expect(page.locator('meta[name="referrer"]')).toHaveAttribute('content', 'no-referrer');
 			await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
+			const entries = await page.evaluate(() => history.length);
 			await page.getByRole('button', { name: button }).click();
 			await expect(heading(page, done)).toBeVisible();
 
-			// The result page replaced the entry, so the query is gone from the address too.
+			// The result page replaced the entry, so the query is gone from address and history.
 			expect(new URL(page.url()).search).toBe('?status=success');
+			expect(await page.evaluate(() => history.length)).toBe(entries);
 			const stored = await page.evaluate(() =>
 				JSON.stringify([{ ...localStorage }, { ...sessionStorage }, history.state])
 			);
@@ -174,6 +176,8 @@ for (const [kind, { path, endpoint, button, done, dead }] of Object.entries(PAGE
 			await page.route(endpoint, (route) => route.abort('connectionfailed'));
 			await page.getByRole('button', { name: 'Coba lagi' }).click();
 			await expect(heading(page, 'Sakala tidak bisa dihubungi')).toBeVisible();
+			// The press may have been applied: nothing on the page may say otherwise.
+			await expect(page.getByText(/ada yang berubah/)).toHaveCount(0);
 
 			const requests = await mockButton(page, endpoint, kind);
 			await page.getByRole('button', { name: 'Coba lagi' }).click();
@@ -195,7 +199,10 @@ test.describe('/verify-email for a campus address', () => {
 		await expect(page.getByText('Tombol ini juga menyalakan verifikasi kampus')).toBeInViewport({
 			ratio: 1
 		});
-		await expect(page.getByText('Bukan kamu yang mendaftar? Tutup halaman ini.')).toBeVisible();
+		await expect(page.getByText('Bukan kamu yang mendaftar? Tutup halaman ini.')).toBeInViewport({
+			ratio: 1
+		});
+		await expect(campusButton(page)).toBeInViewport({ ratio: 1 });
 		await expect(campusButton(page)).toHaveAccessibleDescription(
 			/workspace pribadi.*Pengaturan, tab Kampus.*Bukan kamu yang mendaftar\?/
 		);
