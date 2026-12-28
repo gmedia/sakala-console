@@ -87,7 +87,7 @@ for (const width of [320, 1280] as const) {
 			const notice = box.getByTestId('shared-attachment-notice');
 			const confirm = box.getByRole('button', { name: /^Pasang/ });
 			await expect(notice).toHaveText(dialog.notice);
-			await expect(box.getByRole('status').filter({ has: notice })).toHaveCount(1);
+			await expect(box.getByRole('status').getByTestId('shared-attachment-notice')).toHaveCount(1);
 			await expect(confirm).toHaveAccessibleDescription(dialog.notice);
 			await expect(confirm).toBeEnabled();
 			// Seen together with the button it is about, however long the list above it is.
