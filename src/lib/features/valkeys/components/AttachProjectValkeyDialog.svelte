@@ -3,9 +3,15 @@
 	/* eslint-disable svelte/no-navigation-without-resolve */
 	import { untrack } from 'svelte';
 	import type { ValkeyAttachment } from '$lib/api/resources/valkeys';
+	import SharedAttachmentNotice from '$lib/components/feedback/SharedAttachmentNotice.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
 	import { createAttachValkeyMutation } from '../mutations';
-	import { formatMegabytes, valkeyErrorMessage, valkeyStatusView } from '../presentation';
+	import {
+		formatMegabytes,
+		VALKEY_SHARED_COPY,
+		valkeyErrorMessage,
+		valkeyStatusView
+	} from '../presentation';
 	import { createValkeysQuery } from '../queries';
 	import { newValkeyHref } from '../routes';
 	import ValkeyModeLabel from './ValkeyModeLabel.svelte';
@@ -37,8 +43,13 @@
 
 	let selectedId = $state<string | null>(null);
 	let formError = $state<string | null>(null);
+	const sharedNoticeId = $props.id();
 
 	const valkeys = $derived(valkeysQuery.data ?? []);
+	/** The projects that already use the chosen store. */
+	const selectedProjects = $derived(
+		valkeys.find((valkey) => valkey.id === selectedId)?.projects ?? []
+	);
 
 	// Only opening resets the choice; a refetch while it is open must not.
 	$effect(() => {
@@ -86,6 +97,7 @@
 	confirmLabel={attachMutation.isPending ? 'Memasang...' : 'Pasang Valkey'}
 	loading={attachMutation.isPending}
 	confirmDisabled={valkeys.length === 0}
+	confirmDescribedBy={selectedProjects.length > 0 ? sharedNoticeId : undefined}
 	{returnFocus}
 	onConfirm={attach}
 >
@@ -153,6 +165,16 @@
 				>, yang langsung ditempatkan di server proyeknya.
 			</p>
 		{/if}
+
+		<!-- Always present, so the notice is announced when a choice brings it in; no gap while empty. -->
+		<div role="status" class="-mt-3 *:mt-3">
+			<SharedAttachmentNotice
+				id={sharedNoticeId}
+				subject={VALKEY_SHARED_COPY.subject}
+				projects={selectedProjects}
+				impact={VALKEY_SHARED_COPY.impact}
+			/>
+		</div>
 
 		{#if formError}
 			<p

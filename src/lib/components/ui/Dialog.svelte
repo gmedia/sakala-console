@@ -22,7 +22,7 @@
 		variant?: Variants;
 		emphasis?: Emphasis;
 		confirmDisabled?: boolean;
-		/** Id of the text that explains why confirming cannot go ahead yet, read with the button. */
+		/** Id of the text to read with the confirm button: why it cannot go ahead yet, or what it leads to. */
 		confirmDescribedBy?: string;
 		/** Leaves only the cancel button, for a dialog whose next step lives elsewhere. */
 		hideConfirm?: boolean;

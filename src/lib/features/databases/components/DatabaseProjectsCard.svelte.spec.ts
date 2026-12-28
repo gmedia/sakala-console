@@ -29,6 +29,7 @@ vi.mock('$lib/api/resources/projects', async (importOriginal) => ({
 
 const all = parseDatabaseList(getDatabaseFixture('databases').body);
 const attached = all.find((database) => database.projects.length > 0)!;
+const unattached = { ...attached, projects: [] };
 const locked = all.find((database) => database.status === 'locked')!;
 const attachment = parseAttachment(getDatabaseFixture('attach').body);
 
@@ -115,6 +116,36 @@ describe('DatabaseProjectsCard', () => {
 		expect(onChanged).toHaveBeenCalledWith([
 			{ projectId: 'p-kasir', projectName: 'api-kasir', kind: 'attached', redeployRequired: true }
 		]);
+	});
+
+	it('warns before attaching a database another project uses, without blocking it', async () => {
+		vi.mocked(attachDatabase).mockResolvedValue(attachment);
+		renderCard(attached);
+		await page.getByTestId('attach-project').click();
+		const dialog = page.getByRole('dialog', { name: 'Pasang ke proyek' });
+		const confirm = dialog.getByRole('button', { name: 'Pasang database' });
+		await expect
+			.element(dialog.getByTestId('shared-attachment-notice'))
+			.toHaveTextContent(
+				'Database ini sudah dipakai toko-kopi-web. Semua proyek yang memasangnya membaca dan mengubah data yang sama. Migration dari satu proyek juga mengubah tabel yang dipakai proyek lain.'
+			);
+		// Focus lands on this button when the dialog opens, so a screen reader hears it there.
+		await expect.element(confirm).toHaveAccessibleDescription(/sudah dipakai toko-kopi-web/);
+
+		await dialog.getByRole('radio', { name: 'api-kasir' }).click();
+		await confirm.click();
+		expect(attachDatabase).toHaveBeenCalledWith('ws-1', attached.id, 'p-kasir');
+	});
+
+	it('says nothing about sharing while no project uses the database', async () => {
+		renderCard(unattached);
+		await page.getByTestId('attach-project').click();
+		const dialog = page.getByRole('dialog', { name: 'Pasang ke proyek' });
+		await expect.element(dialog.getByRole('radio', { name: 'api-kasir' })).toBeVisible();
+		await expect.element(dialog.getByTestId('shared-attachment-notice')).not.toBeInTheDocument();
+		await expect
+			.element(dialog.getByRole('button', { name: 'Pasang database' }))
+			.not.toHaveAttribute('aria-describedby');
 	});
 
 	it('keeps the dialog open with the API reason when the project uses another database', async () => {

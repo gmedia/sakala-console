@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { untrack } from 'svelte';
 	import type { Database, DatabaseAttachment } from '$lib/api/resources/databases';
+	import SharedAttachmentNotice from '$lib/components/feedback/SharedAttachmentNotice.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
 	import Pagination from '$lib/components/ui/Pagination.svelte';
 	import SearchInput from '$lib/components/ui/SearchInput.svelte';
 	import { createListProjectsQuery, createProjectQuery } from '$lib/features/projects/queries';
 	import { createAttachDatabaseMutation } from '../mutations';
-	import { DATABASE_VARIABLES, databaseErrorMessage } from '../presentation';
+	import { DATABASE_SHARED_COPY, DATABASE_VARIABLES, databaseErrorMessage } from '../presentation';
 
 	type Props = {
 		open: boolean;
@@ -34,6 +35,7 @@
 	let currentPage = $state(1);
 	let selectedId = $state<string | null>(null);
 	let formError = $state<string | null>(null);
+	const sharedNoticeId = $props.id();
 
 	const attachMutation = createAttachDatabaseMutation();
 	const projectsQuery = createListProjectsQuery(
@@ -105,6 +107,7 @@
 	descriptionClass="text-muted"
 	confirmLabel={attachMutation.isPending ? 'Memasang...' : 'Pasang database'}
 	loading={attachMutation.isPending}
+	confirmDescribedBy={database.projects.length > 0 ? sharedNoticeId : undefined}
 	{returnFocus}
 	onConfirm={attach}
 >
@@ -189,6 +192,13 @@
 				Dipilih: <span class="font-medium wrap-anywhere">{selectedName}</span>
 			</p>
 		{/if}
+
+		<SharedAttachmentNotice
+			id={sharedNoticeId}
+			subject={DATABASE_SHARED_COPY.subject}
+			projects={database.projects}
+			impact={DATABASE_SHARED_COPY.impact}
+		/>
 
 		{#if formError}
 			<p
