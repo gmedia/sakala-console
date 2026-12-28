@@ -12186,7 +12186,7 @@
             },
             "post": {
                 "operationId": "v1.app.workspaces.databases.store",
-                "summary": "Create a database. It is `provisioning` until the database node of its region creates it. With `project_id` it is\nattached to that project in the same step, and with `deploy_when_ready` the project is deployed once the\ndatabase is ready (`databases[].deploy_when_ready` on the project)",
+                "summary": "Create a database. It is `provisioning` until the database node of its region creates it. With `project_id` it is\nattached to that project in the same step, and with `deploy_when_ready` the project is deployed once the\ndatabase is ready (`databases[].deploy_when_ready` on the project). Needs the current legal terms accepted\n(`LEGAL_ACCEPTANCE_REQUIRED`)",
                 "tags": [
                     "Database"
                 ],
@@ -18747,6 +18747,58 @@
             }
         },
         "/v1/auth/legal-acceptance": {
+            "get": {
+                "operationId": "v1.auth.legal-acceptance.show",
+                "summary": "Every legal document as it stands with this account: which wait for its\nagreement, and what changed. Always all three, in the same order",
+                "tags": [
+                    "LegalAcceptance"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "Array of `LegalDocumentStateResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "type": "array",
+                                            "items": {
+                                                "$ref": "#/components/schemas/LegalDocumentStateResource"
+                                            }
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
             "post": {
                 "operationId": "v1.auth.legal-acceptance",
                 "summary": "Accept the current terms and acceptable use policy, and acknowledge the\nprivacy notice. Needed once after a provider login and after a version\nchange, which `legal_acceptance_required` on the user shows",
@@ -41713,6 +41765,86 @@
                 "description": "The agent sends an empty JSON object; ownership and command state are\nenforced by the action, not by request rules.",
                 "title": "LeaseRepositoryCredentialRequest"
             },
+            "LegalDocument": {
+                "type": "string",
+                "enum": [
+                    "terms",
+                    "acceptable_use",
+                    "privacy_notice"
+                ],
+                "title": "LegalDocument"
+            },
+            "LegalDocumentStateResource": {
+                "type": "object",
+                "properties": {
+                    "document": {
+                        "$ref": "#/components/schemas/LegalDocument"
+                    },
+                    "title": {
+                        "type": "string",
+                        "description": "The Indonesian title.",
+                        "enum": [
+                            "Syarat Layanan",
+                            "Kebijakan Penggunaan Wajar",
+                            "Pemberitahuan Privasi"
+                        ]
+                    },
+                    "url": {
+                        "type": "string",
+                        "description": "The document's page on the public site."
+                    },
+                    "version": {
+                        "type": "string",
+                        "description": "The version in force now, to send back when accepting."
+                    },
+                    "status": {
+                        "description": "`needs_agreement`: waits for this account. `changed`: newer than the version on record, and asks for\nnothing. `current`: on record.\n| |\n|---|\n| `needs_agreement` <br/> The version in force waits for the account's agreement. |\n| `changed` <br/> The version in force is newer than the one on record, or nothing is on record yet, and it asks for nothing. |\n| `current` <br/> The version in force is on record. |",
+                        "$ref": "#/components/schemas/LegalDocumentStatus"
+                    },
+                    "recorded_version": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The last version this account accepted or acknowledged; null for an account without any record."
+                    },
+                    "changes_since": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "The version `changes` starts from; null when `changes` is empty."
+                    },
+                    "changes": {
+                        "type": "array",
+                        "description": "What changed, in Indonesian and plain text, oldest first. Empty when nothing is new, when the account\nhas no earlier version on record, and when no complete summary exists.",
+                        "items": {
+                            "type": "string"
+                        }
+                    }
+                },
+                "required": [
+                    "document",
+                    "title",
+                    "url",
+                    "version",
+                    "status",
+                    "recorded_version",
+                    "changes_since",
+                    "changes"
+                ],
+                "title": "LegalDocumentStateResource"
+            },
+            "LegalDocumentStatus": {
+                "type": "string",
+                "description": "How one legal document stands with one account.\n| |\n|---|\n| `needs_agreement` <br/> The version in force waits for the account's agreement. |\n| `changed` <br/> The version in force is newer than the one on record, or nothing is on record yet, and it asks for nothing. |\n| `current` <br/> The version in force is on record. |",
+                "enum": [
+                    "needs_agreement",
+                    "changed",
+                    "current"
+                ],
+                "title": "LegalDocumentStatus"
+            },
             "LimitProfileResource": {
                 "type": "object",
                 "properties": {
@@ -48821,12 +48953,17 @@
                             },
                             "slug": {
                                 "type": "string"
+                            },
+                            "requires_two_factor": {
+                                "type": "boolean",
+                                "description": "Whether the team requires two-factor authentication: a member without it joins, but cannot use the\nteam until they turn it on. The same as in the details of an invitation."
                             }
                         },
                         "required": [
                             "id",
                             "name",
-                            "slug"
+                            "slug",
+                            "requires_two_factor"
                         ]
                     },
                     "invited_by": {
