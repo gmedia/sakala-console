@@ -4,6 +4,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ## [Unreleased]
 
+## [0.19.0] - 2026-12-29
+
 ### Added
 
 - Abuse reports in the admin area (requires gmedia/sakala-api#294 with `SAKALA_ABUSE_REPORTS_ENABLED`; hidden while it is off or unknown to the API): a queue with filters, a page per report with the project, its owners and their other projects, the timeline and the reporter, and the actions to take: triage, suspend the project or all projects of an owner, disable a domain, lock a bucket or Valkey, and resolve, dismiss, or mark a duplicate. A report that came by email can be recorded.
@@ -456,7 +458,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - `static/icons/load.svg`, whose origin is not recorded, the 1.26 MB `bg.png`, and unused logo files.
 - Dead code: `ApiStatusCard`, `ConfirmDialog`, `Select`, the system status resource, and `api/envelope.ts`.
 
-[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/gmedia/sakala-console/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/gmedia/sakala-console/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/gmedia/sakala-console/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/gmedia/sakala-console/compare/v0.15.0...v0.16.0
