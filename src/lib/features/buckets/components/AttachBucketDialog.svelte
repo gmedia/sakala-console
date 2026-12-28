@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { useQueryClient } from '@tanstack/svelte-query';
 	import { untrack } from 'svelte';
+	import { queryKeys } from '$lib/api/query-keys';
 	import type { Bucket, BucketAttachment } from '$lib/api/resources/buckets';
 	import SharedAttachmentNotice from '$lib/components/feedback/SharedAttachmentNotice.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
@@ -36,6 +38,7 @@
 	let selectedId = $state<string | null>(null);
 	let formError = $state<string | null>(null);
 	const sharedNoticeId = $props.id();
+	const queryClient = useQueryClient();
 
 	const attachMutation = createAttachBucketMutation();
 	const projectsQuery = createListProjectsQuery(
@@ -62,6 +65,10 @@
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {
+			// The page may be old: someone else can have attached it since, which the notice must say.
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.workspaces.bucket(workspaceId, bucket.id)
+			});
 			search = '';
 			currentPage = 1;
 			formError = null;

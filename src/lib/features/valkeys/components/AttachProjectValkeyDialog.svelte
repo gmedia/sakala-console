@@ -166,15 +166,12 @@
 			</p>
 		{/if}
 
-		<!-- Always present, so the notice is announced when a choice brings it in; no gap while empty. -->
-		<div role="status" class="-mt-3 *:mt-3">
-			<SharedAttachmentNotice
-				id={sharedNoticeId}
-				subject={VALKEY_SHARED_COPY.subject}
-				projects={selectedProjects}
-				impact={VALKEY_SHARED_COPY.impact}
-			/>
-		</div>
+		<SharedAttachmentNotice
+			id={sharedNoticeId}
+			subject={VALKEY_SHARED_COPY.subject}
+			projects={selectedProjects}
+			impact={VALKEY_SHARED_COPY.impact}
+		/>
 
 		{#if formError}
 			<p

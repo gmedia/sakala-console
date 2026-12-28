@@ -87,6 +87,7 @@ for (const width of [320, 1280] as const) {
 			const notice = box.getByTestId('shared-attachment-notice');
 			const confirm = box.getByRole('button', { name: /^Pasang/ });
 			await expect(notice).toHaveText(dialog.notice);
+			await expect(box.getByRole('status').filter({ has: notice })).toHaveCount(1);
 			await expect(confirm).toHaveAccessibleDescription(dialog.notice);
 			await expect(confirm).toBeEnabled();
 			// Seen together with the button it is about, however long the list above it is.
@@ -104,4 +105,28 @@ for (const width of [320, 1280] as const) {
 			}
 		});
 	}
+}
+
+const STALE_PAGES = [
+	{ path: `/databases/${DATABASE_ID}`, button: 'attach-project', mock: mockDatabaseApi },
+	{ path: `/valkeys/${QUEUE_ID}`, button: 'attach-valkey', mock: mockValkeyApi },
+	{ path: `/buckets/${BUCKET_ID}`, button: 'attach-bucket', mock: mockBucketApi }
+];
+
+for (const { path, button, mock } of STALE_PAGES) {
+	test(`${path.split('/')[1]}: a page left open still warns after a teammate attached it`, async ({
+		page
+	}) => {
+		const { store } = await mock(page);
+		const item = store.find(({ id }) => path.endsWith(id))!;
+		item.projects = [];
+		await page.goto(path);
+		await expect(page.getByTestId(button)).toBeEnabled();
+
+		item.projects = USED_BY;
+		await page.getByTestId(button).click();
+		await expect(page.getByTestId('shared-attachment-notice')).toContainText(
+			'sudah dipakai katalog-api dan laporan-web'
+		);
+	});
 }

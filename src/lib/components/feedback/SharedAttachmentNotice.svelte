@@ -17,16 +17,22 @@
 </script>
 
 <!-- Warns, never blocks: attaching one resource to several projects is allowed on purpose. -->
-{#if projects.length > 0}
-	<div
-		{id}
-		class="flex items-start gap-2 rounded-control border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-foreground"
-		data-testid="shared-attachment-notice"
-	>
-		<Warning size={16} class="mt-0.5 shrink-0 text-warning-dark" aria-hidden="true" />
-		<p class="min-w-0 wrap-anywhere">
-			<span class="font-medium">{subject} sudah dipakai {attachedProjectNames(projects)}.</span>
-			{impact}
-		</p>
-	</div>
-{/if}
+<!--
+	The live region is always present, so a notice that a choice or a refresh brings in is announced.
+	The margins cancel the dialog's `gap-3` while it is empty.
+-->
+<div role="status" class="-mt-3 *:mt-3">
+	{#if projects.length > 0}
+		<div
+			{id}
+			class="flex items-start gap-2 rounded-control border border-warning/30 bg-warning/10 px-3 py-2 text-sm text-foreground"
+			data-testid="shared-attachment-notice"
+		>
+			<Warning size={16} class="mt-0.5 shrink-0 text-warning-dark" aria-hidden="true" />
+			<p class="min-w-0 wrap-anywhere">
+				<span class="font-medium">{subject} sudah dipakai {attachedProjectNames(projects)}.</span>
+				{impact}
+			</p>
+		</div>
+	{/if}
+</div>
