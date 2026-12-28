@@ -36,11 +36,10 @@ export function useCurrentUser(enabled: boolean | (() => boolean) = true) {
  * jadi component yang baru mount setelah gagal akan membuat halaman kembali ke skeleton, dan
  * skeleton itu melepas component tersebut, berulang terus.
  */
-export function useAuthOptions(enabled: () => boolean = () => true) {
+export function useAuthOptions() {
 	return createQuery(() => ({
 		queryKey: queryKeys.auth.options,
 		queryFn: getAuthOptions,
-		enabled: enabled(),
 		retry: false,
 		retryOnMount: false,
 		staleTime: 1000 * 60 * 5

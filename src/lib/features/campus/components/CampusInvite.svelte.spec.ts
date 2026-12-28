@@ -1,8 +1,7 @@
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
-import { NetworkError } from '$lib/api/errors';
-import { getAuthOptions, getCurrentUser } from '$lib/api/resources/auth';
+import { getCurrentUser } from '$lib/api/resources/auth';
 import {
 	getCampusVerification,
 	parseCampusVerificationResponse,
@@ -12,7 +11,6 @@ import { parsePilotLimitsResponse } from '$lib/api/resources/pilot-limits';
 import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
 import { errorFromCampusFixture, getCampusFixture } from '$lib/testing/campus-fixtures';
 import { CAMPUS_INVITE_COPY as COPY, campusInviteDismissedKey } from '../invite';
-import { noteCampusRefusal } from '../invite-state.svelte';
 import CampusInvite from './CampusInvite.svelte';
 
 vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
@@ -41,7 +39,7 @@ const renderInvite = (props: Record<string, unknown> = {}) =>
 			props: { workspace: { type: 'personal' }, limits: limits(), ...props }
 		}
 	});
-const invite = () => page.getByRole('region', { name: COPY.title });
+const invite = () => page.getByRole('region', { name: 'Dapatkan 1 database 256 MB' });
 /** Long enough for every mocked answer to arrive and render. */
 const settle = () => new Promise((done) => setTimeout(done, 50));
 
@@ -50,10 +48,7 @@ beforeEach(() => {
 	vi.mocked(getCurrentUser)
 		.mockReset()
 		.mockResolvedValue(user(7) as never);
-	vi.mocked(getAuthOptions)
-		.mockReset()
-		.mockResolvedValue({ email_delivery_enabled: true } as never);
-	vi.mocked(getCampusVerification).mockReset().mockResolvedValue(status('status-none'));
+	vi.mocked(getCampusVerification).mockReset().mockResolvedValue(status('status-offer'));
 	vi.mocked(requestCampusCode).mockReset();
 });
 
@@ -69,10 +64,11 @@ describe('the campus invitation', () => {
 	});
 
 	it.each([
-		'status-pending',
+		'status-none',
+		'status-offer-null',
+		'status-offer-pending',
+		'status-offer-expired',
 		'status-verified',
-		'status-grace',
-		'status-expired',
 		'status-revoked'
 	])('stays away with %s', async (name) => {
 		vi.mocked(getCampusVerification).mockResolvedValue(status(name));
@@ -97,33 +93,16 @@ describe('the campus invitation', () => {
 		expect(invite().elements()).toHaveLength(0);
 	});
 
-	it('stays away when the server sends no email, or does not say', async () => {
-		vi.mocked(getAuthOptions).mockResolvedValue({ email_delivery_enabled: false } as never);
-		const screen = await renderInvite();
-		await vi.waitFor(() => expect(getAuthOptions).toHaveBeenCalledTimes(1));
-		await settle();
-		expect(invite().elements()).toHaveLength(0);
-		await screen.unmount();
-
-		vi.mocked(getAuthOptions).mockRejectedValue(new NetworkError());
-		await renderInvite();
-		await vi.waitFor(() => expect(getAuthOptions).toHaveBeenCalledTimes(2));
-		await settle();
-		expect(invite().elements()).toHaveLength(0);
-	});
-
 	it.each([
 		['a team workspace', { workspace: { type: 'team' } }],
 		['limits not read', { limits: undefined }],
-		['the feature off', { limits: limits('pilot-limits-off') }],
-		['an admin profile', { limits: limits('pilot-limits-admin-profile') }]
+		['the feature off', { limits: limits('pilot-limits-off') }]
 	])('asks the API nothing with %s', async (_, props) => {
 		await renderInvite(props);
 		await vi.waitFor(() => expect(getCurrentUser).toHaveBeenCalled());
 		await settle();
 		expect(invite().elements()).toHaveLength(0);
 		expect(getCampusVerification).not.toHaveBeenCalled();
-		expect(getAuthOptions).not.toHaveBeenCalled();
 	});
 
 	it('is dismissed for good on this browser, for this user', async () => {
@@ -161,14 +140,5 @@ describe('the campus invitation', () => {
 		await vi.waitFor(() => expect(getCurrentUser).toHaveBeenCalledTimes(2));
 		await settle();
 		expect(invite().elements()).toHaveLength(0);
-	});
-
-	it('goes away once the API said the quota is full', async () => {
-		vi.mocked(getCurrentUser).mockResolvedValue(user(9) as never);
-		await renderInvite();
-		await expect.element(invite()).toBeVisible();
-
-		noteCampusRefusal(user(9), EMAIL, errorFromCampusFixture('request-full'));
-		await expect.element(invite()).not.toBeInTheDocument();
 	});
 });

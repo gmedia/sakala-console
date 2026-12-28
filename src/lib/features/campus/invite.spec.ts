@@ -1,117 +1,53 @@
 import { describe, expect, it } from 'vitest';
-import { NetworkError } from '$lib/api/errors';
 import { parseCampusVerificationResponse } from '$lib/api/resources/institution-verification';
-import { parsePilotLimitsResponse } from '$lib/api/resources/pilot-limits';
+import { campusFixtureNames, getCampusFixture } from '$lib/testing/campus-fixtures';
 import {
-	campusFixtureNames,
-	errorFromCampusFixture,
-	getCampusFixture
-} from '$lib/testing/campus-fixtures';
-import {
+	CAMPUS_INVITE_COPY,
 	campusInviteDismissedKey,
+	campusInviteOffer,
 	dismissCampusInvite,
-	hasNoCampusClaim,
-	isCampusInviteDismissed,
-	mayInviteToCampus,
-	refusalEndsInvite,
-	type CampusInviteFacts
+	isCampusInviteDismissed
 } from './invite';
 
 const status = (name: string) => parseCampusVerificationResponse(getCampusFixture(name).body);
-const limits = (name: string) => parsePilotLimitsResponse(getCampusFixture(name).body);
 
-const OWN_EMAIL = 'rani.putri@mhs.uinsaizu.ac.id';
-const eligible: CampusInviteFacts = {
-	accountEmail: OWN_EMAIL,
-	workspace: { type: 'personal' },
-	limits: limits('pilot-limits-none'),
-	dismissed: false,
-	refused: false
-};
-
-describe('who may be invited, before the claim is read', () => {
-	it('is an account with a campus address, on its personal workspace, without a limit profile', () => {
-		expect(mayInviteToCampus(eligible)).toBe(true);
+describe('the offer to show', () => {
+	it('is what the API sends to an account that never started a verification', () => {
+		expect(campusInviteOffer(status('status-offer'))).toEqual({
+			max_databases: 1,
+			max_database_storage_mb: 256
+		});
 	});
 
-	const ruledOut: [string, Partial<CampusInviteFacts>][] = [
-		['another kind of address', { accountEmail: 'rani@gmail.com' }],
-		['an address that only looks like one', { accountEmail: 'rani@kampus.ac.id.contoh.com' }],
-		['a domain that only ends in the letters', { accountEmail: 'rani@kampusac.id' }],
-		['the suffix itself, without a campus', { accountEmail: 'rani@ac.id' }],
-		['an unknown account', { accountEmail: undefined }],
-		['a team workspace', { workspace: { type: 'team' } }],
-		['an unknown workspace', { workspace: null }],
-		['limits that are loading or failed', { limits: undefined }],
-		['a server with the feature off', { limits: limits('pilot-limits-off') }],
-		[
-			'an API before the feature',
-			{ limits: { ...limits('pilot-limits-none'), campus_verification: undefined } }
-		],
-		['an admin profile', { limits: limits('pilot-limits-admin-profile') }],
-		['the campus profile', { limits: limits('pilot-limits-verified') }],
-		[
-			'an API that does not say the profile',
-			{ limits: { ...limits('pilot-limits-none'), limit_profile: undefined } }
-		],
-		['a dismissed invitation', { dismissed: true }],
-		['an account the API refused', { refused: true }]
-	];
-	it.each(ruledOut)('is not %s', (_, facts) => {
-		expect(mayInviteToCampus({ ...eligible, ...facts })).toBe(false);
-	});
-});
-
-describe('no claim', () => {
-	it('holds only for an account that never verified, of all captured answers', () => {
+	it('is there for no other captured answer, an API without the field included', () => {
 		const statuses = campusFixtureNames().filter(
 			(name) => name.startsWith('status-') && name !== 'status-off'
 		);
-		expect(statuses.length).toBeGreaterThan(5);
-		expect(statuses.filter((name) => hasNoCampusClaim(status(name)))).toEqual(['status-none']);
+		expect(status('status-none')).not.toHaveProperty('account_email_offer');
+		expect(statuses).toEqual(
+			expect.arrayContaining(['status-none', 'status-offer-null', 'status-offer-pending'])
+		);
+		expect(statuses.filter((name) => campusInviteOffer(status(name)))).toEqual(['status-offer']);
 	});
 
-	it('does not hold while unknown, for a new kind of status, or under a profile', () => {
-		const none = status('status-none');
-		expect(hasNoCampusClaim(undefined)).toBe(false);
-		expect(hasNoCampusClaim({ ...none, status: 'paused' })).toBe(false);
-		expect(hasNoCampusClaim({ ...none, profile_source: 'admin' })).toBe(false);
-		expect(hasNoCampusClaim({ ...none, profile_applied: true })).toBe(false);
+	it.each(['verified', 'grace', 'expired', 'revoked', 'paused'])(
+		'is not there with status %s, even if the API offers one',
+		(name) => {
+			expect(campusInviteOffer({ ...status('status-offer'), status: name })).toBeNull();
+		}
+	);
+
+	it('is not there while the status is unknown', () => {
+		expect(campusInviteOffer(undefined)).toBeNull();
 	});
 });
 
-describe('a refusal ends the invitation', () => {
-	it.each([
-		'request-full',
-		'request-unavailable',
-		'request-email-unavailable',
-		'request-account-unverified'
-	])('for any address: %s', (name) => {
-		expect(refusalEndsInvite(errorFromCampusFixture(name), 'lain@kampus.ac.id', OWN_EMAIL)).toBe(
-			true
-		);
-	});
-
-	it.each([
-		'request-not-eligible',
-		'request-not-eligible-address',
-		'request-blocked',
-		'request-revoked',
-		'confirm-taken'
-	])('only for the account’s own address: %s', (name) => {
-		const error = errorFromCampusFixture(name);
-		expect(refusalEndsInvite(error, ` ${OWN_EMAIL.toUpperCase()} `, OWN_EMAIL)).toBe(true);
-		expect(refusalEndsInvite(error, 'rani@gmail.com', OWN_EMAIL)).toBe(false);
-	});
-
-	it('not for one that passes: too many requests, a wrong code, no connection', () => {
-		for (const error of [
-			errorFromCampusFixture('request-rate-limited'),
-			errorFromCampusFixture('confirm-invalid'),
-			new NetworkError()
-		]) {
-			expect(refusalEndsInvite(error, OWN_EMAIL, OWN_EMAIL)).toBe(false);
-		}
+describe('the first line', () => {
+	it('names the numbers of the offer', () => {
+		const title = (max_databases: number, max_database_storage_mb: number) =>
+			CAMPUS_INVITE_COPY.title({ max_databases, max_database_storage_mb });
+		expect(title(1, 256)).toBe('Dapatkan 1 database 256 MB');
+		expect(title(3, 1536)).toBe('Dapatkan 3 database, total 1,5 GB');
 	});
 });
 

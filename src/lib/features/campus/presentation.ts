@@ -345,7 +345,14 @@ export function campusErrorView(error: unknown, fallback: string): CampusErrorVi
 	return { place: 'form', message: getErrorMessage(error, fallback) };
 }
 
-/** The account email as the first suggestion, when it already is a campus address. */
-export function suggestedCampusEmail(accountEmail: string | undefined): string {
+/**
+ * The account email as the first suggestion: when the API offers verification for it, and otherwise
+ * when it reads as a campus address, which is all an API without `account_email_offer` leaves.
+ */
+export function suggestedCampusEmail(
+	accountEmail: string | undefined,
+	offer?: CampusVerificationStatus['account_email_offer']
+): string {
+	if (accountEmail && offer) return accountEmail;
 	return accountEmail && /\.ac\.id$/i.test(accountEmail) ? accountEmail : '';
 }

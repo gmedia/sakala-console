@@ -244,9 +244,12 @@ test.describe('the invitation on the project list', () => {
 	const invite = (page: Page) => page.getByTestId('campus-invite');
 
 	/** The personal workspace of an account that signed up with its campus address. */
-	async function openProjects(page: Page, { firstRun = false }: { firstRun?: boolean } = {}) {
+	async function openProjects(
+		page: Page,
+		{ firstRun = false, ...options }: { firstRun?: boolean } & CampusMockOptions = {}
+	) {
 		await mockEveryRoute(page);
-		const calls = await mockCampusApi(page);
+		const calls = await mockCampusApi(page, { initial: 'status-offer', ...options });
 		await page.route('**/api/v1/auth/user', (route) =>
 			route.fulfill({ json: { data: { ...signedInUser, email: CAMPUS_EMAIL } } })
 		);
@@ -271,7 +274,7 @@ test.describe('the invitation on the project list', () => {
 			);
 		}
 		await page.goto('/projects');
-		await expect(invite(page)).toBeVisible();
+		await expect(invite(page)).toContainText('Dapatkan 1 database 256 MB');
 		return calls;
 	}
 
@@ -293,6 +296,32 @@ test.describe('the invitation on the project list', () => {
 
 		// A code is waiting now, so there is nothing left to invite to.
 		await page.getByRole('link', { name: 'Proyek', exact: true }).first().click();
+		await expect(page.getByRole('region', { name: 'Daftar proyek' })).toBeVisible();
+		await expect(invite(page)).toHaveCount(0);
+	});
+
+	test('is gone after the server refused a code because the quota is full', async ({ page }) => {
+		let full = false;
+		await openProjects(page, {
+			request: () => {
+				full = true;
+				return capturedCampus('request-full');
+			}
+		});
+		// Once full, the API offers nothing.
+		await page.route(/\/api\/v1\/auth\/institution-verification$/, (route) =>
+			full && route.request().method() === 'GET'
+				? route.fulfill({ json: capturedCampus('status-offer-null').body })
+				: route.fallback()
+		);
+		await invite(page).getByRole('link', { name: 'Buka verifikasi' }).click();
+		await page.getByRole('button', { name: 'Kirim kode' }).click();
+		await expect(page.getByTestId('campus-error')).toContainText('sedang penuh');
+		await expect(page.getByLabel('Email kampus')).toHaveValue(CAMPUS_EMAIL);
+
+		const reread = page.waitForResponse(/institution-verification$/);
+		await page.getByRole('link', { name: 'Proyek', exact: true }).first().click();
+		await reread;
 		await expect(page.getByRole('region', { name: 'Daftar proyek' })).toBeVisible();
 		await expect(invite(page)).toHaveCount(0);
 	});

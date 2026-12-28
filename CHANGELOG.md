@@ -11,7 +11,7 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - What a detector measured on its report (requires gmedia/sakala-api#296): the rule in words, the highest numbers against their limits, the minutes as a chart and a table, destination ports, the container, and what the numbers do not prove. Automatic suspensions are named in the timeline, the appeal, and the project's control history.
 - What changed in the terms and the acceptable use policy, on the screen that asks to agree to them again, and separately the documents that changed and ask for nothing (requires gmedia/sakala-api#299; without it, or when it takes over 3 seconds, the screen is as before).
 - The list of invitations says that a team requires two-factor authentication before you accept, as the emailed link already did (requires gmedia/sakala-api#298; an older API shows the invitation without it).
-- An invitation to campus verification on the project list of the personal workspace, for an account whose own email is a campus address and that has no verification, no waiting code, and no limit profile. It leads to the Kampus tab with the address filled in; a code is sent only from there. "Jangan tampilkan lagi" hides it for good on that browser.
+- An invitation to campus verification on the project list of the personal workspace (requires gmedia/sakala-api#306; an older API shows none), for an account whose own email the API would accept and that never started one. It says how many databases and how much storage the API offers, and leads to the Kampus tab with the address filled in; a code is sent only from there. "Jangan tampilkan lagi" hides it for good on that browser.
 
 ## [0.18.0] - 2026-12-23
 

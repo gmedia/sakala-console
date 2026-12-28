@@ -7,7 +7,6 @@
 	import FormField from '$lib/components/ui/FormField.svelte';
 	import LearnMore from '$lib/components/ui/LearnMore.svelte';
 	import { useCurrentUser } from '$lib/features/auth/queries';
-	import { noteCampusRefusal } from '../invite-state.svelte';
 	import { createCampusVerificationQuery } from '../queries';
 	import { createConfirmCampusCodeMutation, createRequestCampusCodeMutation } from '../mutations';
 	import {
@@ -55,7 +54,9 @@
 	// The account email is the first suggestion when it is a campus address (ADR-025 design);
 	// a code is still sent, the same as for any other address.
 	$effect(() => {
-		if (!emailTouched && !email) email = suggestedCampusEmail(currentUser.data?.email);
+		if (!emailTouched && !email) {
+			email = suggestedCampusEmail(currentUser.data?.email, status?.account_email_offer);
+		}
 	});
 
 	const showCodeForm = $derived(Boolean(pending) && !changingEmail);
@@ -91,7 +92,6 @@
 			announcement = next.pending ? COPY.codeSent(next.pending.email) : '';
 			await focusAfterRender('campus-code');
 		} catch (error) {
-			noteCampusRefusal(currentUser.data, address, error);
 			showError(error, 'Kode belum terkirim. Coba lagi.', onScreen);
 		}
 	}
@@ -126,7 +126,6 @@
 			toast.success(COPY.verified);
 			await focusAfterRender('campus-title');
 		} catch (error) {
-			noteCampusRefusal(currentUser.data, pending?.email ?? '', error);
 			showError(error, 'Kode belum bisa diperiksa. Coba lagi.', 'code');
 		}
 	}

@@ -4,14 +4,11 @@
 	import type { Workspace } from '$lib/api/resources/workspaces';
 	import { CampusIcon } from '$lib/components/icons';
 	import Button from '$lib/components/ui/Button.svelte';
-	import { useAuthOptions, useCurrentUser } from '$lib/features/auth/queries';
+	import { useCurrentUser } from '$lib/features/auth/queries';
 	import { settingsHref } from '$lib/features/settings/tabs';
-	import { CAMPUS_INVITE_COPY as COPY, hasNoCampusClaim, mayInviteToCampus } from '../invite';
-	import {
-		dismissCampusInviteFor,
-		hasDismissedCampusInvite,
-		wasRefusedCampus
-	} from '../invite-state.svelte';
+	import { CAMPUS_INVITE_COPY as COPY, campusInviteOffer } from '../invite';
+	import { dismissCampusInviteFor, hasDismissedCampusInvite } from '../invite-state.svelte';
+	import { campusVerificationEnabled } from '../presentation';
 	import { createCampusVerificationQuery } from '../queries';
 
 	type Props = {
@@ -26,26 +23,15 @@
 	const currentUser = useCurrentUser();
 	const user = $derived(currentUser.data);
 
-	const candidate = $derived(
-		mayInviteToCampus({
-			accountEmail: user?.email,
-			workspace,
-			limits,
-			dismissed: hasDismissedCampusInvite(user?.id),
-			refused: wasRefusedCampus(user?.id)
-		})
+	// Asked only where the card could show; the endpoint is 404 while the feature is off.
+	const mayAsk = $derived(
+		user !== undefined &&
+			!hasDismissedCampusInvite(user.id) &&
+			workspace?.type === 'personal' &&
+			campusVerificationEnabled(limits)
 	);
-	const claim = createCampusVerificationQuery(() => candidate);
-	// Without email delivery the server refuses every code.
-	const authOptions = useAuthOptions(() => candidate);
-
-	const visible = $derived(
-		candidate &&
-			claim.isSuccess &&
-			hasNoCampusClaim(claim.data) &&
-			authOptions.isSuccess &&
-			authOptions.data.email_delivery_enabled
-	);
+	const claim = createCampusVerificationQuery(() => mayAsk);
+	const offer = $derived(mayAsk && claim.isSuccess ? campusInviteOffer(claim.data) : null);
 
 	function dismiss() {
 		if (user) dismissCampusInviteFor(user.id);
@@ -54,7 +40,7 @@
 	}
 </script>
 
-{#if visible}
+{#if offer}
 	<section
 		aria-labelledby="campus-invite-title"
 		class="surface-card flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between"
@@ -64,7 +50,7 @@
 			<CampusIcon size={20} class="mt-0.5 shrink-0 text-primary-dark" aria-hidden="true" />
 			<div class="min-w-0">
 				<h2 id="campus-invite-title" class="font-sans text-base font-semibold text-foreground">
-					{COPY.title}
+					{COPY.title(offer)}
 				</h2>
 				<p class="mt-0.5 text-sm text-muted">{COPY.body}</p>
 			</div>
