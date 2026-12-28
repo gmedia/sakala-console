@@ -69,7 +69,8 @@
 		<div class="skeleton h-40 w-full"></div>
 		<div class="skeleton h-32 w-full"></div>
 	</div>
-{:else if bucketQuery.isError || !bucket}
+{:else if !bucket || notFound}
+	<!-- A failed refresh keeps the page, and any dialog open on it; only a gone bucket replaces it. -->
 	<ErrorBlock
 		icon={BucketIcon}
 		title={notFound ? 'Bucket tidak ditemukan' : 'Bucket belum bisa dimuat'}

@@ -64,7 +64,8 @@
 		<div class="skeleton h-40 w-full"></div>
 		<div class="skeleton h-32 w-full"></div>
 	</div>
-{:else if databaseQuery.isError || !database}
+{:else if !database || notFound}
+	<!-- A failed refresh keeps the page, and any dialog open on it; only a gone database replaces it. -->
 	<ErrorBlock
 		icon={DatabaseIcon}
 		title={notFound ? 'Database tidak ditemukan' : 'Database belum bisa dimuat'}

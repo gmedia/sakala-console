@@ -130,3 +130,22 @@ for (const { path, button, mock } of STALE_PAGES) {
 		);
 	});
 }
+
+for (const { path, button, mock } of STALE_PAGES) {
+	test(`${path.split('/')[1]}: a failed refresh keeps the attach dialog open`, async ({ page }) => {
+		await mock(page);
+		await page.goto(path);
+		await expect(page.getByTestId(button)).toBeEnabled();
+
+		await page.route(`**/api/v1/app/workspaces/*${path}`, (route) =>
+			route.fulfill({ status: 503, json: { message: 'Service Unavailable' } })
+		);
+		const refresh = page.waitForResponse((response) => response.status() === 503);
+		await page.getByTestId(button).click();
+		await (await refresh).finished();
+		const dialog = page.getByRole('dialog', { name: 'Pasang ke proyek' });
+		await dialog.getByRole('radio', { disabled: false }).first().check();
+		await expect(dialog.getByRole('radio', { checked: true })).toBeVisible();
+		await expect(page.getByText('belum bisa dimuat')).toHaveCount(0);
+	});
+}
