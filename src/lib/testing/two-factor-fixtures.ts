@@ -6,7 +6,7 @@ type Captured = CapturedResponse & { headers?: Record<string, string> };
 /**
  * Responses captured from sakala-api for two-factor authentication (tests/fixtures/two-factor),
  * from branch feat/two-factor-core 14e8649 (gmedia/sakala-api#278) and, for `team-*`, main 0476b91
- * (gmedia/sakala-api#292), with Laravel's debug fields dropped. The random secret and recovery codes
+ * (gmedia/sakala-api#292), `team-invitations-mine` from fe4a364 (gmedia/sakala-api#298), with Laravel's debug fields dropped. The random secret and recovery codes
  * were replaced by the contract's example secret and by codes that read CONTOH, so no real one is in
  * git.
  */

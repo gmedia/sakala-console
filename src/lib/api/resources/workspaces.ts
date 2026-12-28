@@ -113,7 +113,16 @@ export const workspaceInvitationSchema = z.object({
 	role: workspaceRoleSchema,
 	expires_at: z.string(),
 	created_at: z.string().nullable(),
-	workspace: z.object({ id: z.string(), name: z.string(), slug: z.string() }),
+	workspace: z.object({
+		id: z.string(),
+		name: z.string(),
+		slug: z.string(),
+		/**
+		 * The team opens only once the new member has two-factor authentication on. Lists have it since
+		 * gmedia/sakala-api#298; an older API leaves it out there.
+		 */
+		requires_two_factor: z.boolean().default(false)
+	}),
 	/** Null once the inviter's account is deleted. */
 	invited_by: z.object({ id: z.number(), name: z.string(), username: z.string() }).nullable()
 });
@@ -134,10 +143,6 @@ export type AcceptErrorCode = z.infer<typeof acceptErrorCodeSchema>;
 export const workspaceInvitationDetailsSchema = workspaceInvitationSchema
 	.omit({ email: true })
 	.extend({
-		workspace: workspaceInvitationSchema.shape.workspace.extend({
-			/** The team opens only once the new member has two-factor authentication on. */
-			requires_two_factor: z.boolean().default(false)
-		}),
 		/** Owner invitations: only the account with the invited verified address can accept. */
 		restricted_to_invited_email: z.boolean(),
 		can_accept: z.boolean(),

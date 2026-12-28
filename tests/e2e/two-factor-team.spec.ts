@@ -310,6 +310,18 @@ test('an invitation says it beforehand, and joining leads to turning it on', asy
 	expect(state.refused).toEqual([]);
 });
 
+test('the list of invitations says it beforehand too', async ({ page }) => {
+	await mockTeamTwoFactorApi(page, { role: 'member', joined: false });
+	for (const path of ['/workspace-invitations', '/notifications']) {
+		await page.goto(path);
+		const cards = page.getByTestId('invitation-card');
+		await expect(cards.filter({ hasText: 'Tim Kampus' })).toContainText(
+			'Tim ini mewajibkan verifikasi dua langkah.'
+		);
+		await expect(cards.filter({ hasText: 'Tim Facility' })).not.toContainText('mewajibkan');
+	}
+});
+
 test('an owner cannot turn their own off, and sees which team keeps it on', async ({ page }) => {
 	await mockTeamTwoFactorApi(page, { role: 'owner', enabled: true });
 	await page.goto('/settings?tab=account');
@@ -403,6 +415,14 @@ const STEPS: { name: string; open: (page: Page) => Promise<void> }[] = [
 		open: async (page) => {
 			await mockTeamTwoFactorApi(page, { role: 'member', joined: false });
 			await page.goto(INVITATION_PAGE);
+			await expect(page.getByTestId('invitation-two-factor')).toBeVisible();
+		}
+	},
+	{
+		name: 'team-invitation-list',
+		open: async (page) => {
+			await mockTeamTwoFactorApi(page, { role: 'member', joined: false });
+			await page.goto('/workspace-invitations');
 			await expect(page.getByTestId('invitation-two-factor')).toBeVisible();
 		}
 	},
