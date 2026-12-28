@@ -21,8 +21,15 @@
 	const cancelPush = createCancelWaitingPushMutation();
 	let errorMessage = $state('');
 
-	/** The button goes with this notice; the keyboard goes on from the page, not from the top. */
+	let notice = $state<HTMLElement>();
+
+	/**
+	 * The button goes with this notice; the keyboard goes on from the page, not from the top.
+	 * Whoever moved on to something else while the answer was on its way stays there.
+	 */
 	function keepFocus() {
+		const focused = document.activeElement;
+		if (focused && focused !== document.body && !notice?.contains(focused)) return;
 		document.getElementById('main-content')?.focus();
 	}
 
@@ -50,6 +57,7 @@
 
 <!-- Calm on purpose: this resolves by itself. The only thing to do is to change one's mind. -->
 <section
+	bind:this={notice}
 	aria-labelledby="waiting-push-title"
 	class="flex flex-col gap-3 rounded-control border border-info/20 bg-info/10 px-4 py-3 md:flex-row md:items-center md:justify-between"
 	data-testid="waiting-push-notice"
