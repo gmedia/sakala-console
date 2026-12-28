@@ -39,7 +39,7 @@ const renderInvite = (props: Record<string, unknown> = {}) =>
 			props: { workspace: { type: 'personal' }, limits: limits(), ...props }
 		}
 	});
-const invite = () => page.getByRole('region', { name: 'Dapatkan 1 database 256 MB' });
+const invite = () => page.getByTestId('campus-invite');
 /** Long enough for every mocked answer to arrive and render. */
 const settle = () => new Promise((done) => setTimeout(done, 50));
 
@@ -57,6 +57,7 @@ describe('the campus invitation', () => {
 		await renderInvite();
 
 		await expect.element(invite()).toBeVisible();
+		await expect.element(invite()).toHaveAccessibleName('Dapatkan 1 database 256\u00a0MB');
 		await expect
 			.element(page.getByRole('link', { name: COPY.open }))
 			.toHaveAttribute('href', '/settings?tab=campus');
@@ -95,6 +96,7 @@ describe('the campus invitation', () => {
 
 	it.each([
 		['a team workspace', { workspace: { type: 'team' } }],
+		['a class seat', { workspace: { type: 'class_seat' } }],
 		['limits not read', { limits: undefined }],
 		['the feature off', { limits: limits('pilot-limits-off') }]
 	])('asks the API nothing with %s', async (_, props) => {

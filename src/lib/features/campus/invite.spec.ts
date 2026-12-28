@@ -46,8 +46,8 @@ describe('the first line', () => {
 	it('names the numbers of the offer', () => {
 		const title = (max_databases: number, max_database_storage_mb: number) =>
 			CAMPUS_INVITE_COPY.title({ max_databases, max_database_storage_mb });
-		expect(title(1, 256)).toBe('Dapatkan 1 database 256 MB');
-		expect(title(3, 1536)).toBe('Dapatkan 3 database, total 1,5 GB');
+		expect(title(1, 256)).toBe('Dapatkan 1 database 256\u00a0MB');
+		expect(title(3, 1536)).toBe('Dapatkan 3 database, total 1,5\u00a0GB');
 	});
 });
 

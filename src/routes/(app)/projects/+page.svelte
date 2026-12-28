@@ -76,7 +76,8 @@
 	let settledWorkspaceId = $state<string | null>(null);
 	$effect(() => {
 		if (!projectsQuery.isSuccess || projectsQuery.isPlaceholderData) return;
-		if (isCurrentResultEmpty && !hasAnyProjectQuery.isSuccess) return;
+		const anyProjectKnown = hasAnyProjectQuery.isSuccess && !hasAnyProjectQuery.isPlaceholderData;
+		if (isCurrentResultEmpty && !anyProjectKnown) return;
 		settledWorkspaceId = active?.id ?? null;
 	});
 	const listSettled = $derived(active !== null && settledWorkspaceId === active.id);

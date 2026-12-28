@@ -346,8 +346,9 @@ export function campusErrorView(error: unknown, fallback: string): CampusErrorVi
 }
 
 /**
- * The account email as the first suggestion: when the API offers verification for it, and otherwise
- * when it reads as a campus address, which is all an API without `account_email_offer` leaves.
+ * The account email as the first suggestion of the form: when the API offers verification for it, and
+ * otherwise when it reads as a campus address. A null offer does not rule the address out (a claim
+ * that is up for renewal has none), and the API still decides when the code is asked for.
  */
 export function suggestedCampusEmail(
 	accountEmail: string | undefined,

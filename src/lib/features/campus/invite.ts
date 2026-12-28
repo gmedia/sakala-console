@@ -12,12 +12,15 @@ import { formatMegabytes } from '$lib/utils/bytes';
  * sent when the user asks for it there, never from here.
  */
 
+/** A size that stays on one line: at 320 px the title wraps, and not between `256` and `MB`. */
+const unbroken = (megabytes: number) => formatMegabytes(megabytes).replace(' ', '\u00a0');
+
 export const CAMPUS_INVITE_COPY = {
 	/** `Dapatkan 1 database 256 MB`: what the API offers, never a number of our own. */
 	title: ({ max_databases, max_database_storage_mb }: CampusEmailOffer) =>
 		max_databases === 1
-			? `Dapatkan 1 database ${formatMegabytes(max_database_storage_mb)}`
-			: `Dapatkan ${max_databases} database, total ${formatMegabytes(max_database_storage_mb)}`,
+			? `Dapatkan 1 database ${unbroken(max_database_storage_mb)}`
+			: `Dapatkan ${max_databases} database, total ${unbroken(max_database_storage_mb)}`,
 	body: 'Verifikasi email kampusmu untuk memakainya di workspace pribadimu.',
 	open: 'Buka verifikasi',
 	dismiss: 'Jangan tampilkan lagi'
