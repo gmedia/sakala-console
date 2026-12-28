@@ -67,6 +67,10 @@
 	const notFound = $derived(
 		valkeyQuery.error instanceof ApiError && valkeyQuery.error.status === 404
 	);
+	/** Removed from the workspace while the page was open: what it showed must go too. */
+	const accessLost = $derived(
+		valkeyQuery.error instanceof ApiError && valkeyQuery.error.status === 403
+	);
 </script>
 
 {#if disabled}
@@ -81,8 +85,8 @@
 		<div class="skeleton h-40 w-full"></div>
 		<div class="skeleton h-32 w-full"></div>
 	</div>
-{:else if !valkey || notFound}
-	<!-- A failed refresh keeps the page, and any dialog open on it; only a gone valkey replaces it. -->
+{:else if !valkey || notFound || accessLost}
+	<!-- A failed refresh keeps the page, and any dialog open on it; a valkey that is gone or refused replaces it. -->
 	<ErrorBlock
 		icon={Memory}
 		title={notFound ? 'Valkey tidak ditemukan' : 'Valkey belum bisa dimuat'}

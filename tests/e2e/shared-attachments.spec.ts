@@ -149,3 +149,20 @@ for (const { path, button, mock } of STALE_PAGES) {
 		await expect(page.getByText('belum bisa dimuat')).toHaveCount(0);
 	});
 }
+
+for (const { path, button, mock } of STALE_PAGES) {
+	test(`${path.split('/')[1]}: a refresh refused with 403 takes the page away`, async ({
+		page
+	}) => {
+		await mock(page);
+		await page.goto(path);
+		await expect(page.getByTestId(button)).toBeEnabled();
+
+		await page.route(`**/api/v1/app/workspaces/*${path}`, (route) =>
+			route.fulfill({ status: 403, json: { message: 'This action is unauthorized.' } })
+		);
+		await page.getByTestId(button).click();
+		await expect(page.getByTestId(button)).toHaveCount(0);
+		await expect(page.getByRole('dialog', { name: 'Pasang ke proyek' })).toHaveCount(0);
+	});
+}

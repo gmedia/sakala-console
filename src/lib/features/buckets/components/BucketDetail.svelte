@@ -62,6 +62,10 @@
 	const notFound = $derived(
 		bucketQuery.error instanceof ApiError && bucketQuery.error.status === 404
 	);
+	/** Removed from the workspace while the page was open: what it showed must go too. */
+	const accessLost = $derived(
+		bucketQuery.error instanceof ApiError && bucketQuery.error.status === 403
+	);
 </script>
 
 {#if !workspaceId || bucketQuery.isPending}
@@ -69,8 +73,8 @@
 		<div class="skeleton h-40 w-full"></div>
 		<div class="skeleton h-32 w-full"></div>
 	</div>
-{:else if !bucket || notFound}
-	<!-- A failed refresh keeps the page, and any dialog open on it; only a gone bucket replaces it. -->
+{:else if !bucket || notFound || accessLost}
+	<!-- A failed refresh keeps the page, and any dialog open on it; a bucket that is gone or refused replaces it. -->
 	<ErrorBlock
 		icon={BucketIcon}
 		title={notFound ? 'Bucket tidak ditemukan' : 'Bucket belum bisa dimuat'}
