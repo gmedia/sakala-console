@@ -70,7 +70,9 @@ describe('settingsTarget', () => {
 
 describe('dirtySettingsPages', () => {
 	it('puts name, branch, and auto-deploy on Umum, and every other field on Build dan start', () => {
-		expect([...dirtySettingsPages(['name', 'auto_deploy'])]).toEqual([SETTINGS_PAGES.general]);
+		expect([...dirtySettingsPages(['name', 'auto_deploy', 'search_hidden'])]).toEqual([
+			SETTINGS_PAGES.general
+		]);
 		expect([...dirtySettingsPages(['configured_port', 'replicas'])]).toEqual([
 			SETTINGS_PAGES.build
 		]);

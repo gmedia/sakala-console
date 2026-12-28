@@ -463,4 +463,37 @@ describe('Project settings, search engines', () => {
 			.element(page.getByText(SEARCH_HIDDEN_COPY.classSeat, { exact: false }))
 			.toBeInTheDocument();
 	});
+
+	it('shows a refusal under the switch and keeps it there to undo', async () => {
+		const refusal = 'Server proyek ini belum bisa menyembunyikan situs dari mesin pencari.';
+		project = { ...project, search_hidden: false, search_hiding_supported: true };
+		vi.mocked(fetch).mockImplementation(async (input: RequestInfo | URL, init?: RequestInit) => {
+			const request = new Request(input, init);
+			if (request.method === 'PUT') {
+				return json(422, { message: refusal, errors: { search_hidden: [refusal] } });
+			}
+			return answer(request);
+		});
+		await renderTab(SETTINGS_PAGES.general);
+
+		await toggle().click();
+		await save().click();
+
+		await expect.element(page.getByRole('alert').getByText(refusal)).toBeVisible();
+		await expect.element(toggle()).toHaveAttribute('aria-checked', 'true');
+	});
+
+	it('shows the setting to a viewer as a fact', async () => {
+		const team = { ...personalWorkspace, id: 'team-workspace', type: 'team', role: 'viewer' };
+		project = {
+			...project,
+			workspace: team,
+			search_hidden: true,
+			search_hiding_supported: true
+		};
+		await renderTab(SETTINGS_PAGES.general);
+
+		await expect.element(page.getByText('Disembunyikan', { exact: true })).toBeVisible();
+		await expect.element(toggle()).not.toBeInTheDocument();
+	});
 });

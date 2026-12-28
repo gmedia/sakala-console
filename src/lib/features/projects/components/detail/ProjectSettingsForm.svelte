@@ -104,7 +104,10 @@
 	const autoDeployHelp = $derived(
 		isGithubInstallation ? AUTO_DEPLOY_HELP : AUTO_DEPLOY_UNAVAILABLE_HELP
 	);
-	const canHideSearch = $derived(canHideFromSearch(projectQuery.data ?? {}));
+	/** Also while a change to it waits to be saved, so a refusal has a place to show and it can be undone. */
+	const canHideSearch = $derived(
+		canHideFromSearch(projectQuery.data ?? {}) || draft.changedFields.includes('search_hidden')
+	);
 	/** A participant's workspace in a class, where projects start hidden from search engines. */
 	const inClassSeat = $derived(projectQuery.data?.workspace?.type === 'class_seat');
 
