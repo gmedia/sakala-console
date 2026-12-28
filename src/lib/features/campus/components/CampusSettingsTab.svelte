@@ -7,6 +7,7 @@
 	import FormField from '$lib/components/ui/FormField.svelte';
 	import LearnMore from '$lib/components/ui/LearnMore.svelte';
 	import { useCurrentUser } from '$lib/features/auth/queries';
+	import { noteCampusRefusal } from '../invite-refusals.svelte';
 	import { createCampusVerificationQuery } from '../queries';
 	import { createConfirmCampusCodeMutation, createRequestCampusCodeMutation } from '../mutations';
 	import {
@@ -90,6 +91,7 @@
 			announcement = next.pending ? COPY.codeSent(next.pending.email) : '';
 			await focusAfterRender('campus-code');
 		} catch (error) {
+			noteCampusRefusal(currentUser.data, address, error);
 			showError(error, 'Kode belum terkirim. Coba lagi.', onScreen);
 		}
 	}
@@ -124,6 +126,7 @@
 			toast.success(COPY.verified);
 			await focusAfterRender('campus-title');
 		} catch (error) {
+			noteCampusRefusal(currentUser.data, pending?.email ?? '', error);
 			showError(error, 'Kode belum bisa diperiksa. Coba lagi.', 'code');
 		}
 	}
