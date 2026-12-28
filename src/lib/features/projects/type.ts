@@ -93,6 +93,14 @@ type ProjectPlacementFields = Partial<Pick<components['schemas']['ProjectResourc
 type ProjectServingFields = Partial<Pick<components['schemas']['ProjectResource'], 'serving_mode'>>;
 
 /**
+ * Whether search engines are asked to leave the site out, and whether the project's node can do
+ * it. An older API leaves both out. Read through `search-visibility.ts`.
+ */
+type ProjectSearchFields = Partial<
+	Pick<components['schemas']['ProjectResource'], 'search_hidden' | 'search_hiding_supported'>
+>;
+
+/**
  * Added by the API with managed databases, so an older one leaves it out. At most one item: a
  * project uses one database at a time.
  */
@@ -218,6 +226,7 @@ export interface Project
 		ProjectReleaseFields,
 		ProjectPlacementFields,
 		ProjectServingFields,
+		ProjectSearchFields,
 		ProjectDatabaseFields,
 		ProjectBucketFields,
 		ProjectValkeyFields,

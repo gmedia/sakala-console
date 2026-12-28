@@ -26,11 +26,12 @@ export const SETTINGS_SAVE_COPY = {
 		'Perubahan tersimpan, tapi deteksi ulang untuk folder baru belum berjalan. Berlaku mulai deployment berikutnya.'
 } as const;
 
-/** Whether a save changes what the next deployment builds or runs, not only auto-deploy. */
+/** Settings that do not change what the next deployment builds or runs. */
+const NON_BUILD_FIELDS: readonly string[] = ['name', 'branch', 'auto_deploy', 'search_hidden'];
+
+/** Whether a save changes what the next deployment builds or runs. */
 export function changesBuild(payload: UpdateProjectPayload): boolean {
-	return Object.keys(payload).some(
-		(field) => field !== 'auto_deploy' && field !== 'name' && field !== 'branch'
-	);
+	return Object.keys(payload).some((field) => !NON_BUILD_FIELDS.includes(field));
 }
 
 /** Whether the saved folder changed, so the project must be inspected again. */

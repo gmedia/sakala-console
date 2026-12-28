@@ -215,6 +215,37 @@ test.describe('project settings: build configuration', () => {
 		await expect.poll(() => updates).toEqual([{ auto_deploy: true }]);
 	});
 
+	test('hiding from search engines is offered when the node can do it, and saves without a redeploy', async ({
+		page
+	}) => {
+		const updates: unknown[] = [];
+		let project = { ...baseProject, search_hidden: false, search_hiding_supported: true };
+		await mockProjectApi(page, {
+			project: () => project,
+			updateProject: (body) => {
+				updates.push(body);
+				project = { ...project, ...body };
+				return { body: { data: project } };
+			}
+		});
+		await page.goto(SETTINGS_URL);
+
+		const toggle = page.getByRole('switch', { name: 'Sembunyikan dari mesin pencari' });
+		await expect(toggle).toHaveAccessibleDescription(
+			'Minta Google dan lainnya tidak menampilkan situs ini.'
+		);
+		await page.locator('summary', { hasText: 'mesin pencari' }).click();
+		await expect(
+			page.getByText(/semua custom domain proyek ini, tanpa deploy ulang/)
+		).toBeVisible();
+
+		await toggle.press('Space');
+		await page.getByRole('button', { name: 'Simpan perubahan' }).click();
+
+		await expect.poll(() => updates).toEqual([{ search_hidden: true }]);
+		await expect(page.getByText('Perubahan tersimpan.', { exact: true })).toBeVisible();
+	});
+
 	test('auto-deploy is off and explained for a public URL', async ({ page }) => {
 		await mockProjectApi(page, {
 			project: () => ({

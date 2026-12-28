@@ -1,6 +1,7 @@
 import { getContext, setContext } from 'svelte';
 import { buildConfigurationSchema } from '../validation/createProjectSchema';
 import { MIN_REPLICAS, replicasOf, replicasSchema } from '../replicas';
+import { isSearchHidden } from '../search-visibility';
 import type { Project, UpdateProjectPayload } from '../type';
 
 const PROJECT_DETAIL_CONTEXT_KEY = Symbol('projectDetailContext');
@@ -13,6 +14,7 @@ export type ProjectConfigDraft = {
 	release_command: string;
 	root_directory: string;
 	auto_deploy: boolean;
+	search_hidden: boolean;
 	replicas: string;
 };
 
@@ -31,6 +33,7 @@ export function projectConfigDraftFrom(
 		| 'release_command'
 		| 'root_directory'
 		| 'auto_deploy'
+		| 'search_hidden'
 		| 'replicas'
 	>
 ): ProjectConfigDraft {
@@ -41,6 +44,7 @@ export function projectConfigDraftFrom(
 		release_command: project.release_command ?? '',
 		root_directory: project.root_directory ?? '',
 		auto_deploy: project.auto_deploy,
+		search_hidden: isSearchHidden(project),
 		replicas: String(replicasOf(project))
 	};
 }
@@ -108,6 +112,9 @@ export function buildConfigPayload(
 		payload.root_directory = parsed.root_directory;
 	}
 	if (draft.auto_deploy !== original.auto_deploy) payload.auto_deploy = draft.auto_deploy;
+	if (draft.search_hidden !== original.search_hidden) {
+		payload.search_hidden = draft.search_hidden;
+	}
 	if (replicasChanged(draft, original)) {
 		payload.replicas = replicasSchema(limits.maxReplicas).parse(draft.replicas);
 	}
@@ -133,6 +140,7 @@ export function changedConfigFields(
 		if (draft[field].trim() !== original[field]) fields.push(field);
 	}
 	if (draft.auto_deploy !== original.auto_deploy) fields.push('auto_deploy');
+	if (draft.search_hidden !== original.search_hidden) fields.push('search_hidden');
 	if (replicasChanged(draft, original)) fields.push('replicas');
 	return fields;
 }
@@ -145,6 +153,7 @@ function configIsDirty(draft: ProjectConfigDraft, original: ProjectConfigDraft):
 		draft.release_command.trim() !== original.release_command ||
 		draft.root_directory.trim() !== original.root_directory ||
 		draft.auto_deploy !== original.auto_deploy ||
+		draft.search_hidden !== original.search_hidden ||
 		replicasChanged(draft, original)
 	);
 }

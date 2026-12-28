@@ -38,9 +38,9 @@ describe('what a save says', () => {
 		expect(savedMessage({ build_command: 'npm run build' })).toBe(
 			'Perubahan tersimpan. Berlaku mulai deployment berikutnya.'
 		);
-		expect(savedMessage({ name: 'Toko', branch: 'dev', auto_deploy: true })).toBe(
-			'Perubahan tersimpan.'
-		);
+		expect(
+			savedMessage({ name: 'Toko', branch: 'dev', auto_deploy: true, search_hidden: true })
+		).toBe('Perubahan tersimpan.');
 		expect(changesBuild({ replicas: 2 })).toBe(true);
 	});
 

@@ -4860,7 +4860,7 @@ export interface components {
              * @description An `AgentCommandType`, for example `DeployProject`, `StopProject`, `CleanupRuntime`.
              * @enum {string}
              */
-            type: "InspectProject" | "DeployProject" | "RestartProject" | "StopProject" | "SleepProject" | "WakeProject" | "HealthCheck" | "RefreshRoute" | "ReconcileWorkload" | "CleanupRuntime" | "DrainNode" | "ResumeNode" | "CreateDatabase" | "DropDatabase" | "RotateDatabasePassword" | "LockDatabase" | "UnlockDatabase" | "InstallDatabaseExtension" | "CreateBucket" | "DeleteBucket" | "RotateBucketKey" | "SetBucketQuota" | "LockBucket" | "UnlockBucket" | "RunJob" | "CreateValkey" | "DeleteValkey" | "RotateValkeyPassword" | "LockValkey" | "UnlockValkey" | "ResizeValkey" | "UpdateProjectDomains";
+            type: "InspectProject" | "DeployProject" | "RestartProject" | "StopProject" | "SleepProject" | "WakeProject" | "HealthCheck" | "RefreshRoute" | "ReconcileWorkload" | "CleanupRuntime" | "DrainNode" | "ResumeNode" | "CreateDatabase" | "DropDatabase" | "RotateDatabasePassword" | "LockDatabase" | "UnlockDatabase" | "InstallDatabaseExtension" | "CreateBucket" | "DeleteBucket" | "RotateBucketKey" | "SetBucketQuota" | "LockBucket" | "UnlockBucket" | "RunJob" | "CreateValkey" | "DeleteValkey" | "RotateValkeyPassword" | "LockValkey" | "UnlockValkey" | "ResizeValkey" | "UpdateProjectDomains" | "UpdateProjectSearchHidden";
             /**
              * @description `Pending`, `Claimed`, `Running`, `Succeeded`, `Failed`, `Cancelled`, or `Expired`.
              * @enum {string}
@@ -5447,7 +5447,7 @@ export interface components {
         AgentCommandResource: {
             id: string;
             /** @enum {string} */
-            type: "InspectProject" | "DeployProject" | "RestartProject" | "StopProject" | "SleepProject" | "WakeProject" | "HealthCheck" | "RefreshRoute" | "ReconcileWorkload" | "CleanupRuntime" | "DrainNode" | "ResumeNode" | "CreateDatabase" | "DropDatabase" | "RotateDatabasePassword" | "LockDatabase" | "UnlockDatabase" | "InstallDatabaseExtension" | "CreateBucket" | "DeleteBucket" | "RotateBucketKey" | "SetBucketQuota" | "LockBucket" | "UnlockBucket" | "RunJob" | "CreateValkey" | "DeleteValkey" | "RotateValkeyPassword" | "LockValkey" | "UnlockValkey" | "ResizeValkey" | "UpdateProjectDomains";
+            type: "InspectProject" | "DeployProject" | "RestartProject" | "StopProject" | "SleepProject" | "WakeProject" | "HealthCheck" | "RefreshRoute" | "ReconcileWorkload" | "CleanupRuntime" | "DrainNode" | "ResumeNode" | "CreateDatabase" | "DropDatabase" | "RotateDatabasePassword" | "LockDatabase" | "UnlockDatabase" | "InstallDatabaseExtension" | "CreateBucket" | "DeleteBucket" | "RotateBucketKey" | "SetBucketQuota" | "LockBucket" | "UnlockBucket" | "RunJob" | "CreateValkey" | "DeleteValkey" | "RotateValkeyPassword" | "LockValkey" | "UnlockValkey" | "ResizeValkey" | "UpdateProjectDomains" | "UpdateProjectSearchHidden";
             /** @enum {string} */
             status: "Pending" | "Claimed" | "Running" | "Succeeded" | "Failed" | "Cancelled" | "Expired";
             project_id: string | null;
@@ -5466,7 +5466,7 @@ export interface components {
          * @description Command types shared with sakala-agent protocol revision 4. Case order and values must match `sakala-agent-protocol::CommandType` exactly.
          * @enum {string}
          */
-        AgentCommandType: "InspectProject" | "DeployProject" | "RestartProject" | "StopProject" | "SleepProject" | "WakeProject" | "HealthCheck" | "RefreshRoute" | "ReconcileWorkload" | "CleanupRuntime" | "DrainNode" | "ResumeNode" | "CreateDatabase" | "DropDatabase" | "RotateDatabasePassword" | "LockDatabase" | "UnlockDatabase" | "InstallDatabaseExtension" | "CreateBucket" | "DeleteBucket" | "RotateBucketKey" | "SetBucketQuota" | "LockBucket" | "UnlockBucket" | "RunJob" | "CreateValkey" | "DeleteValkey" | "RotateValkeyPassword" | "LockValkey" | "UnlockValkey" | "ResizeValkey" | "UpdateProjectDomains";
+        AgentCommandType: "InspectProject" | "DeployProject" | "RestartProject" | "StopProject" | "SleepProject" | "WakeProject" | "HealthCheck" | "RefreshRoute" | "ReconcileWorkload" | "CleanupRuntime" | "DrainNode" | "ResumeNode" | "CreateDatabase" | "DropDatabase" | "RotateDatabasePassword" | "LockDatabase" | "UnlockDatabase" | "InstallDatabaseExtension" | "CreateBucket" | "DeleteBucket" | "RotateBucketKey" | "SetBucketQuota" | "LockBucket" | "UnlockBucket" | "RunJob" | "CreateValkey" | "DeleteValkey" | "RotateValkeyPassword" | "LockValkey" | "UnlockValkey" | "ResizeValkey" | "UpdateProjectDomains" | "UpdateProjectSearchHidden";
         /** AgentHeartbeatRequest */
         AgentHeartbeatRequest: {
             /** @enum {string} */
@@ -5789,7 +5789,7 @@ export interface components {
             command: {
                 id: string;
                 /** @enum {string} */
-                type: "InspectProject" | "DeployProject" | "RestartProject" | "StopProject" | "SleepProject" | "WakeProject" | "HealthCheck" | "RefreshRoute" | "ReconcileWorkload" | "CleanupRuntime" | "DrainNode" | "ResumeNode" | "CreateDatabase" | "DropDatabase" | "RotateDatabasePassword" | "LockDatabase" | "UnlockDatabase" | "InstallDatabaseExtension" | "CreateBucket" | "DeleteBucket" | "RotateBucketKey" | "SetBucketQuota" | "LockBucket" | "UnlockBucket" | "RunJob" | "CreateValkey" | "DeleteValkey" | "RotateValkeyPassword" | "LockValkey" | "UnlockValkey" | "ResizeValkey" | "UpdateProjectDomains";
+                type: "InspectProject" | "DeployProject" | "RestartProject" | "StopProject" | "SleepProject" | "WakeProject" | "HealthCheck" | "RefreshRoute" | "ReconcileWorkload" | "CleanupRuntime" | "DrainNode" | "ResumeNode" | "CreateDatabase" | "DropDatabase" | "RotateDatabasePassword" | "LockDatabase" | "UnlockDatabase" | "InstallDatabaseExtension" | "CreateBucket" | "DeleteBucket" | "RotateBucketKey" | "SetBucketQuota" | "LockBucket" | "UnlockBucket" | "RunJob" | "CreateValkey" | "DeleteValkey" | "RotateValkeyPassword" | "LockValkey" | "UnlockValkey" | "ResizeValkey" | "UpdateProjectDomains" | "UpdateProjectSearchHidden";
                 /** @enum {string} */
                 status: "Pending" | "Claimed" | "Running" | "Succeeded" | "Failed" | "Cancelled" | "Expired";
             };
@@ -8253,7 +8253,7 @@ export interface components {
             command: {
                 id: string;
                 /** @enum {string} */
-                type: "InspectProject" | "DeployProject" | "RestartProject" | "StopProject" | "SleepProject" | "WakeProject" | "HealthCheck" | "RefreshRoute" | "ReconcileWorkload" | "CleanupRuntime" | "DrainNode" | "ResumeNode" | "CreateDatabase" | "DropDatabase" | "RotateDatabasePassword" | "LockDatabase" | "UnlockDatabase" | "InstallDatabaseExtension" | "CreateBucket" | "DeleteBucket" | "RotateBucketKey" | "SetBucketQuota" | "LockBucket" | "UnlockBucket" | "RunJob" | "CreateValkey" | "DeleteValkey" | "RotateValkeyPassword" | "LockValkey" | "UnlockValkey" | "ResizeValkey" | "UpdateProjectDomains";
+                type: "InspectProject" | "DeployProject" | "RestartProject" | "StopProject" | "SleepProject" | "WakeProject" | "HealthCheck" | "RefreshRoute" | "ReconcileWorkload" | "CleanupRuntime" | "DrainNode" | "ResumeNode" | "CreateDatabase" | "DropDatabase" | "RotateDatabasePassword" | "LockDatabase" | "UnlockDatabase" | "InstallDatabaseExtension" | "CreateBucket" | "DeleteBucket" | "RotateBucketKey" | "SetBucketQuota" | "LockBucket" | "UnlockBucket" | "RunJob" | "CreateValkey" | "DeleteValkey" | "RotateValkeyPassword" | "LockValkey" | "UnlockValkey" | "ResizeValkey" | "UpdateProjectDomains" | "UpdateProjectSearchHidden";
                 /** @enum {string} */
                 status: "Pending" | "Claimed" | "Running" | "Succeeded" | "Failed" | "Cancelled" | "Expired";
             } | null;
@@ -8496,6 +8496,18 @@ export interface components {
              * @enum {string|null}
              */
             serving_mode: "container" | "files" | null;
+            /**
+             * @description Whether search engines are asked to leave the site out (`X-Robots-Tag: noindex` on every response, on the
+             *     Sakala address and on custom domains). True from the start for a project of a class seat. Applies without
+             *     a deployment, so it never makes `redeploy_required` true. While `search_hiding_supported` is false it is
+             *     only what was asked for.
+             */
+            search_hidden: boolean;
+            /**
+             * @description Whether the project's node can do that, or, before the first deployment, a node it may run on. False
+             *     with an older agent: do not offer the option then.
+             */
+            search_hiding_supported: boolean;
             /**
              * @description Region the project runs in, one of `GET app/regions`; `null` follows the workspace's default region, or
              *     any region without one. Placement reads it only while the project has no workload on a node.
@@ -10126,6 +10138,12 @@ export interface components {
              *     Applies from the next deployment; `redeploy_required` turns true until then.
              */
             replicas?: number;
+            /**
+             * @description `true` asks search engines to leave the site out, on its Sakala address and its custom domains; `false`
+             *     lets them index it. Applies within moments, without a deployment. `true` is refused while
+             *     `search_hiding_supported` of the project is false.
+             */
+            search_hidden?: boolean;
             /**
              * @description Region the project runs in, one of `GET app/regions`; `null` follows the workspace's default region, or
              *     any region without one. Applies to the next placement on a node: a project that already runs stays on its node.
