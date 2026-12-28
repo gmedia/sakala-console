@@ -189,6 +189,39 @@ describe('what changed since the last agreement', () => {
 		);
 	});
 
+	it('asks for the tick again when other versions take the place of the list', async () => {
+		await show('states-changed');
+		let answer: (states: ReturnType<typeof parseLegalDocumentStates>) => void = () => {};
+		vi.mocked(getLegalDocumentStates).mockReturnValue(new Promise((resolve) => (answer = resolve)));
+		vi.mocked(acceptLegalDocuments).mockRejectedValue(
+			apiErrorFromResponse(422, { errors: { terms_version: ['Versi lama.'] } })
+		);
+		await page.getByRole('checkbox').click();
+		await submit().click();
+		await expect.element(page.getByText(/baru saja diperbarui/)).toBeVisible();
+		// Ticked again while the old list is still there.
+		await page.getByRole('checkbox').click();
+		await expect.element(page.getByRole('checkbox')).toBeChecked();
+		answer(parseLegalDocumentStates(getLegalFixture('states-long').body));
+
+		await expect.element(changes()).toHaveTextContent('relay Tor');
+		await expect.element(page.getByRole('checkbox')).not.toBeChecked();
+	});
+
+	it('keeps the form in place after a refused version when there never was a summary', async () => {
+		vi.mocked(acceptLegalDocuments).mockRejectedValue(
+			apiErrorFromResponse(422, { errors: { terms_version: ['Versi lama.'] } })
+		);
+		await render(QueryTestHost, { props: { component: LegalAcceptanceScreen } });
+		await page.getByRole('checkbox').click();
+		await submit().click();
+
+		await expect.element(page.getByText(/baru saja diperbarui/)).toBeVisible();
+		await vi.waitFor(() => expect(getAuthOptions).toHaveBeenCalledTimes(2));
+		expect(getLegalDocumentStates).toHaveBeenCalledTimes(1);
+		await expect.element(submit()).toBeEnabled();
+	});
+
 	it('goes back to the options when a refused version cannot be read again', async () => {
 		await show('states-changed');
 		await expect.element(changes()).toBeVisible();

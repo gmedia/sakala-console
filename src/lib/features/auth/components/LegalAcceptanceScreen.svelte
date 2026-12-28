@@ -32,7 +32,14 @@
 	// The summary is given up after a moment, and then this is the screen without it.
 	const loading = $derived(documents.isPending || (!legal && options.isPending));
 
-	let checked = $state(false);
+	const shownVersions = $derived(
+		legal ? `${legal.terms_version} ${legal.acceptable_use_version}` : ''
+	);
+	// A tick is for the versions on screen: when others take their place, it is asked for again.
+	let checked = $derived.by(() => {
+		void shownVersions;
+		return false;
+	});
 	let consentError = $state('');
 	let generalError = $state('');
 
@@ -56,7 +63,10 @@
 			if (isOutdatedLegalVersion(error)) {
 				checked = false;
 				void client.invalidateQueries({ queryKey: queryKeys.auth.options });
-				void client.invalidateQueries({ queryKey: queryKeys.auth.legalAcceptance });
+				// Once given up it stays so, or the form would make way for the skeleton again.
+				if (documents.isSuccess) {
+					void client.invalidateQueries({ queryKey: queryKeys.auth.legalAcceptance });
+				}
 			}
 			const fieldMessage = legalConsentError(error);
 			if (fieldMessage) consentError = fieldMessage;
@@ -75,7 +85,7 @@
 	description={changes.waiting.length > 0
 		? 'Dokumen Sakala diperbarui. Baca perubahannya, lalu setujui untuk melanjutkan.'
 		: 'Sebelum memakai Sakala, baca dan setujui dokumen berikut.'}
-	privacyLinkInBody={Boolean(legal)}
+	privacyLinkInBody={Boolean(legal) && !loading}
 >
 	<div class="space-y-6">
 		{#if loading}
