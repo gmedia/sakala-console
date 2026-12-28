@@ -11,6 +11,7 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - What a detector measured on its report (requires gmedia/sakala-api#296): the rule in words, the highest numbers against their limits, the minutes as a chart and a table, destination ports, the container, and what the numbers do not prove. Automatic suspensions are named in the timeline, the appeal, and the project's control history.
 - What changed in the terms and the acceptable use policy, on the screen that asks to agree to them again, and separately the documents that changed and ask for nothing (requires gmedia/sakala-api#299; without it, or when it takes over 3 seconds, the screen is as before).
 - The list of invitations says that a team requires two-factor authentication before you accept, as the emailed link already did (requires gmedia/sakala-api#298; an older API shows the invitation without it).
+- `/verify-email` and `/confirm-email-change`, the pages behind the verification and email change links (requires gmedia/sakala-api#308 with `SAKALA_EMAIL_LINK_CONFIRMATION_ENABLED`; nothing leads to them while it is off). Mail scanners open every link, so opening one changes nothing until its button is pressed. A link that also turns on campus verification says so next to the button, with where to release it and to close the page if you did not register. The signed query goes back unchanged, without cookies or Referer, and leaves the address bar afterwards.
 
 ## [0.18.0] - 2026-12-23
 

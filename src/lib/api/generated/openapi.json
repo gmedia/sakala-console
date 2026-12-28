@@ -16082,6 +16082,297 @@
                 }
             }
         },
+        "/v1/public/email/verify": {
+            "post": {
+                "operationId": "v1.public.email.verify",
+                "description": "Send the query string of that page unchanged, without a body: order and encoding are signed. No session is\nneeded and none is made. Sending it again answers the same while the link is valid.",
+                "summary": "Verify the login email, for the button on the Console's `/verify-email`",
+                "tags": [
+                    "EmailLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "hash",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "campus",
+                        "in": "query",
+                        "description": "`1` when the button also verifies the address as campus email, so the page has to say so. Absent otherwise.",
+                        "schema": {
+                            "type": "string",
+                            "const": "1"
+                        }
+                    },
+                    {
+                        "name": "expires",
+                        "in": "query",
+                        "required": true,
+                        "description": "When the link expires, in Unix seconds.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "signature",
+                        "in": "query",
+                        "required": true,
+                        "description": "HMAC of the query.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ConfirmedEmailVerificationResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ConfirmedEmailVerificationResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The link cannot be applied: it expired, was altered, belongs to an address the account no longer uses or asked for, or the account is gone. Nothing changed; a new link is needed.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The link cannot be applied: it expired, was altered, belongs to an address the account no longer uses or asked for, or the account is gone. Nothing changed; a new link is needed.",
+                                                    "enum": [
+                                                        "EMAIL_LINK_INVALID"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
+        "/v1/public/email/change": {
+            "post": {
+                "operationId": "v1.public.email.change",
+                "description": "Send the query string of that page unchanged, without a body: order and encoding are signed. No session is\nneeded and none is made. Sending it again answers the same while the link is valid.",
+                "summary": "Apply a requested email change, for the button on the Console's `/confirm-email-change`",
+                "tags": [
+                    "EmailLink"
+                ],
+                "parameters": [
+                    {
+                        "name": "user",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "integer",
+                            "minimum": 1
+                        }
+                    },
+                    {
+                        "name": "hash",
+                        "in": "query",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    },
+                    {
+                        "name": "expires",
+                        "in": "query",
+                        "required": true,
+                        "description": "When the link expires, in Unix seconds.",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    },
+                    {
+                        "name": "signature",
+                        "in": "query",
+                        "required": true,
+                        "description": "HMAC of the query.",
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`ConfirmedEmailChangeResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/ConfirmedEmailChangeResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "422": {
+                        "description": "The link cannot be applied: it expired, was altered, belongs to an address the account no longer uses or asked for, or the account is gone. Nothing changed; a new link is needed.\n\nValidation error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The link cannot be applied: it expired, was altered, belongs to an address the account no longer uses or asked for, or the account is gone. Nothing changed; a new link is needed.",
+                                                    "enum": [
+                                                        "EMAIL_LINK_INVALID"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Errors overview."
+                                                },
+                                                "errors": {
+                                                    "type": "object",
+                                                    "description": "A detailed description of each field that failed validation.",
+                                                    "additionalProperties": {
+                                                        "type": "array",
+                                                        "items": {
+                                                            "type": "string"
+                                                        }
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "errors"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    }
+                },
+                "security": []
+            }
+        },
         "/v1/app/projects/{project}/environment-variables": {
             "get": {
                 "operationId": "v1.app.projects.environment-variables.index",
@@ -38935,6 +39226,45 @@
                 ],
                 "title": "ConfirmTwoFactorRequest"
             },
+            "ConfirmedEmailChangeResource": {
+                "type": "object",
+                "properties": {
+                    "email_changed": {
+                        "type": "boolean",
+                        "description": "Always true: the new address is the account's email now. It is not in the answer."
+                    }
+                },
+                "required": [
+                    "email_changed"
+                ],
+                "title": "ConfirmedEmailChangeResource"
+            },
+            "ConfirmedEmailVerificationResource": {
+                "type": "object",
+                "properties": {
+                    "email_verified": {
+                        "type": "boolean",
+                        "description": "Always true: the account can sign in now."
+                    },
+                    "campus_verification": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "What became of the campus verification that a link with `campus=1` announces: `verified`, or `refused`\nwhen the address could not be verified as campus email, which the Kampus tab explains. Null for a link\nwithout `campus`.",
+                        "enum": [
+                            "verified",
+                            "refused",
+                            null
+                        ]
+                    }
+                },
+                "required": [
+                    "email_verified",
+                    "campus_verification"
+                ],
+                "title": "ConfirmedEmailVerificationResource"
+            },
             "CreateProjectResource": {
                 "type": "object",
                 "properties": {
@@ -41643,6 +41973,25 @@
                             "classroom",
                             null
                         ]
+                    },
+                    "account_email_offer": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "What verifying the account's own login email would give the personal workspace, for inviting the account\nto do so; null when there is nothing to invite to. Set only when a code can be requested for that\naddress now, sending limits aside: it is verified and an accepted campus address, not blocked, and not revoked for this\naccount; the account has no `verified` or `grace` claim; no admin's profile is attached; the campus\nprofile is installed, opens more database room than an ordinary account has without lowering another limit, and has places left; and\nemail delivery is on. `max_databases` counts managed databases and `max_database_storage_mb` is their\ntotal size in MB, both above 0. It does not say whether another account holds the address: a request\nanswers `202` then too.",
+                        "properties": {
+                            "max_databases": {
+                                "type": "integer"
+                            },
+                            "max_database_storage_mb": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "max_databases",
+                            "max_database_storage_mb"
+                        ]
                     }
                 },
                 "required": [
@@ -41656,7 +42005,8 @@
                     "revoked_reason",
                     "pending",
                     "profile_applied",
-                    "profile_source"
+                    "profile_source",
+                    "account_email_offer"
                 ],
                 "title": "InstitutionVerificationStatusResource"
             },

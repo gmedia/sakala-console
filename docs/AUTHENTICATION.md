@@ -137,6 +137,12 @@ Login dengan email dan kata sandi tetap ditawarkan saat email mati, karena akun 
 | `/email-verified?status=`       | Link verifikasi. `status` selain `success` dan `error` tidak diklaim sebagai hasil apa pun. |
 | `/email-changed?status=`        | Link konfirmasi ganti email, dengan aturan `status` yang sama.                              |
 | `/reset-password?token=&email=` | Link reset. Keduanya dibaca sekali ke memori, lalu dihapus dari address bar.                |
+| `/verify-email?`                | Link verifikasi, bila API memakai tombol konfirmasi. Lihat di bawah tabel.                  |
+| `/confirm-email-change?`        | Link konfirmasi ganti email, dengan aturan yang sama.                                       |
+
+Pemindai email membuka setiap tautan, jadi `/verify-email` dan `/confirm-email-change` tidak mengirim apa pun saat dibuka, disorot, atau di-prefetch. Hanya tombolnya yang mengirim `POST api/v1/public/email/verify` atau `.../change`, dengan query persis seperti yang diterima, tanpa body, cookie, atau token CSRF (gmedia/sakala-api#308, `SAKALA_EMAIL_LINK_CONFIRMATION_ENABLED`). Hasilnya tampil di `/email-verified` dan `/email-changed`, yang menggantikan entri riwayatnya, sehingga query bertanda tangan itu hilang dari address bar. `campus=1` di query berarti tombolnya juga menyalakan verifikasi kampus; halaman wajib menyebutnya di dekat tombol, juga saat mencoba lagi, dan hasilnya dibawa sebagai `campus=verified` atau `campus=refused`. Selama flag di API mati, tidak ada tautan yang membuka kedua halaman ini.
+
+Query itu berlaku sebagai kredensial. Jangan disimpan di storage, ditulis ke log, atau dimasukkan ke alamat lain. Halamannya tidak mengirim Referer: daftar alamatnya di `src/lib/config/no-referrer.ts`, dan `docker/Caddyfile` harus memuat daftar yang sama.
 
 Token reset tidak boleh disimpan di storage atau ditulis ke log. Tautan kelas (`/kelas/gabung/{token}`, ADR-026) bisa dibuka tanpa sesi. Kalau orangnya perlu masuk dulu, token disimpan di `sessionStorage` tab itu dan `returnTo` hanya `/kelas/gabung`, supaya token tidak ikut ke `return_url` OAuth di API, ke `localStorage`, atau ke alamat halaman login; `/kelas/gabung` mengambilnya sekali lalu menghapusnya. Akibatnya, memuat ulang halaman reset menghilangkan token, dan halaman meminta user mengambil tautan baru.
 
