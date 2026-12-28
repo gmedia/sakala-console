@@ -3,7 +3,7 @@
 	import { ApiError, getErrorMessage, WAITING_PUSH_GONE } from '$lib/api/errors';
 	import { WaitingIcon } from '$lib/components/icons';
 	import Button from '$lib/components/ui/Button.svelte';
-	import { formatDate, formatRelativeTime } from '$lib/utils/date';
+	import { formatShortDateTime } from '$lib/utils/date';
 	import { createCancelWaitingPushMutation } from '../../mutations';
 	import type { WaitingPush } from '../../type';
 	import { summarizeWaitingPush, WAITING_PUSH_COPY, waitingPushReason } from '../../waiting-push';
@@ -21,6 +21,11 @@
 	const cancelPush = createCancelWaitingPushMutation();
 	let errorMessage = $state('');
 
+	/** The button goes with this notice; the keyboard goes on from the page, not from the top. */
+	function keepFocus() {
+		document.getElementById('main-content')?.focus();
+	}
+
 	// Awaited, not mutate() callbacks: the answer removes this notice, and callbacks of an unmounted
 	// component never run.
 	async function cancel() {
@@ -30,10 +35,12 @@
 		try {
 			await cancelPush.mutateAsync({ projectId, deliveryId: push.delivery_id });
 			toast.success(WAITING_PUSH_COPY.cancelled(sha));
+			keepFocus();
 		} catch (error) {
 			// The project is read again, so this notice goes or shows the newer push.
 			if (error instanceof ApiError && error.code === WAITING_PUSH_GONE) {
 				toast.info(WAITING_PUSH_COPY.gone);
+				keepFocus();
 				return;
 			}
 			errorMessage = getErrorMessage(error, WAITING_PUSH_COPY.cancelFailed);
@@ -52,18 +59,18 @@
 		<div class="min-w-0 space-y-1 text-sm text-foreground">
 			<h2 id="waiting-push-title" class="font-sans text-sm font-semibold text-foreground">
 				{WAITING_PUSH_COPY.title}
-				<time
-					class="font-normal"
-					datetime={push.waiting_since}
-					title={formatDate(push.waiting_since)}>({formatRelativeTime(push.waiting_since)})</time
-				>
 			</h2>
 			<p class="wrap-anywhere" data-testid="waiting-push-commit">
 				<span class="font-mono">{summary.sha}</span>
 				{#if summary.message}<bdi>{summary.message}</bdi>{/if}
-				{#if summary.by}<bdi>{summary.by}</bdi>{/if}
 			</p>
 			<p>{waitingPushReason(push.waiting_for)}</p>
+			<p class="wrap-anywhere">
+				{#if summary.by}<bdi>{summary.by}</bdi>.{/if}
+				<time datetime={push.waiting_since}
+					>{WAITING_PUSH_COPY.since(formatShortDateTime(push.waiting_since))}</time
+				>.
+			</p>
 			{#if errorMessage}
 				<p role="alert" class="text-error-dark">{errorMessage}</p>
 			{/if}

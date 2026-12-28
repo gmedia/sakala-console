@@ -248,9 +248,9 @@ Kontraknya `DeploymentResource.triggered_by`, `rollback`, `rollback_target`, `Pr
 
 Push yang tiba saat batas deployment bersamaan atau build per jam sudah tercapai disimpan API dan di-deploy sendiri begitu ada tempat (gmedia/sakala-api#312). `ProjectResource.waiting_push` dibaca opsional, jadi API lama hanya membuat pemberitahuannya tidak tampil.
 
-- `WaitingPushNotice` tampil di header proyek selama `waiting_push` tidak `null`: commit, yang push, apa yang ditunggu (`waiting_for`, teksnya di `features/projects/waiting-push.ts`), dan "Batalkan deploy" untuk owner dan member. Alasan yang belum dikenal tampil sebagai menunggu biasa.
+- `WaitingPushNotice` tampil di header proyek selama `waiting_push` tidak `null`: commit, yang push, apa yang ditunggu (`waiting_for`, teksnya di `features/projects/waiting-push.ts`), dan "Jangan deploy push ini" untuk owner dan member. Alasan yang belum dikenal tampil sebagai menunggu biasa.
 - Membatalkan memanggil `DELETE app/projects/{project}/waiting-pushes/{delivery_id}`. `409 WAITING_PUSH_GONE` (sudah mulai, diganti, atau dilepas) dijawab toast, lalu proyek dan daftar deployment dibaca ulang.
-- Mulai menunggu tidak disiarkan lewat realtime. Karena itu proyek dengan `auto_deploy` dibaca ulang tiap 60 detik selama halamannya terbuka, juga saat realtime tersambung. Mulainya deployment ditangkap polling daftar deployment yang sudah ada.
+- Mulai menunggu tidak disiarkan lewat realtime. Karena itu proyek dengan `auto_deploy` dibaca ulang tiap 60 detik selama halamannya terbuka, juga saat realtime tersambung. Selama ada yang menunggu jaraknya 10 detik, dan begitu push itu tidak menunggu lagi daftar deployment dibaca ulang, supaya deployment barunya langsung terlihat.
 
 ## Deploy Commit Tertentu
 

@@ -73,6 +73,7 @@ let appealsReply: Reply = { status: 200, body: { data: [] } };
 let appealReads = 0;
 let cancelReply: () => Reply;
 let cancelledPushes: string[];
+let deploymentReads = 0;
 
 function json({ status, body }: Reply) {
 	return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -93,6 +94,7 @@ function answer(request: Request): Response {
 		return json(appealsReply);
 	}
 	if (pathname.endsWith('/deployments')) {
+		deploymentReads += 1;
 		return json({
 			status: 200,
 			body: {
@@ -459,10 +461,10 @@ describe('ProjectHeaderBanner, a push that waits for its turn', () => {
 		await renderBanner();
 
 		await expect.element(notice()).toHaveTextContent('a3f2c9d');
-		await expect.element(notice()).toHaveTextContent('oleh bima');
-		await expect.element(notice()).toHaveTextContent('Masih ada deployment lain yang berjalan.');
+		await expect.element(notice()).toHaveTextContent('Push oleh bima');
+		await expect.element(notice()).toHaveTextContent('batas deployment bersamaan');
 
-		await notice().getByRole('button', { name: 'Batalkan deploy' }).click();
+		await notice().getByRole('button', { name: 'Jangan deploy push ini' }).click();
 
 		await expect.element(notice()).not.toBeInTheDocument();
 		expect(cancelledPushes).toEqual([push.delivery_id]);
@@ -478,7 +480,7 @@ describe('ProjectHeaderBanner, a push that waits for its turn', () => {
 			return { status: 409, body: { message: 'x', code: 'WAITING_PUSH_GONE' } };
 		};
 		await renderBanner();
-		await notice().getByRole('button', { name: 'Batalkan deploy' }).click();
+		await notice().getByRole('button', { name: 'Jangan deploy push ini' }).click();
 
 		await expect.element(notice()).toHaveTextContent('bbbbbbb');
 		expect(toast.info).toHaveBeenCalledOnce();
@@ -488,10 +490,12 @@ describe('ProjectHeaderBanner, a push that waits for its turn', () => {
 	it('keeps the notice and says so when cancelling failed', async () => {
 		cancelReply = () => ({ status: 500, body: { message: 'Server Error' } });
 		await renderBanner();
-		await notice().getByRole('button', { name: 'Batalkan deploy' }).click();
+		await notice().getByRole('button', { name: 'Jangan deploy push ini' }).click();
 
 		await expect.element(notice().getByRole('alert')).toBeInTheDocument();
-		await expect.element(notice().getByRole('button', { name: 'Batalkan deploy' })).toBeEnabled();
+		await expect
+			.element(notice().getByRole('button', { name: 'Jangan deploy push ini' }))
+			.toBeEnabled();
 	});
 
 	it('lets a viewer read it without the button', async () => {
@@ -502,6 +506,35 @@ describe('ProjectHeaderBanner, a push that waits for its turn', () => {
 		await expect.element(notice()).toBeInTheDocument();
 		await expect.element(page.getByTestId('read-only-notice')).toBeInTheDocument();
 		expect(notice().getByRole('button').elements()).toHaveLength(0);
+	});
+
+	it('appears and goes on an open page, with realtime connected and nothing announced', async () => {
+		vi.useFakeTimers();
+		try {
+			const shown = () => document.querySelector('[data-testid="waiting-push-notice"]') !== null;
+			project = { ...baseProject, waiting_push: null };
+			await render(QueryTestHost, {
+				props: {
+					component: ProjectHeaderBannerTestHost,
+					props: { projectId: PROJECT_ID }
+				}
+			});
+			await vi.advanceTimersByTimeAsync(1_000);
+			expect(shown()).toBe(false);
+
+			project = { ...baseProject, waiting_push: push };
+			await vi.advanceTimersByTimeAsync(61_000);
+			expect(shown()).toBe(true);
+
+			// It started: gone soon, and the list is read for the new deployment.
+			const reads = deploymentReads;
+			project = { ...baseProject, waiting_push: null };
+			await vi.advanceTimersByTimeAsync(12_000);
+			expect(shown()).toBe(false);
+			expect(deploymentReads).toBeGreaterThan(reads);
+		} finally {
+			vi.useRealTimers();
+		}
 	});
 
 	it('stays quiet when nothing waits, or the API does not know waiting pushes', async () => {

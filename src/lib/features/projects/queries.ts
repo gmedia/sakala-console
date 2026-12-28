@@ -84,6 +84,8 @@ export function resolveProjectPollInterval(
 ): number | false {
 	const wait = rateLimitWait(error);
 	if (wait !== undefined) return wait;
+	// It starts a moment after a deployment ends, which nothing announces either.
+	if (project?.waiting_push) return HEADER_POLL_RUNNING_MS;
 	if (project?.auto_deploy && project.waiting_push !== undefined) return HEADER_POLL_IDLE_MS;
 	return realtimeState.status === 'connected' ? false : HEADER_POLL_IDLE_MS;
 }

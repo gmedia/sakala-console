@@ -18,6 +18,7 @@ import {
 	resolveProjectPollInterval
 } from './queries';
 import type { ProjectsQueryParams } from '$lib/api/resources/projects';
+import type { WaitingPush } from './type';
 
 vi.mock('@tanstack/svelte-query', () => ({
 	createQuery: vi.fn()
@@ -179,6 +180,9 @@ describe('project header polling', () => {
 		expect(resolveProjectPollInterval(null, { auto_deploy: false, waiting_push: null })).toBe(
 			false
 		);
+		expect(
+			resolveProjectPollInterval(null, { auto_deploy: true, waiting_push: {} as WaitingPush })
+		).toBe(HEADER_POLL_RUNNING_MS);
 		// An API without waiting pushes.
 		expect(resolveProjectPollInterval(null, { auto_deploy: true })).toBe(false);
 	});

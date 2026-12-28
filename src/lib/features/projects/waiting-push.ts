@@ -3,26 +3,32 @@ import type { WaitingPush } from './type';
 
 export const WAITING_PUSH_COPY = {
 	title: 'Push terbaru menunggu giliran',
-	by: (name: string) => `oleh ${name}`,
-	cancel: 'Batalkan deploy',
+	by: (name: string) => `Push oleh ${name}`,
+	since: (time: string) => `Proyek mengantre sejak ${time}`,
+	/** Not "Batalkan deploy": a deployment that runs is often right above this. */
+	cancel: 'Jangan deploy push ini',
 	cancelling: 'Membatalkan...',
 	cancelled: (sha: string) =>
-		`Commit ${sha} tidak akan di-deploy. Tekan Redeploy kalau berubah pikiran.`,
-	gone: 'Push itu sudah tidak menunggu, jadi tidak ada yang dibatalkan. Lihat statusnya di Riwayat.',
-	cancelFailed: 'Push ini masih menunggu karena pembatalannya belum berhasil. Coba sekali lagi.'
+		`Commit ${sha} tidak akan di-deploy otomatis. Kamu tetap bisa men-deploy-nya manual.`,
+	gone: 'Push itu sudah tidak menunggu, jadi tidak ada yang dibatalkan. Kalau sudah mulai, deployment-nya ada di Riwayat.',
+	cancelFailed: 'Pembatalannya belum berhasil. Coba sekali lagi.'
 } as const;
 
 const UNKNOWN_REASON = 'Push ini di-deploy otomatis begitu gilirannya tiba.';
 
-/** A Map, not a record: a reason the Console does not know yet must read as a plain wait. */
+/**
+ * Says which limit, not what runs at this moment: a push also waits a little longer when others were
+ * first, or while GitHub does not answer. A Map, not a record: a reason the Console does not know
+ * yet must read as a plain wait.
+ */
 const REASONS = new Map<string, string>([
 	[
 		'active_deployment_limit',
-		'Masih ada deployment lain yang berjalan. Push ini di-deploy otomatis setelah ada yang selesai.'
+		'Push ini menunggu batas deployment bersamaan, lalu di-deploy otomatis begitu gilirannya tiba.'
 	],
 	[
 		'build_rate_limit',
-		'Batas build per jam sudah tercapai. Push ini di-deploy otomatis begitu ada slot lagi, paling lama sekitar satu jam.'
+		'Push ini menunggu batas build per jam, lalu di-deploy otomatis begitu gilirannya tiba, biasanya dalam satu jam.'
 	]
 ]);
 

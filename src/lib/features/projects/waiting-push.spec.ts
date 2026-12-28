@@ -3,8 +3,8 @@ import { summarizeWaitingPush, waitingPushReason } from './waiting-push';
 
 describe('waitingPushReason', () => {
 	it('says what the push waits for', () => {
-		expect(waitingPushReason('active_deployment_limit')).toContain('deployment lain');
-		expect(waitingPushReason('build_rate_limit')).toContain('Batas build per jam');
+		expect(waitingPushReason('active_deployment_limit')).toContain('batas deployment bersamaan');
+		expect(waitingPushReason('build_rate_limit')).toContain('batas build per jam');
 	});
 
 	it('reads a reason it does not know as a plain wait', () => {
@@ -21,7 +21,7 @@ describe('summarizeWaitingPush', () => {
 
 		expect(
 			summarizeWaitingPush({ commit_sha, commit_message: 'feat: x', pushed_by: 'bima' })
-		).toEqual({ sha: 'a3f2c9d', message: 'feat: x', by: 'oleh bima' });
+		).toEqual({ sha: 'a3f2c9d', message: 'feat: x', by: 'Push oleh bima' });
 		expect(summarizeWaitingPush({ commit_sha, commit_message: null, pushed_by: null })).toEqual({
 			sha: 'a3f2c9d',
 			message: null,

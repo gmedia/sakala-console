@@ -69,16 +69,17 @@ for (const width of [1440, 320]) {
 			await page.goto(`/projects/${PROJECT_ID}`);
 
 			await expect(notice(page)).toContainText('Push terbaru menunggu giliran');
-			await expect(notice(page)).toContainText('Masih ada deployment lain yang berjalan.');
+			await expect(notice(page)).toContainText('batas deployment bersamaan');
 			await expectFloor(page);
 			await keep(page, 'waiting-deployment-limit');
 
-			const button = notice(page).getByRole('button', { name: 'Batalkan deploy' });
+			const button = notice(page).getByRole('button', { name: 'Jangan deploy push ini' });
 			await button.focus();
 			await page.keyboard.press('Enter');
 
 			await expect(notice(page)).toHaveCount(0);
 			expect(cancelled).toEqual([DELIVERY]);
+			await expect(page.locator('#main-content')).toBeFocused();
 			await expect(page.getByText('tidak akan di-deploy', { exact: false })).toBeVisible();
 			await keep(page, 'waiting-cancelled');
 		});
@@ -96,7 +97,7 @@ for (const width of [1440, 320]) {
 			});
 			await page.goto(`/projects/${PROJECT_ID}`);
 
-			await expect(notice(page)).toContainText('Batas build per jam sudah tercapai.');
+			await expect(notice(page)).toContainText('batas build per jam');
 			await expectFloor(page);
 			await keep(page, 'waiting-build-limit');
 		});
@@ -117,7 +118,7 @@ test('the notice goes by itself once the push deploys', async ({ page }) => {
 	await expect(notice(page)).toBeVisible();
 
 	started = true;
-	await page.clock.runFor(65_000);
+	await page.clock.runFor(15_000);
 
 	await expect(notice(page)).toHaveCount(0);
 });
