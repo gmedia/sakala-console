@@ -4,6 +4,11 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ## [Unreleased]
 
+### Added
+
+- "Unduh isi database" on the page of a managed database (requires the database exports of sakala-api; hidden while `database_exports.enabled` in the workspace's limits is off or unknown to the API). Owners ask for a file with all tables and data, follow it while it waits and runs, download it, and stop or delete it; members read the status, and an admin who is not an owner can only delete. Asking and downloading may ask for a fresh confirmation. The download link is opened at once and kept nowhere in the Console.
+- While exports are on, the dialog that deletes a database points to its contents first, and the dialog that deletes an account lists the personal databases that go with it.
+
 ## [0.19.0] - 2026-12-29
 
 ### Added

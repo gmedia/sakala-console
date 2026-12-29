@@ -263,7 +263,7 @@
 						{@render requestButton(COPY.requestAgain)}
 					{/if}
 					{#if status.can_delete}
-						{@render deleteButton(COPY.remove, 'ghost')}
+						{@render deleteButton(COPY.remove, status.can_request ? 'ghost' : 'secondary')}
 					{/if}
 				</div>
 			{/if}

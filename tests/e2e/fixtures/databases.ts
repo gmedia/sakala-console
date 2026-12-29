@@ -128,6 +128,8 @@ export type DatabaseMockOptions = {
 	rotationReads?: number;
 	/** `databases.available` on pilot-limits: whether the installation has a database server (default true). */
 	databasesAvailable?: boolean;
+	/** `database_exports` on pilot-limits; left out like an API before it (default). */
+	exportsEnabled?: boolean;
 	handlers?: DatabaseHandlers;
 	/** The project resource the project pages read. */
 	project?: Record<string, unknown>;
@@ -216,6 +218,9 @@ export async function mockDatabaseApi(
 					...limits,
 					workspace_id: workspace.id,
 					databases: { available: options.databasesAvailable ?? true },
+					...(options.exportsEnabled === undefined
+						? {}
+						: { database_exports: { enabled: options.exportsEnabled } }),
 					quotas: {
 						...limits.quotas,
 						max_databases: quota.max_databases,

@@ -276,6 +276,16 @@ Database PostgreSQL terkelola milik workspace (ADR-020, bagian "Database" di `do
 - Tab Variabel proyek menampilkan `databases[0].variables` sebagai baris "dari database …" yang nilainya disembunyikan, dan `overridden_variables` sebagai "Ditimpa proyek". Variabel proyek dengan nama yang sama ditandai "Menimpa database" di daftar atas. Proyek Laravel dengan database tanpa release command mendapat petunjuk `php artisan migrate --force` dan link ke panduan release command.
 - Kunci cache database ada di bawah `['workspaces', 'databases', workspaceId]`, jadi `workspaceIdOfQueryKey()` mengenalinya dan `forgetWorkspace()` membuangnya saat user keluar dari tim.
 
+### Unduh isi database
+
+Kontraknya bagian "Ekspor isi database" di `docs/API_CONVENTIONS.md` sakala-api. Schema dan request ada di `src/lib/api/resources/database-exports.ts`, diuji terhadap respons yang diambil dari API di `tests/fixtures/database-exports/*.json`.
+
+- Bagian ini dan semua request-nya hanya ada kalau `database_exports.enabled` di `GET app/pilot-limits` workspace itu `true`, user bukan viewer (API menjawab `403`), dan database sudah ada di servernya (`showsDatabaseExport()`). Tombolnya mengikuti `can_request` dan `can_delete` dari jawaban API, bukan role.
+- `GET .../exports` dibaca ulang tiap 5 detik hanya selama ekspor `queued` atau `running` (`resolveExportPollInterval()`), dan saat user kembali ke tab. `404` berarti fiturnya baru dimatikan: bagiannya hilang tanpa pesan.
+- Alasan penolakan, kegagalan, dan penghapusan memakai `message` dari API. Console tidak punya terjemahan per `code`.
+- **Tautan unduhan adalah rahasia**: berlaku lima menit dan bisa dibuka tanpa masuk. `downloadDatabaseExport()` memintanya lalu langsung mengarahkan browser ke sana, dan tidak mengembalikan apa pun. Jangan jadikan hasil query atau mutation, jangan simpan di state, dan jangan tulis ke log. `DatabaseExportCard.svelte.spec.ts` dan `tests/e2e/database-exports.spec.ts` memeriksa cache, halaman, storage, riwayat, dan console.
+- Minta ekspor dan ambil tautan memakai step-up. Tautan butuh konfirmasi yang dibuat setelah ekspornya diminta, jadi unduhan pertama hampir selalu meminta konfirmasi lagi.
+
 ## Proses worker dan jadwal
 
 Worker dan jadwal proyek (ADR-022, bagian "Proses Worker" dan "Jadwal" di `docs/API_CONVENTIONS.md` sakala-api, gmedia/sakala-api#208). Kontraknya ada di `src/lib/api/resources/processes.ts` dan `schedules.ts`, diuji terhadap respons asli API di `tests/fixtures/workloads/*.json` (diambil dari main ea7287b lewat test Pest sekali jalan yang tidak di-commit). Kode penolakan ada di `WORKLOAD_ERROR_CODES`, field tambahannya dibaca `parseWorkloadRefusal()` di `api/resources/workload-refusals.ts`, dan aturan, teks, serta tampilan ada di `features/workloads/`.

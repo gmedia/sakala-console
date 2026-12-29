@@ -34,6 +34,8 @@ export const EXPORT_COPY = {
 	queued: 'Menunggu giliran di server database.',
 	running: 'Server database sedang membuat berkasnya. Halaman ini memperbarui sendiri.',
 	ready: (expiresAt: string) => `Siap diunduh sampai ${expiresAt}, lalu dihapus otomatis.`,
+	/** While downloads are closed; the refusal below it says why. */
+	kept: (expiresAt: string) => `Berkasnya tersimpan sampai ${expiresAt}, lalu dihapus otomatis.`,
 	unknown: 'Status ini belum dikenal Console. Muat ulang halaman untuk melihat yang terbaru.',
 
 	size: 'Ukuran',
@@ -159,7 +161,13 @@ export function databaseExportView(
 		case STATUS.running:
 			return view('Sedang dibuat', 'running', EXPORT_COPY.running);
 		case STATUS.ready:
-			return view('Siap', 'success', EXPORT_COPY.ready(formatShortDateTime(item.expires_at, now)));
+			return view(
+				'Siap',
+				'success',
+				(linksClosed({ refusal }) ? EXPORT_COPY.kept : EXPORT_COPY.ready)(
+					formatShortDateTime(item.expires_at, now)
+				)
+			);
 		case STATUS.failed:
 			return view('Gagal', 'error', item.failure?.message ?? EXPORT_COPY.unknown);
 		case STATUS.deleted:
@@ -185,7 +193,7 @@ export function shownRefusal({ export: item, refusal }: DatabaseExportState): st
 }
 
 /** Suspension closes links too; every other refusal is only about a new export. */
-export function linksClosed({ refusal }: DatabaseExportState): boolean {
+export function linksClosed({ refusal }: Pick<DatabaseExportState, 'refusal'>): boolean {
 	return refusal?.code === DATABASE_EXPORT_ERROR_CODES.suspended;
 }
 

@@ -105,6 +105,10 @@ describe('what the status says', () => {
 		expect(view.text).toMatch(text);
 	});
 
+	it('does not call a file ready to download while downloads are closed', () => {
+		expect(databaseExportView(state('status-suspended'), NOW).text).toMatch(/^Berkasnya tersimpan/);
+	});
+
 	it('shows a status it does not know as itself', () => {
 		const ready = state('status-ready');
 		const view = databaseExportView({ ...ready, export: { ...ready.export!, status: 'paused' } });
