@@ -7102,8 +7102,9 @@ export interface components {
             /** @description Whether this account may stop or delete `export`: owners and admins. */
             can_delete: boolean;
             /**
-             * @description Why `POST` would be refused now, for anyone; `null` when it would be accepted. The same `code` and
-             *     `message` as that refusal. `retry_at` is set for `DATABASE_EXPORT_LIMIT_REACHED` only.
+             * @description Why `POST` would be refused now; `null` when it would be accepted. The same `code` and `message` as that
+             *     refusal. `retry_at` is set for `DATABASE_EXPORT_LIMIT_REACHED` and `DATABASE_EXPORT_CREDENTIALS_NEW`
+             *     only; the latter is about the account that asks, and the rest apply to every owner.
              */
             refusal: {
                 code: string;
@@ -11588,6 +11589,23 @@ export interface components {
                      */
                     code: "ABUSE_REPORT_CLOSED";
                     status: string;
+                };
+            };
+        };
+        /** @description The storage that holds the file does not answer now. Try again in a few minutes; the file is kept until it expires. */
+        DatabaseExportStorageUnavailableException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description The storage that holds the file does not answer now. Try again in a few minutes; the file is kept until it expires.
+                     * @enum {string}
+                     */
+                    code: "DATABASE_EXPORT_STORAGE_UNAVAILABLE";
                 };
             };
         };
@@ -18514,7 +18532,9 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             /**
-             * @description The database is not ready or locked: it is being created (`provisioning`), failed, or is being deleted. `status` says which.
+             * @description This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.
+             *
+             *     The database is not ready or locked: it is being created (`provisioning`), failed, or is being deleted. `status` says which.
              *
              *     Exports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.
              *
@@ -18532,6 +18552,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORT_CREDENTIALS_NEW";
+                        retry_at: string;
+                    } | {
                         /** @description Error overview, in Indonesian. */
                         message: string;
                         /**
@@ -18671,7 +18700,9 @@ export interface operations {
             };
             404: components["responses"]["ModelNotFoundException"];
             /**
-             * @description Exports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.
+             * @description This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.
+             *
+             *     Exports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.
              *
              *     The export is still waiting or running, or it failed. `status` says which.
              */
@@ -18681,6 +18712,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORT_CREDENTIALS_NEW";
+                        retry_at: string;
+                    } | {
                         /** @description Error overview, in Indonesian. */
                         message: string;
                         /**
@@ -18713,6 +18753,7 @@ export interface operations {
                     };
                 };
             };
+            503: components["responses"]["DatabaseExportStorageUnavailableException"];
         };
     };
     "v1.app.workspaces.databases.exports.destroy": {

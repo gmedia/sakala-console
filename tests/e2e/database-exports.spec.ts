@@ -126,20 +126,46 @@ test('a member reads the status and has nothing to press', async ({ page }) => {
 	await expect(card(page).getByRole('button', { name: /Unduh|Buat|Hapus/ })).toHaveCount(0);
 });
 
-test('an admin outside the workspace asks for its own limits, and can only delete', async ({
-	page
-}) => {
-	// `role: undefined` leaves the team out of the workspace list.
-	await mockDatabaseExports(page, { role: undefined, status: 'status-admin' });
-	await page.route('**/api/v1/auth/user', (route) =>
-		route.fulfill({ json: { data: currentUser('admin') } })
-	);
-	const limits = page.waitForRequest(/pilot-limits\?workspace_id=ws-tim-lain$/);
-	await page.goto(`${PAGE_URL}?workspace=ws-tim-lain`);
-	await limits;
-	await expect(card(page).getByTestId('delete-export')).toHaveText('Hapus berkas');
-	await expect(card(page).getByTestId('download-export')).toHaveCount(0);
-	await expect(card(page).getByTestId('request-export')).toHaveCount(0);
+test.describe('an admin outside the workspace', () => {
+	/** `role: undefined` leaves the team out of the workspace list; its limits then answer `403`. */
+	async function openAsAdmin(page: Page, status: string) {
+		const api = await mockDatabaseExports(page, { role: undefined, status });
+		await page.route('**/api/v1/auth/user', (route) =>
+			route.fulfill({ json: { data: currentUser('admin') } })
+		);
+		const asked = { limits: 0, workspaceLists: 0 };
+		page.on('request', (request) => {
+			const url = new URL(request.url());
+			if (url.searchParams.get('workspace_id') === 'ws-tim-lain') asked.limits += 1;
+			if (url.pathname.endsWith('/api/v1/app/workspaces')) asked.workspaceLists += 1;
+		});
+		await page.goto(`${PAGE_URL}?workspace=ws-tim-lain`);
+		await expect(page.getByTestId('database-extensions')).toBeVisible();
+		await expect.poll(() => api.calls).toContain('GET');
+		await page.waitForLoadState('networkidle');
+		return asked;
+	}
+
+	test('can only delete, without asking for limits the API keeps to members', async ({ page }) => {
+		const asked = await openAsAdmin(page, 'status-admin');
+		await expect(card(page).getByTestId('delete-export')).toHaveText('Hapus berkas');
+		await expect(card(page).getByTestId('download-export')).toHaveCount(0);
+		await expect(card(page).getByTestId('request-export')).toHaveCount(0);
+		expect(asked).toEqual({ limits: 0, workspaceLists: 1 });
+	});
+
+	for (const [name, status] of [
+		['exports are off', 'status-off'],
+		['the read is refused', 'status-viewer']
+	]) {
+		test(`sees nothing, and stays on the page, while ${name}`, async ({ page }) => {
+			const asked = await openAsAdmin(page, status);
+			await expect(card(page)).toHaveCount(0);
+			// Reading the list again is how the Console checks for a lost workspace.
+			expect(asked).toEqual({ limits: 0, workspaceLists: 1 });
+			await expect(page).toHaveURL(/workspace=ws-tim-lain$/);
+		});
+	}
 });
 
 test('before deleting a database, one press leads to its contents', async ({ page }) => {
@@ -180,6 +206,7 @@ const STATES = {
 	expired: { status: 'status-expired' },
 	'too-large': { status: 'status-too-large' },
 	suspended: { status: 'status-suspended' },
+	'credentials-new': { status: 'status-credentials-new' },
 	member: { status: 'status-member', role: 'member' },
 	'admin-not-owner': { status: 'status-admin', role: 'member' }
 } as const;
@@ -259,6 +286,9 @@ for (const width of [320, 360, 1280]) {
 			await page.reload();
 			await page.getByTestId('delete-export').click();
 			await check(page, 'dialog-delete-file');
+			await page.keyboard.press('Escape');
+			await page.getByTestId('delete-database').click();
+			await check(page, 'dialog-delete-database-exported');
 			await page.keyboard.press('Escape');
 			await page.getByTestId('request-export').click();
 			await check(page, 'dialog-request-replaces');

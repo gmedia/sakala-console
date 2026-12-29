@@ -1,0 +1,7 @@
+{
+	"status": 503,
+	"body": {
+		"message": "Penyimpanan berkas ekspor sedang tidak bisa dihubungi. Coba lagi beberapa menit lagi.",
+		"code": "DATABASE_EXPORT_STORAGE_UNAVAILABLE"
+	}
+}

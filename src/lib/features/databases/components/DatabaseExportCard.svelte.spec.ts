@@ -308,11 +308,17 @@ describe('downloading', () => {
 		expect(opened).not.toHaveBeenCalled();
 	});
 
-	it('says why the link was refused while the file is still there', async () => {
-		answers.LINK = ['link-suspended'];
+	it.each([
+		['link-suspended', /ditangguhkan/],
+		['link-credentials-new', /baru saja dibuat/],
+		['link-storage-unavailable', /Penyimpanan berkas ekspor sedang tidak bisa dihubungi/]
+	])('%s: says why while the file is still there', async (name, reason) => {
+		answers.LINK = [name];
 		await show('status-ready');
 		await downloadButton().click();
-		await expect.element(card().getByRole('alert')).toHaveTextContent(/ditangguhkan/);
+		await expect.element(card().getByRole('alert')).toHaveTextContent(reason);
+		await expect.element(downloadButton()).toBeEnabled();
+		expect(opened).not.toHaveBeenCalled();
 	});
 });
 

@@ -35,15 +35,20 @@
 	import RequestExportDialog from './RequestExportDialog.svelte';
 
 	/** Mounted only where `showsDatabaseExport()` holds, so a viewer never asks for the status. */
-	type Props = { database: Database; workspaceId: string };
+	type Props = {
+		database: Database;
+		workspaceId: string;
+		/** See `createDatabaseExportQuery()`. Nothing shows until the answer says that exports are on. */
+		outsider?: boolean;
+	};
 
-	let { database, workspaceId }: Props = $props();
+	let { database, workspaceId, outsider = false }: Props = $props();
 
 	const target = $derived({ workspaceId, databaseId: database.id });
 	const exportQuery = createDatabaseExportQuery(
 		() => workspaceId,
 		() => database.id,
-		() => ({ enabled: true })
+		() => ({ enabled: true, outsider })
 	);
 	const requestMutation = createRequestDatabaseExportMutation();
 	const downloadMutation = createDownloadDatabaseExportMutation();
@@ -171,7 +176,7 @@
 	</Button>
 {/snippet}
 
-{#if !off}
+{#if !off && (status || !outsider)}
 	<section
 		class="surface-card flex min-w-0 flex-col gap-4 p-4 sm:p-6"
 		aria-labelledby={EXPORT_TITLE_ID}

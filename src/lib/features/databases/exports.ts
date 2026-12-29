@@ -16,6 +16,12 @@ import { isOnNode } from './presentation';
 /** A dump takes seconds to ten minutes, and may wait up to an hour for its turn. */
 export const EXPORT_POLL_MS = 5_000;
 
+/** Another database's export holds this one up: worth noticing when it ends, not worth a rush. */
+export const EXPORT_BLOCKED_POLL_MS = 30_000;
+
+/** After `retry_at`, for a clock that runs a little ahead of the server's. */
+const RETRY_AT_MARGIN_MS = 5_000;
+
 /** Id of the section's heading, where focus goes when the button that had it is gone. */
 export const EXPORT_TITLE_ID = 'database-export-title';
 
@@ -87,8 +93,12 @@ export const EXPORT_COPY = {
 	restoreCommand: 'pg_restore --no-owner --no-acl -d "$TUJUAN" nama-berkas.dump',
 	guide: 'Panduan mengambil isi database',
 
-	beforeDelete:
-		'Berkas ekspor di Sakala ikut terhapus bersama database. Kalau datanya masih perlu, unduh dulu.',
+	beforeDelete: 'Berkas ekspor di Sakala ikut terhapus bersama database.',
+	beforeDeleteAdvice: 'Kalau datanya masih perlu, unduh dulu.',
+	/** The API forgets an export 30 days after it ended. */
+	noRecentExport: 'Belum ada ekspor dalam 30 hari terakhir.',
+	lastExport: (askedAt: string, label: string) =>
+		`Ekspor terakhir diminta ${askedAt} (${label.toLowerCase()}).`,
 	beforeDeleteLink: 'Unduh isi database dulu',
 
 	account: 'Isi database di workspace pribadimu ikut hilang. Unduh dulu kalau masih perlu:',
@@ -127,14 +137,32 @@ export function isExportOpen(item: Pick<DatabaseExport, 'status'>): boolean {
 	return item.status === STATUS.queued || item.status === STATUS.running;
 }
 
-/** Only while an export waits or runs. A refusal ends it, and a rate limit is waited out. */
+/** Asking again changes nothing: exports are off, or this account may not read them. */
+export function isExportRefused(error: unknown): boolean {
+	return isExportsOff(error) || (error instanceof ApiError && error.isForbidden);
+}
+
+/** When the status is due to change by itself, or `null` when only a person can change it. */
+function nextExportRead(
+	{ export: item, refusal }: Pick<DatabaseExportState, 'export' | 'refusal'>,
+	now: number
+): number | null {
+	if (item && isExportOpen(item)) return EXPORT_POLL_MS;
+	if (refusal?.code === DATABASE_EXPORT_ERROR_CODES.inProgress) return EXPORT_BLOCKED_POLL_MS;
+	// Once: a refusal whose moment has passed is not asked about again.
+	const wait = refusal?.retry_at ? Date.parse(refusal.retry_at) - now : 0;
+	return wait > 0 ? wait + RETRY_AT_MARGIN_MS : null;
+}
+
+/** A refusal of the read ends it, and a rate limit is waited out. */
 export function resolveExportPollInterval(
-	state: Pick<DatabaseExportState, 'export'> | undefined,
-	error: unknown
+	state: Pick<DatabaseExportState, 'export' | 'refusal'> | undefined,
+	error: unknown,
+	now: number = Date.now()
 ): number | false {
-	if (!state?.export || !isExportOpen(state.export)) return false;
-	if (error instanceof ApiError && (error.isForbidden || isExportsOff(error))) return false;
-	return rateLimitWait(error) ?? EXPORT_POLL_MS;
+	if (!state || isExportRefused(error)) return false;
+	const next = nextExportRead(state, now);
+	return next !== null && Math.max(next, rateLimitWait(error) ?? 0);
 }
 
 export type ExportView = {
@@ -186,6 +214,14 @@ export function exportActor(
 	now: Date = new Date()
 ): string {
 	return `${by?.name ?? EXPORT_COPY.deletedAccount}, ${formatShortDateTime(at, now)}`;
+}
+
+/** For the dialog that deletes the database: when its contents were last exported, and how that went. */
+export function lastExportText(state: DatabaseExportState, now: Date = new Date()): string {
+	const label = databaseExportView(state, now).badge?.label;
+	return state.export && label
+		? EXPORT_COPY.lastExport(formatShortDateTime(state.export.created_at, now), label)
+		: EXPORT_COPY.noRecentExport;
 }
 
 /** Why a new export cannot be asked for, unless that is only the export already on the card. */

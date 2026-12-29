@@ -208,6 +208,11 @@ export async function mockDatabaseApi(
 		fulfill(route, { body: { data: { count: 0 } } })
 	);
 	await page.route(/\/api\/v1\/app\/pilot-limits(\?.*)?$/, (route) => {
+		// Members only, also for an admin.
+		const asked = new URL(route.request().url()).searchParams.get('workspace_id');
+		if (asked && asked !== workspace.id && asked !== personalWorkspace.id) {
+			return fulfill(route, capturedDatabase('pilot-limits-outsider'));
+		}
 		const limits = capturedDatabase<{ data: Record<string, unknown> & { quotas: object } }>(
 			'pilot-limits-databases'
 		).body.data;

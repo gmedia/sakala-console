@@ -118,13 +118,15 @@ describe('the way to the contents before deleting', () => {
 		heading.remove();
 	});
 
-	it('is not offered to someone who may not ask for an export', async () => {
+	it('only says what goes to someone who may not ask for an export', async () => {
 		answer('status-member');
 		renderCard(free, true);
 		await vi.waitFor(() => expect(getDatabaseExportState).toHaveBeenCalled());
 		await page.getByTestId('delete-database').click();
 		await expect.element(page.getByTestId('delete-dialog')).toBeVisible();
-		await expect.element(pointer()).not.toBeInTheDocument();
+		await expect.element(pointer()).toHaveTextContent(/Ekspor terakhir diminta .*\(siap\)\./);
+		await expect.element(pointer()).toHaveTextContent(/ikut terhapus bersama database/);
+		await expect.element(pointer().getByRole('button')).not.toBeInTheDocument();
 	});
 
 	it('goes away when exports went off after the page was read', async () => {

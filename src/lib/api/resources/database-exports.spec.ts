@@ -45,6 +45,8 @@ describe('captured export responses', () => {
 		['request-limit', DATABASE_EXPORT_ERROR_CODES.limitReached],
 		['request-in-progress', DATABASE_EXPORT_ERROR_CODES.inProgress],
 		['link-suspended', DATABASE_EXPORT_ERROR_CODES.suspended],
+		['link-credentials-new', DATABASE_EXPORT_ERROR_CODES.credentialsNew],
+		['link-storage-unavailable', DATABASE_EXPORT_ERROR_CODES.storageUnavailable],
 		['link-gone', 'DATABASE_EXPORT_GONE'],
 		['link-not-ready', 'DATABASE_EXPORT_NOT_READY']
 	])('%s keeps its code and the words of the API', (name, code) => {

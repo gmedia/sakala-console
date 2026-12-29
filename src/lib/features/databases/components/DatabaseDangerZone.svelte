@@ -5,7 +5,7 @@
 	import type { Database } from '$lib/api/resources/databases';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
-	import { EXPORT_COPY, EXPORT_TITLE_ID, isExportsOff } from '../exports';
+	import { EXPORT_COPY, EXPORT_TITLE_ID, isExportsOff, lastExportText } from '../exports';
 	import { createDeleteDatabaseMutation } from '../mutations';
 	import { databaseErrorMessage } from '../presentation';
 	import { createDatabaseExportQuery } from '../queries';
@@ -17,9 +17,11 @@
 		workspaceId: string;
 		/** Whether the page has the "Unduh isi database" section. */
 		showsExport?: boolean;
+		/** See `createDatabaseExportQuery()`. */
+		outsider?: boolean;
 	};
 
-	let { database, workspaceId, showsExport = false }: Props = $props();
+	let { database, workspaceId, showsExport = false, outsider = false }: Props = $props();
 
 	const deleteMutation = createDeleteDatabaseMutation();
 
@@ -27,10 +29,10 @@
 	const exportQuery = createDatabaseExportQuery(
 		() => workspaceId,
 		() => database.id,
-		() => ({ enabled: showsExport, poll: false })
+		() => ({ enabled: showsExport, poll: false, outsider })
 	);
-	const offersExport = $derived(
-		showsExport && !isExportsOff(exportQuery.error) && exportQuery.data?.can_request === true
+	const exportStatus = $derived(
+		showsExport && !isExportsOff(exportQuery.error) ? exportQuery.data : undefined
 	);
 
 	let deleteOpen = $state(false);
@@ -130,15 +132,22 @@
 			Database dan semua tabel serta datanya dihapus dari server database. Setelah itu tidak bisa
 			dipulihkan dari Console.
 		</p>
-		{#if offersExport}
+		<!-- Without an export, only someone who may ask for one has any use for this. -->
+		{#if exportStatus && (exportStatus.can_request || exportStatus.export)}
 			<div
 				class="flex flex-col items-start gap-1 rounded-control border border-border bg-background-soft px-4 py-3"
 				data-testid="delete-export-pointer"
 			>
-				<p>{EXPORT_COPY.beforeDelete}</p>
-				<Button variant="link" onclick={goToExport} disabled={deleteMutation.isPending}>
-					{EXPORT_COPY.beforeDeleteLink}
-				</Button>
+				<p>{lastExportText(exportStatus)}</p>
+				<p>
+					{EXPORT_COPY.beforeDelete}
+					{#if exportStatus.can_request}{EXPORT_COPY.beforeDeleteAdvice}{/if}
+				</p>
+				{#if exportStatus.can_request}
+					<Button variant="link" onclick={goToExport} disabled={deleteMutation.isPending}>
+						{EXPORT_COPY.beforeDeleteLink}
+					</Button>
+				{/if}
 			</div>
 		{/if}
 		<div class="flex flex-col gap-1.5">

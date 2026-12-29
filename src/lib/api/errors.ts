@@ -121,7 +121,9 @@ export const DATABASE_EXPORT_ERROR_CODES = {
 	/** 409: this or another database of the workspace still has an open export. */
 	inProgress: 'DATABASE_EXPORT_IN_PROGRESS',
 	/** 429 with `scope`, `limit`, and `retry_at`: the exports of the last 24 hours are used up. */
-	limitReached: 'DATABASE_EXPORT_LIMIT_REACHED'
+	limitReached: 'DATABASE_EXPORT_LIMIT_REACHED',
+	/** 503, for links: the storage does not answer, so the link would only open an error page. */
+	storageUnavailable: 'DATABASE_EXPORT_STORAGE_UNAVAILABLE'
 } as const;
 
 /**
@@ -531,6 +533,9 @@ function resolveMessage(
 			presentableApiMessage(apiMessage) ??
 			'Sakala belum bisa mengirim email untuk saat ini. Masuk lewat GitHub dulu, atau hubungi admin Sakala.'
 		);
+	}
+	if (code === DATABASE_EXPORT_ERROR_CODES.storageUnavailable) {
+		return presentableApiMessage(apiMessage) ?? defaultMessage(status);
 	}
 	if (status === 401 || status === 419 || status >= 500) return defaultMessage(status);
 

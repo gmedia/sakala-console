@@ -6,12 +6,14 @@ import { errorFromExportFixture, getExportFixture } from '$lib/testing/database-
 import { databaseAccess } from './access';
 import {
 	EXPORT_COPY,
+	EXPORT_BLOCKED_POLL_MS,
 	EXPORT_POLL_MS,
 	databaseExportView,
 	databaseExportsEnabled,
 	exportActor,
 	exportErrorMessage,
 	exportLimitLines,
+	lastExportText,
 	linksClosed,
 	resolveExportPollInterval,
 	shownRefusal,
@@ -65,6 +67,22 @@ describe('polling', () => {
 		}
 		expect(resolveExportPollInterval(undefined, new Error('offline'))).toBe(false);
 	});
+
+	it('looks now and then whether the export of another database is done', () => {
+		const blocked = { ...state('status-queued'), export: null };
+		expect(resolveExportPollInterval(blocked, null)).toBe(EXPORT_BLOCKED_POLL_MS);
+		expect(resolveExportPollInterval(blocked, apiErrorFromResponse(404))).toBe(false);
+	});
+
+	it.each(['status-ready-limit', 'status-credentials-new'])(
+		'%s: reads once more after the refusal has run out',
+		(name) => {
+			const refused = state(name);
+			const retryAt = Date.parse(refused.refusal!.retry_at!);
+			expect(resolveExportPollInterval(refused, null, retryAt - 3_600_000)).toBe(3_605_000);
+			expect(resolveExportPollInterval(refused, null, retryAt + 5_000)).toBe(false);
+		}
+	);
 
 	it('ends on a refusal and waits out a rate limit', () => {
 		const running = state('status-running');
@@ -120,6 +138,16 @@ describe('what the status says', () => {
 	});
 });
 
+describe('the last export, before deleting the database', () => {
+	it.each([
+		['status-ready', /^Ekspor terakhir diminta \d\d\.00 \(siap\)\.$/],
+		['status-failed', /^Ekspor terakhir diminta \d\d\.\d\d \(gagal\)\.$/],
+		['status-none', /^Belum ada ekspor dalam 30 hari terakhir\.$/]
+	])('%s', (name, text) => {
+		expect(lastExportText(state(name), NOW)).toMatch(text);
+	});
+});
+
 describe('refusals', () => {
 	it('shows the reason of the API, except that this very export is still open', () => {
 		expect(shownRefusal(state('status-ready-limit'))).toMatch(/3 kali dalam 24 jam terakhir/);
@@ -131,15 +159,7 @@ describe('refusals', () => {
 
 	it('closes links while exports are suspended or the account just made a way to confirm itself', () => {
 		expect(linksClosed(state('status-suspended'))).toBe(true);
-		expect(
-			linksClosed({
-				refusal: {
-					code: 'DATABASE_EXPORT_CREDENTIALS_NEW',
-					message: 'Demi keamanan, kamu baru bisa mengekspor database mulai besok.',
-					retry_at: '2026-12-30T09:00:00+07:00'
-				}
-			})
-		).toBe(true);
+		expect(linksClosed(state('status-credentials-new'))).toBe(true);
 		expect(linksClosed(state('status-ready-limit'))).toBe(false);
 	});
 

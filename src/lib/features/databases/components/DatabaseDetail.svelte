@@ -14,6 +14,7 @@
 		addRedeployNotices,
 		databaseErrorMessage,
 		databaseQuota,
+		isOnNode,
 		type RedeployNotice
 	} from '../presentation';
 	import { createDatabaseQuery } from '../queries';
@@ -39,7 +40,7 @@
 	const workspace = $derived(workspaces.workspaces.find((item) => item.id === workspaceId) ?? null);
 	const siteAdmin = $derived(isAdmin(userQuery.data));
 	const access = $derived(databaseAccess(workspace?.role, siteAdmin));
-	/** An admin may open a workspace they are not in; its limits are then asked for by its own id. */
+	/** An admin may open a database of a workspace they are not in. The API keeps its limits from them. */
 	const foreignToAdmin = $derived(siteAdmin && workspaces.isSettled && !workspace);
 
 	const databaseQuery = createDatabaseQuery(
@@ -47,14 +48,21 @@
 		() => databaseId
 	);
 	const limitsQuery = createWorkspaceLimitsQuery(
-		() => (foreignToAdmin ? workspaceId : limitsWorkspaceId(workspace)),
-		() => ({ enabled: Boolean(workspace) || (foreignToAdmin && Boolean(workspaceId)) })
+		() => limitsWorkspaceId(workspace),
+		() => ({ enabled: Boolean(workspace) })
 	);
 	const quota = $derived(databaseQuota(limitsQuery.data?.quotas));
 	const database = $derived(databaseQuery.data);
 
+	// For that admin the export status itself says whether exports are on (`404` while they are off).
+	// It is the one request about exports made before that is known.
 	const showsExport = $derived(
-		Boolean(database && showsDatabaseExport(limitsQuery.data, access, database))
+		Boolean(
+			database &&
+			(foreignToAdmin
+				? isOnNode(database)
+				: showsDatabaseExport(limitsQuery.data, access, database))
+		)
 	);
 
 	let notices = $state<RedeployNotice[]>([]);
@@ -90,7 +98,7 @@
 		<DatabasePanel {database} canManage={access.canManage} />
 	{/snippet}
 	{#snippet danger()}
-		<DatabaseDangerZone {database} {workspaceId} {showsExport} />
+		<DatabaseDangerZone {database} {workspaceId} {showsExport} outsider={foreignToAdmin} />
 	{/snippet}
 	<!-- The form template: the database's cards left, the panel right, deleting last on every screen. -->
 	<FormPageLayout
@@ -121,7 +129,7 @@
 		<DatabaseConnectionCard {database} {workspaceId} {access} />
 		<DatabaseExtensionsCard {database} {workspaceId} {access} />
 		{#if showsExport}
-			<DatabaseExportCard {database} {workspaceId} />
+			<DatabaseExportCard {database} {workspaceId} outsider={foreignToAdmin} />
 		{/if}
 	</FormPageLayout>
 {/if}
