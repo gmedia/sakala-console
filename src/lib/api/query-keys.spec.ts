@@ -11,7 +11,8 @@ describe('workspace query keys', () => {
 			queryKeys.workspaces.invitations('w1'),
 			queryKeys.workspaces.myInvitations,
 			queryKeys.workspaces.databases('w1'),
-			queryKeys.workspaces.database('w1', 'db-1')
+			queryKeys.workspaces.database('w1', 'db-1'),
+			queryKeys.workspaces.databaseExport('w1', 'db-1')
 		]) {
 			expect(partialMatchKey(key, all)).toBe(true);
 		}

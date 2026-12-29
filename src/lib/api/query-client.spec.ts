@@ -131,6 +131,25 @@ describe('a read about a workspace the user may have lost', () => {
 		expect(handler).toHaveBeenCalledExactlyOnceWith('w1');
 	});
 
+	it('stays out of a status that the read calls no sign of a lost workspace', async () => {
+		setWorkspaceAccessHandler(handler);
+		const read = (status: number, notAboutMembership: number[]) =>
+			queryClient
+				.fetchQuery({
+					queryKey: queryKeys.workspaces.databaseExport('w1', `db-${notAboutMembership}`),
+					queryFn: () => Promise.reject(apiErrorFromResponse(status)),
+					retry: false,
+					meta: { notAboutMembership }
+				})
+				.catch(() => {});
+		await read(404, [404]);
+		await read(404, [403, 404]);
+		await read(403, [403, 404]);
+		expect(handler).not.toHaveBeenCalled();
+		await read(403, [404]);
+		expect(handler).toHaveBeenCalledExactlyOnceWith('w1');
+	});
+
 	it('hands over the workspace of a limits read and of a filtered project list', async () => {
 		setWorkspaceAccessHandler(handler);
 		for (const queryKey of [

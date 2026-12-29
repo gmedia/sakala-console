@@ -25,7 +25,10 @@ vi.mock('$app/navigation', () => ({
 	beforeNavigate: vi.fn(),
 	afterNavigate: vi.fn()
 }));
-vi.mock('$app/paths', () => ({ resolve: (path: string) => path }));
+vi.mock('$app/paths', () => ({
+	resolve: (path: string) => path,
+	resolveRoute: (path: string) => path
+}));
 vi.mock('$lib/config/public', () => ({ publicConfig: { apiUrl: 'http://api.test' } }));
 vi.mock('$lib/api/resources/api-tokens', async (original) => ({
 	...(await original<typeof import('$lib/api/resources/api-tokens')>()),

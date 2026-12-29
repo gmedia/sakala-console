@@ -1,0 +1,38 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"export": {
+				"id": "01a2bf85-e841-7ffb-a18d-894bfce897df",
+				"status": "running",
+				"size_bytes": null,
+				"sha256": null,
+				"requested_by": {
+					"id": 1,
+					"name": "Rani Puspita"
+				},
+				"created_at": "2026-12-29T02:00:00+00:00",
+				"started_at": "2026-12-29T02:00:20+00:00",
+				"ready_at": null,
+				"expires_at": "2026-12-30T02:00:00+00:00",
+				"last_link": null,
+				"failure": null,
+				"deletion": null
+			},
+			"can_request": true,
+			"can_delete": true,
+			"refusal": {
+				"code": "DATABASE_EXPORT_IN_PROGRESS",
+				"message": "Masih ada ekspor lain yang berjalan di workspace ini. Tunggu sampai selesai, lalu coba lagi.",
+				"retry_at": null
+			},
+			"limits": {
+				"max_database_bytes": 1073741824,
+				"max_file_bytes": 536870912,
+				"max_per_database": 3,
+				"max_per_workspace": 5,
+				"lifetime_hours": 24
+			}
+		}
+	}
+}

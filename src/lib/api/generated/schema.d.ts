@@ -1828,6 +1828,72 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/app/workspaces/{workspace}/databases/{database}/exports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * The newest export of the database and whether another may be asked for. Members see it too, without a link. 404
+         *     while exports are off for this installation or workspace
+         */
+        get: operations["v1.app.workspaces.databases.exports.show"];
+        put?: never;
+        /**
+         * Ask for a file with the contents of the database. Owners only, after confirming who they are (`auth/confirm`).
+         *     Answers `202`; poll the status until it is `ready`. The workspace's previous file is deleted, and every owner is
+         *     told
+         */
+        post: operations["v1.app.workspaces.databases.exports.store"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/workspaces/{workspace}/databases/{database}/exports/{export}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * A link that downloads the file, for 5 minutes. Owners only, and only after a confirmation (`auth/confirm`) made
+         *     since the export was asked for; signing in before that does not count. Recorded in the audit trail before the link
+         *     is made, never cached; the first link tells every owner
+         */
+        post: operations["v1.app.workspaces.databases.exports.link"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/app/workspaces/{workspace}/databases/{database}/exports/{export}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Stop the export, or delete its file early. Owners and admins. Works while exports are off, and changes nothing for
+         *     one that already ended
+         */
+        delete: operations["v1.app.workspaces.databases.exports.destroy"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/app/projects/{project}/deployments": {
         parameters: {
             query?: never;
@@ -6950,6 +7016,114 @@ export interface components {
          * @enum {string}
          */
         DatabaseEngine: "postgresql";
+        /** DatabaseExportLinkResource */
+        DatabaseExportLinkResource: {
+            /** @description Downloads the file without signing in, so it is as good as the file: open it at once and never store or log it. */
+            url: string;
+            /** @description After this the link starts no new download, 5 minutes from now at most; one already running finishes. */
+            expires_at: string;
+            filename: string;
+            size_bytes: number | null;
+            sha256: string | null;
+        };
+        /** DatabaseExportResource */
+        DatabaseExportResource: {
+            id: string;
+            /**
+             * @description `queued` until the database's node takes it, at most an hour; `running` while the node dumps and uploads;
+             *     `ready` once an owner can take a link; `failed`, see `failure`; `deleted`, see `deletion`.
+             *     | |
+             *     |---|
+             *     | `queued` <br/> Its ExportDatabase waits for the database's node. |
+             *     | `running` <br/> The node has claimed it and is dumping or uploading. |
+             *     | `ready` <br/> The whole file is in the export bucket. |
+             *     | `failed` <br/>  |
+             *     | `deleted` <br/> Expired, replaced, or deleted; `deletion_reason` says which. |
+             */
+            status: components["schemas"]["DatabaseExportStatus"];
+            /** @description Size of the file, in bytes; `null` until it is ready. */
+            size_bytes: number | null;
+            /** @description SHA-256 of the whole file, 64 lowercase hexadecimal characters; `null` until it is ready. */
+            sha256: string | null;
+            /** @description Who asked for it; `null` once that account is deleted. */
+            requested_by: {
+                id: number;
+                name: string;
+            } | null;
+            created_at: string;
+            /** @description When the node started on it. */
+            started_at: string | null;
+            ready_at: string | null;
+            /** @description When the file is deleted, set from the start. */
+            expires_at: string;
+            /**
+             * @description The newest download link that was handed out; `null` when none was. Whether the download finished is not
+             *     known. `by` is `null` once that account is deleted.
+             */
+            last_link: {
+                at: string;
+                by: {
+                    id: number;
+                    name: string;
+                } | null;
+            } | null;
+            /** @description Only while `status` is `failed`: `code` from the agent or the API, and `message` in Indonesian. */
+            failure: {
+                code: string;
+                message: string;
+            } | null;
+            /**
+             * @description Only while `status` is `deleted`: `reason` is `expired`, `requested`, `replaced`, `database_deleted`,
+             *     `database_moved`, or `operator`, and `message` in Indonesian.
+             */
+            deletion: {
+                reason: string;
+                message: string;
+            } | null;
+        };
+        /**
+         * DatabaseExportStatus
+         * @description Lifecycle of one database export (docs/DATABASE.md, "Ekspor isi database").
+         *     | |
+         *     |---|
+         *     | `queued` <br/> Its ExportDatabase waits for the database's node. |
+         *     | `running` <br/> The node has claimed it and is dumping or uploading. |
+         *     | `ready` <br/> The whole file is in the export bucket. |
+         *     | `failed` <br/>  |
+         *     | `deleted` <br/> Expired, replaced, or deleted; `deletion_reason` says which. |
+         * @enum {string}
+         */
+        DatabaseExportStatus: "queued" | "running" | "ready" | "failed" | "deleted";
+        /** DatabaseExportStatusResource */
+        DatabaseExportStatusResource: {
+            export: components["schemas"]["DatabaseExportResource"] | null;
+            /** @description Whether this account may ask for exports and take links: owners of the workspace only, not an admin who is not one. */
+            can_request: boolean;
+            /** @description Whether this account may stop or delete `export`: owners and admins. */
+            can_delete: boolean;
+            /**
+             * @description Why `POST` would be refused now; `null` when it would be accepted. The same `code` and `message` as that
+             *     refusal. `retry_at` is set for `DATABASE_EXPORT_LIMIT_REACHED`, `DATABASE_EXPORT_CREDENTIALS_NEW`,
+             *     and `DATABASE_EXPORT_OWNER_NEW` only; the last two are about the account that asks, and the rest
+             *     apply to every owner.
+             */
+            refusal: {
+                code: string;
+                message: string;
+                retry_at: string | null;
+            } | null;
+            /**
+             * @description What an export may take: the largest database and file in bytes, exports per 24 hours of this database and
+             *     of the whole workspace, and how long a file is kept.
+             */
+            limits: {
+                max_database_bytes: number;
+                max_file_bytes: number;
+                max_per_database: number;
+                max_per_workspace: number;
+                lifetime_hours: number;
+            };
+        };
         /**
          * DatabaseExtension
          * @description Extensions a tenant may ask the database node to install (ADR-020). The first five are trusted by PostgreSQL; `vector` (pgvector) is not, so only the node's superuser installs it. The values are the wire names the agent accepts in InstallDatabaseExtension.
@@ -8307,6 +8481,14 @@ export interface components {
             abuse_reports: {
                 enabled: boolean;
                 max_appeal_length: number;
+            };
+            /**
+             * @description Downloading the contents of a managed database. `enabled` is about this workspace: it follows
+             *     `SAKALA_DATABASE_EXPORTS_ENABLED` and, during a pilot, `SAKALA_DATABASE_EXPORTS_WORKSPACE_IDS`; while it
+             *     is false the export endpoints answer 404 and the Console hides them.
+             */
+            database_exports: {
+                enabled: boolean;
             };
         };
         /** PilotValidationMetricsResource */
@@ -11272,6 +11454,23 @@ export interface components {
                 };
             };
         };
+        /** @description The file is past its lifetime or was deleted. Ask for a new export. */
+        DatabaseExportGoneException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description The file is past its lifetime or was deleted. Ask for a new export.
+                     * @enum {string}
+                     */
+                    code: "DATABASE_EXPORT_GONE";
+                };
+            };
+        };
         /** @description The class is no longer `active`, or its `ends_at` has passed: joining, making a class link, adding, changing, or reordering assignments, linking a project, and submitting are refused; so are deploying and creating projects in its class seats, and ending a class that has already ended. Waking, reading, and moving a project to the personal workspace still work. */
         ClassroomArchivedException: {
             headers: {
@@ -11391,6 +11590,23 @@ export interface components {
                      */
                     code: "ABUSE_REPORT_CLOSED";
                     status: string;
+                };
+            };
+        };
+        /** @description The storage that holds the file does not answer now. Try again in a few minutes; the file is kept until it expires. */
+        DatabaseExportStorageUnavailableException: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": {
+                    /** @description Error overview, in Indonesian. */
+                    message: string;
+                    /**
+                     * @description The storage that holds the file does not answer now. Try again in a few minutes; the file is kept until it expires.
+                     * @enum {string}
+                     */
+                    code: "DATABASE_EXPORT_STORAGE_UNAVAILABLE";
                 };
             };
         };
@@ -18203,6 +18419,392 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.workspaces.databases.exports.show": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: string;
+                /** @description The database ID */
+                database: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `DatabaseExportStatusResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DatabaseExportStatusResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            403: components["responses"]["AuthorizationException"];
+            404: components["responses"]["ModelNotFoundException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.workspaces.databases.exports.store": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: string;
+                /** @description The database ID */
+                database: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `DatabaseExportResource` */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DatabaseExportResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /**
+             * @description Authorization error
+             *
+             *     The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+                         * @enum {string}
+                         */
+                        code: "REAUTHENTICATION_REQUIRED";
+                        methods: string[];
+                        providers: string[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.
+             *
+             *     Another owner made this account an owner of the workspace less than 24 hours ago. Exports and links wait until `retry_at`, so that the other owners can notice a change they did not make.
+             *
+             *     The database is not ready or locked: it is being created (`provisioning`), failed, or is being deleted. `status` says which.
+             *
+             *     Exports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.
+             *
+             *     The server that holds this database cannot export databases now. The operator has to set it up, or it comes back once the server reports again.
+             *
+             *     An export of this or another database of the workspace is still waiting or running. Safe to retry once it ends.
+             *
+             *     The database is larger than `max_bytes`, the most an export takes. `locked` says that it is also locked for its storage quota, so its owner cannot read it through a project either and has to ask an admin.
+             *
+             *     The space all workspaces share for export files is taken. It frees up as files expire.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORT_CREDENTIALS_NEW";
+                        retry_at: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Another owner made this account an owner of the workspace less than 24 hours ago. Exports and links wait until `retry_at`, so that the other owners can notice a change they did not make.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORT_OWNER_NEW";
+                        retry_at: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The database is not ready or locked: it is being created (`provisioning`), failed, or is being deleted. `status` says which.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_NOT_READY";
+                        status: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Exports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORTS_SUSPENDED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The server that holds this database cannot export databases now. The operator has to set it up, or it comes back once the server reports again.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORT_UNAVAILABLE";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description An export of this or another database of the workspace is still waiting or running. Safe to retry once it ends.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORT_IN_PROGRESS";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The database is larger than `max_bytes`, the most an export takes. `locked` says that it is also locked for its storage quota, so its owner cannot read it through a project either and has to ask an admin.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORT_TOO_LARGE";
+                        size_bytes: number;
+                        max_bytes: number;
+                        locked: boolean;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The space all workspaces share for export files is taken. It frees up as files expire.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORT_STORAGE_FULL";
+                    };
+                };
+            };
+            /**
+             * @description Too many requests
+             *
+             *     Too many exports in the last 24 hours of this database (`scope` `database`) or of the whole workspace (`workspace`). Every export whose dump ran counts, also a failed one. `retry_at` says when the next one is allowed.
+             */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Too many exports in the last 24 hours of this database (`scope` `database`) or of the whole workspace (`workspace`). Every export whose dump ran counts, also a failed one. `retry_at` says when the next one is allowed.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORT_LIMIT_REACHED";
+                        scope: string;
+                        limit: number;
+                        retry_at: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.app.workspaces.databases.exports.link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: string;
+                /** @description The database ID */
+                database: string;
+                /** @description The export ID */
+                export: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `DatabaseExportLinkResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DatabaseExportLinkResource"];
+                    };
+                };
+            };
+            401: components["responses"]["AuthenticationException"];
+            /**
+             * @description Authorization error
+             *
+             *     The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+             */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.
+                         * @enum {string}
+                         */
+                        code: "REAUTHENTICATION_REQUIRED";
+                        methods: string[];
+                        providers: string[];
+                    };
+                };
+            };
+            404: components["responses"]["ModelNotFoundException"];
+            /**
+             * @description This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.
+             *
+             *     Another owner made this account an owner of the workspace less than 24 hours ago. Exports and links wait until `retry_at`, so that the other owners can notice a change they did not make.
+             *
+             *     Exports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.
+             *
+             *     The export is still waiting or running, or it failed. `status` says which.
+             */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORT_CREDENTIALS_NEW";
+                        retry_at: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Another owner made this account an owner of the workspace less than 24 hours ago. Exports and links wait until `retry_at`, so that the other owners can notice a change they did not make.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORT_OWNER_NEW";
+                        retry_at: string;
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description Exports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORTS_SUSPENDED";
+                    } | {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The export is still waiting or running, or it failed. `status` says which.
+                         * @enum {string}
+                         */
+                        code: "DATABASE_EXPORT_NOT_READY";
+                        status: string;
+                    };
+                };
+            };
+            410: components["responses"]["DatabaseExportGoneException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+            503: components["responses"]["DatabaseExportStorageUnavailableException"];
+        };
+    };
+    "v1.app.workspaces.databases.exports.destroy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The workspace ID */
+                workspace: string;
+                /** @description The database ID */
+                database: string;
+                /** @description The export ID */
+                export: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `DatabaseExportResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["DatabaseExportResource"];
+                    };
+                };
             };
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];

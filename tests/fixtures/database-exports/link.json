@@ -1,0 +1,12 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"url": "https://s3.export.test/x-database-exports/contoh.dump?response-content-disposition=attachment&X-Amz-Signature=tanda-tangan-uji",
+			"expires_at": "2026-12-29T02:06:20+00:00",
+			"filename": "toko-kopi-db-2026-12-29.dump",
+			"size_bytes": 184123456,
+			"sha256": "abababababababababababababababababababababababababababababababab"
+		}
+	}
+}

@@ -1,0 +1,7 @@
+{
+	"status": 410,
+	"body": {
+		"message": "Berkas ini sudah dihapus. Buat ekspor baru untuk mengunduh isi database.",
+		"code": "DATABASE_EXPORT_GONE"
+	}
+}

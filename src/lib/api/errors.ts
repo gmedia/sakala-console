@@ -110,6 +110,25 @@ export const DATABASE_ERROR_CODES = {
 } as const;
 
 /**
+ * Refusals of database exports (sakala-api docs/API_CONVENTIONS.md "Ekspor isi database"). The API
+ * writes their text, so only the codes the Console acts on are here.
+ */
+export const DATABASE_EXPORT_ERROR_CODES = {
+	/** 409, also for links: a project of the workspace is suspended, so its exports are closed. */
+	suspended: 'DATABASE_EXPORTS_SUSPENDED',
+	/** 409 with `retry_at`, also for links: the account made a new way to confirm itself within a day. */
+	credentialsNew: 'DATABASE_EXPORT_CREDENTIALS_NEW',
+	/** 409 with `retry_at`, also for links: another owner made this account an owner within a day. */
+	ownerNew: 'DATABASE_EXPORT_OWNER_NEW',
+	/** 409: this or another database of the workspace still has an open export. */
+	inProgress: 'DATABASE_EXPORT_IN_PROGRESS',
+	/** 429 with `scope`, `limit`, and `retry_at`: the exports of the last 24 hours are used up. */
+	limitReached: 'DATABASE_EXPORT_LIMIT_REACHED',
+	/** 503, for links: the storage does not answer, so the link would only open an error page. */
+	storageUnavailable: 'DATABASE_EXPORT_STORAGE_UNAVAILABLE'
+} as const;
+
+/**
  * Refusals of the managed bucket endpoints (BucketRuleException in sakala-api, ADR-021). Their
  * extra fields are read through `parseBucketRefusal()` in `api/resources/bucket-refusals.ts`.
  */
@@ -504,13 +523,21 @@ function resolveMessage(
 	code: string | undefined,
 	retryAfterSeconds: number | undefined
 ): string {
-	if (status === 429) return rateLimitMessage(retryAfterSeconds);
+	if (status === 429) {
+		// A limit per 24 hours, not a burst of requests: the API's text says from when it works again.
+		const limit =
+			code === DATABASE_EXPORT_ERROR_CODES.limitReached ? presentableApiMessage(apiMessage) : null;
+		return limit ?? rateLimitMessage(retryAfterSeconds);
+	}
 	if (code === GITHUB_RATE_LIMITED) return githubRateLimitMessage(apiMessage, retryAfterSeconds);
 	if (code === EMAIL_DELIVERY_UNAVAILABLE) {
 		return (
 			presentableApiMessage(apiMessage) ??
 			'Sakala belum bisa mengirim email untuk saat ini. Masuk lewat GitHub dulu, atau hubungi admin Sakala.'
 		);
+	}
+	if (code === DATABASE_EXPORT_ERROR_CODES.storageUnavailable) {
+		return presentableApiMessage(apiMessage) ?? defaultMessage(status);
 	}
 	if (status === 401 || status === 419 || status >= 500) return defaultMessage(status);
 

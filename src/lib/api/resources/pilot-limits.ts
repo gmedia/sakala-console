@@ -93,6 +93,7 @@ type PilotLimitsContract = Pick<
 	api_tokens?: ApiTokensLimitsContract;
 	usage_metering?: GeneratedPilotLimits['usage_metering'];
 	abuse_reports?: GeneratedPilotLimits['abuse_reports'];
+	database_exports?: GeneratedPilotLimits['database_exports'];
 };
 
 const pilotLimitsResponseSchema = z.object({
@@ -314,7 +315,13 @@ const pilotLimitsResponseSchema = z.object({
 		 */
 		abuse_reports: z
 			.object({ enabled: z.boolean(), max_appeal_length: z.number().int().positive() })
-			.optional()
+			.optional(),
+		/**
+		 * Downloading the contents of a database. Off by default, and possibly on for some workspaces
+		 * only, so it counts for the workspace these limits were asked for. Absent from an API before it;
+		 * either way the Console shows nothing of it.
+		 */
+		database_exports: z.object({ enabled: z.boolean() }).optional()
 	})
 }) satisfies z.ZodType<{ data: PilotLimitsContract }>;
 

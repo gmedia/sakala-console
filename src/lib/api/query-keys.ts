@@ -47,6 +47,9 @@ export const queryKeys = {
 		databases: (workspaceId: string) => ['workspaces', 'databases', workspaceId] as const,
 		database: (workspaceId: string, databaseId: string) =>
 			['workspaces', 'databases', workspaceId, databaseId] as const,
+		/** The newest export of a database. Never holds a download link. */
+		databaseExport: (workspaceId: string, databaseId: string) =>
+			['workspaces', 'databases', workspaceId, databaseId, 'export'] as const,
 		/** One workspace's buckets, with the detail keys under it, like databases. */
 		buckets: (workspaceId: string) => ['workspaces', 'buckets', workspaceId] as const,
 		bucket: (workspaceId: string, bucketId: string) =>

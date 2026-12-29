@@ -73,6 +73,13 @@ describe('pilot limits resource', () => {
 		expect(older.uptime).toBeUndefined();
 	});
 
+	it('reads whether databases can be exported, and leaves it out for an older API', () => {
+		const { data } = response as { data: object };
+		const on = parsePilotLimitsResponse({ data: { ...data, database_exports: { enabled: true } } });
+		expect(on.database_exports).toEqual({ enabled: true });
+		expect(parsePilotLimitsResponse(response).database_exports).toBeUndefined();
+	});
+
 	it('refuses a response without quotas, instead of showing an invented limit', () => {
 		expect(() => parsePilotLimitsResponse({ data: {} })).toThrow();
 	});

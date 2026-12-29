@@ -99,6 +99,10 @@ export const queryClient = new QueryClient({
 			// Still a member, so the check for a lost workspace below has nothing to find.
 			if (reportWorkspaceClosed(error, query.queryKey)) return;
 			reportApiError(error, query.meta);
+			// Statuses that say nothing about membership of this read's workspace: a 404 of a feature
+			// that is off, or any refusal of an admin who was never in it.
+			const local = query.meta?.notAboutMembership;
+			if (error instanceof ApiError && Array.isArray(local) && local.includes(error.status)) return;
 			reportWorkspaceQueryError(error, query.queryKey);
 		}
 	}),

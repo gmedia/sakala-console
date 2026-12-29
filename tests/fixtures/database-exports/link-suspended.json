@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Ekspor ditutup karena ada proyek yang ditangguhkan di workspace ini. Ekspor dibuka lagi setelah penangguhannya dicabut admin.",
+		"code": "DATABASE_EXPORTS_SUSPENDED"
+	}
+}

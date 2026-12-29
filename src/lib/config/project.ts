@@ -73,6 +73,12 @@ export function bucketGuideUrl(anchor?: BucketGuideAnchor | null): string {
  */
 export const DATABASE_GUIDE_URL = docsPageUrl(siteLinks.docsUrl, DOCS_PAGES.managedDatabases);
 
+/** Taking a database's contents out without the Console, and restoring the file elsewhere. */
+export const DATABASE_CONTENTS_GUIDE_URL = docsPageUrl(
+	siteLinks.docsUrl,
+	DOCS_PAGES.databaseContents
+);
+
 /**
  * sakala-landing's `src/content/docs/monorepo.md`: which pushes deploy which project of a monorepo,
  * shared files at the root, and force pushes. A skipped push in the history links to its section.

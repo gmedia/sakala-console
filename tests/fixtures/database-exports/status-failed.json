@@ -1,0 +1,37 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"export": {
+				"id": "01a2bf85-e93d-7102-b1d9-5d21170ad189",
+				"status": "failed",
+				"size_bytes": null,
+				"sha256": null,
+				"requested_by": {
+					"id": 1,
+					"name": "Rani Puspita"
+				},
+				"created_at": "2026-12-29T02:01:20+00:00",
+				"started_at": "2026-12-29T02:01:20+00:00",
+				"ready_at": null,
+				"expires_at": "2026-12-30T02:01:20+00:00",
+				"last_link": null,
+				"failure": {
+					"code": "database_export_lock_timeout",
+					"message": "Ekspor tidak bisa mulai karena ada tabel yang sedang diubah, misalnya oleh migration. Coba lagi setelah migration selesai."
+				},
+				"deletion": null
+			},
+			"can_request": true,
+			"can_delete": true,
+			"refusal": null,
+			"limits": {
+				"max_database_bytes": 1073741824,
+				"max_file_bytes": 536870912,
+				"max_per_database": 3,
+				"max_per_workspace": 5,
+				"lifetime_hours": 24
+			}
+		}
+	}
+}

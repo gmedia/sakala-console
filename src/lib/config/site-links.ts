@@ -37,6 +37,7 @@ const validators: Record<SiteLinkKey, (value: string) => boolean> = {
 export const DOCS_PAGES = {
 	firstDeploy: 'deploy-pertama',
 	deployFailure: 'deploy-gagal',
+	databaseContents: 'ambil-isi-database',
 	fileStorage: 'penyimpanan-file',
 	managedBuckets: 'bucket-terkelola',
 	managedDatabases: 'database-terkelola',
