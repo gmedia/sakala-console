@@ -13617,7 +13617,7 @@
                         }
                     },
                     "409": {
-                        "description": "This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.\n\nThe database is not ready or locked: it is being created (`provisioning`), failed, or is being deleted. `status` says which.\n\nExports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.\n\nThe server that holds this database cannot export databases now. The operator has to set it up, or it comes back once the server reports again.\n\nAn export of this or another database of the workspace is still waiting or running. Safe to retry once it ends.\n\nThe database is larger than `max_bytes`, the most an export takes. `locked` says that it is also locked for its storage quota, so its owner cannot read it through a project either and has to ask an admin.\n\nThe space all workspaces share for export files is taken. It frees up as files expire.",
+                        "description": "This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.\n\nAnother owner made this account an owner of the workspace less than 24 hours ago. Exports and links wait until `retry_at`, so that the other owners can notice a change they did not make.\n\nThe database is not ready or locked: it is being created (`provisioning`), failed, or is being deleted. `status` says which.\n\nExports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.\n\nThe server that holds this database cannot export databases now. The operator has to set it up, or it comes back once the server reports again.\n\nAn export of this or another database of the workspace is still waiting or running. Safe to retry once it ends.\n\nThe database is larger than `max_bytes`, the most an export takes. `locked` says that it is also locked for its storage quota, so its owner cannot read it through a project either and has to ask an admin.\n\nThe space all workspaces share for export files is taken. It frees up as files expire.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13634,6 +13634,30 @@
                                                     "description": "This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.",
                                                     "enum": [
                                                         "DATABASE_EXPORT_CREDENTIALS_NEW"
+                                                    ]
+                                                },
+                                                "retry_at": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "retry_at"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "Another owner made this account an owner of the workspace less than 24 hours ago. Exports and links wait until `retry_at`, so that the other owners can notice a change they did not make.",
+                                                    "enum": [
+                                                        "DATABASE_EXPORT_OWNER_NEW"
                                                     ]
                                                 },
                                                 "retry_at": {
@@ -13931,7 +13955,7 @@
                         }
                     },
                     "409": {
-                        "description": "This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.\n\nExports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.\n\nThe export is still waiting or running, or it failed. `status` says which.",
+                        "description": "This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.\n\nAnother owner made this account an owner of the workspace less than 24 hours ago. Exports and links wait until `retry_at`, so that the other owners can notice a change they did not make.\n\nExports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.\n\nThe export is still waiting or running, or it failed. `status` says which.",
                         "content": {
                             "application/json": {
                                 "schema": {
@@ -13948,6 +13972,30 @@
                                                     "description": "This account created its first password, two-factor authentication, or new recovery codes less than 24 hours ago. Exports and links wait until `retry_at`, so that its owner can notice a change they did not make.",
                                                     "enum": [
                                                         "DATABASE_EXPORT_CREDENTIALS_NEW"
+                                                    ]
+                                                },
+                                                "retry_at": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "retry_at"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "Another owner made this account an owner of the workspace less than 24 hours ago. Exports and links wait until `retry_at`, so that the other owners can notice a change they did not make.",
+                                                    "enum": [
+                                                        "DATABASE_EXPORT_OWNER_NEW"
                                                     ]
                                                 },
                                                 "retry_at": {
@@ -40766,7 +40814,7 @@
                             "object",
                             "null"
                         ],
-                        "description": "Why `POST` would be refused now; `null` when it would be accepted. The same `code` and `message` as that\nrefusal. `retry_at` is set for `DATABASE_EXPORT_LIMIT_REACHED` and `DATABASE_EXPORT_CREDENTIALS_NEW`\nonly; the latter is about the account that asks, and the rest apply to every owner.",
+                        "description": "Why `POST` would be refused now; `null` when it would be accepted. The same `code` and `message` as that\nrefusal. `retry_at` is set for `DATABASE_EXPORT_LIMIT_REACHED`, `DATABASE_EXPORT_CREDENTIALS_NEW`,\nand `DATABASE_EXPORT_OWNER_NEW` only; the last two are about the account that asks, and the rest\napply to every owner.",
                         "properties": {
                             "code": {
                                 "type": "string"

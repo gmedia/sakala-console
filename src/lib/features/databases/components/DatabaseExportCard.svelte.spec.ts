@@ -311,6 +311,7 @@ describe('downloading', () => {
 	it.each([
 		['link-suspended', /ditangguhkan/],
 		['link-credentials-new', /baru saja dibuat/],
+		['link-owner-new', /baru menjadi pemilik/],
 		['link-storage-unavailable', /Penyimpanan berkas ekspor sedang tidak bisa dihubungi/]
 	])('%s: says why while the file is still there', async (name, reason) => {
 		answers.LINK = [name];

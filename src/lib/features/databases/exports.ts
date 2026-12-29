@@ -233,7 +233,8 @@ export function shownRefusal({ export: item, refusal }: DatabaseExportState): st
 /** The refusals the API gives for links too; every other one is only about a new export. */
 const LINK_REFUSALS: readonly string[] = [
 	DATABASE_EXPORT_ERROR_CODES.suspended,
-	DATABASE_EXPORT_ERROR_CODES.credentialsNew
+	DATABASE_EXPORT_ERROR_CODES.credentialsNew,
+	DATABASE_EXPORT_ERROR_CODES.ownerNew
 ];
 
 export function linksClosed({ refusal }: Pick<DatabaseExportState, 'refusal'>): boolean {

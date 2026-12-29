@@ -74,7 +74,7 @@ describe('polling', () => {
 		expect(resolveExportPollInterval(blocked, apiErrorFromResponse(404))).toBe(false);
 	});
 
-	it.each(['status-ready-limit', 'status-credentials-new'])(
+	it.each(['status-ready-limit', 'status-credentials-new', 'status-owner-new'])(
 		'%s: reads once more after the refusal has run out',
 		(name) => {
 			const refused = state(name);
@@ -157,9 +157,10 @@ describe('refusals', () => {
 		expect(shownRefusal(queued)).toBeNull();
 	});
 
-	it('closes links while exports are suspended or the account just made a way to confirm itself', () => {
+	it('closes links while exports are suspended or the account has to wait a day', () => {
 		expect(linksClosed(state('status-suspended'))).toBe(true);
 		expect(linksClosed(state('status-credentials-new'))).toBe(true);
+		expect(linksClosed(state('status-owner-new'))).toBe(true);
 		expect(linksClosed(state('status-ready-limit'))).toBe(false);
 	});
 

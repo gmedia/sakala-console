@@ -1,0 +1,8 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Kamu baru menjadi pemilik workspace ini. Demi keamanan, kamu baru bisa mengekspor database mulai 30 Desember 2026 pukul 06.00 WIB.",
+		"code": "DATABASE_EXPORT_OWNER_NEW",
+		"retry_at": "2026-12-29T23:00:00+00:00"
+	}
+}

@@ -46,6 +46,7 @@ describe('captured export responses', () => {
 		['request-in-progress', DATABASE_EXPORT_ERROR_CODES.inProgress],
 		['link-suspended', DATABASE_EXPORT_ERROR_CODES.suspended],
 		['link-credentials-new', DATABASE_EXPORT_ERROR_CODES.credentialsNew],
+		['link-owner-new', DATABASE_EXPORT_ERROR_CODES.ownerNew],
 		['link-storage-unavailable', DATABASE_EXPORT_ERROR_CODES.storageUnavailable],
 		['link-gone', 'DATABASE_EXPORT_GONE'],
 		['link-not-ready', 'DATABASE_EXPORT_NOT_READY']
