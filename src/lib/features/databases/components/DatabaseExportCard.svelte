@@ -68,6 +68,8 @@
 	);
 
 	let deleteOpen = $state(false);
+	/** What the open dialog asks about. Polling may replace the export underneath it. */
+	let deleting = $state<{ exportId: string; stopping: boolean } | null>(null);
 	let deleteTrigger = $state<HTMLElement | null>(null);
 	let deleteError = $state<string | null>(null);
 
@@ -120,16 +122,22 @@
 	}
 
 	function openDelete() {
+		if (!item) return;
+		deleting = { exportId: item.id, stopping: isOpen };
 		deleteError = null;
 		downloadError = null;
 		deleteOpen = true;
 	}
 
 	async function remove() {
-		if (!item) return;
+		if (!deleting) return;
+		if (item?.id !== deleting.exportId || isOpen !== deleting.stopping) {
+			deleteError = COPY.changed;
+			return;
+		}
 		deleteError = null;
 		try {
-			await deleteMutation.mutateAsync({ ...target, exportId: item.id });
+			await deleteMutation.mutateAsync({ ...target, exportId: deleting.exportId });
 			deleteOpen = false;
 		} catch (error) {
 			deleteError = exportErrorMessage(error, COPY.removeFailed);
@@ -319,7 +327,7 @@
 		/>
 		<DeleteExportDialog
 			bind:open={deleteOpen}
-			stopping={isOpen}
+			stopping={deleting?.stopping ?? false}
 			loading={deleteMutation.isPending}
 			error={deleteError}
 			returnFocus={() => backTo(deleteTrigger)}

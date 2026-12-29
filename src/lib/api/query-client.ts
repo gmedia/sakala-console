@@ -99,6 +99,8 @@ export const queryClient = new QueryClient({
 			// Still a member, so the check for a lost workspace below has nothing to find.
 			if (reportWorkspaceClosed(error, query.queryKey)) return;
 			reportApiError(error, query.meta);
+			// A switched-off feature, not a lost workspace: `meta: { notFoundMeansOff: true }`.
+			if (query.meta?.notFoundMeansOff && error instanceof ApiError && error.status === 404) return;
 			reportWorkspaceQueryError(error, query.queryKey);
 		}
 	}),

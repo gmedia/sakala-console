@@ -8,6 +8,7 @@ import {
 	LINK_URL,
 	mockDatabaseExports
 } from './fixtures/database-exports';
+import { currentUser } from './fixtures/admin';
 import { mockDatabaseApi, sampleDatabases } from './fixtures/databases';
 import { auditDom } from './fixtures/dom-audit';
 
@@ -123,6 +124,22 @@ test('a member reads the status and has nothing to press', async ({ page }) => {
 	await expect(status(page)).toContainText('Siap diunduh sampai');
 	await expect(page.getByTestId('export-owner-only')).toBeVisible();
 	await expect(card(page).getByRole('button', { name: /Unduh|Buat|Hapus/ })).toHaveCount(0);
+});
+
+test('an admin outside the workspace asks for its own limits, and can only delete', async ({
+	page
+}) => {
+	// `role: undefined` leaves the team out of the workspace list.
+	await mockDatabaseExports(page, { role: undefined, status: 'status-admin' });
+	await page.route('**/api/v1/auth/user', (route) =>
+		route.fulfill({ json: { data: currentUser('admin') } })
+	);
+	const limits = page.waitForRequest(/pilot-limits\?workspace_id=ws-tim-lain$/);
+	await page.goto(`${PAGE_URL}?workspace=ws-tim-lain`);
+	await limits;
+	await expect(card(page).getByTestId('delete-export')).toHaveText('Hapus berkas');
+	await expect(card(page).getByTestId('download-export')).toHaveCount(0);
+	await expect(card(page).getByTestId('request-export')).toHaveCount(0);
 });
 
 test('before deleting a database, one press leads to its contents', async ({ page }) => {

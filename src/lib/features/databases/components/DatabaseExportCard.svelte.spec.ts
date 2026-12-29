@@ -333,6 +333,19 @@ describe('stopping and deleting', () => {
 	});
 });
 
+it('never deletes a file with a dialog that asked to stop an export', async () => {
+	await show('status-running');
+	await deleteButton().click();
+	const dialog = page.getByRole('dialog', { name: COPY.stopDialogTitle });
+	await expect.element(dialog).toBeVisible();
+	answers.GET = ['status-ready'];
+	await client.invalidateQueries();
+	await expect.element(sentence()).toHaveTextContent(/Siap diunduh/);
+	await dialog.getByRole('button', { name: COPY.stopConfirm }).click();
+	await expect.element(dialog.getByRole('alert')).toHaveTextContent(COPY.changed);
+	expect(request.mock.calls.some(([, options]) => options?.method === 'DELETE')).toBe(false);
+});
+
 it('polls while the export runs and stops once it is ready', async () => {
 	vi.useFakeTimers({ toFake: ['setTimeout', 'setInterval', 'clearTimeout', 'clearInterval'] });
 	answers.GET = ['status-running'];

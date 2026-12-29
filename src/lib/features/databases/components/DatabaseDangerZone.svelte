@@ -5,7 +5,7 @@
 	import type { Database } from '$lib/api/resources/databases';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
-	import { EXPORT_COPY, EXPORT_TITLE_ID } from '../exports';
+	import { EXPORT_COPY, EXPORT_TITLE_ID, isExportsOff } from '../exports';
 	import { createDeleteDatabaseMutation } from '../mutations';
 	import { databaseErrorMessage } from '../presentation';
 	import { createDatabaseExportQuery } from '../queries';
@@ -29,7 +29,9 @@
 		() => database.id,
 		() => ({ enabled: showsExport, poll: false })
 	);
-	const offersExport = $derived(showsExport && exportQuery.data?.can_request === true);
+	const offersExport = $derived(
+		showsExport && !isExportsOff(exportQuery.error) && exportQuery.data?.can_request === true
+	);
 
 	let deleteOpen = $state(false);
 	let deleteTrigger = $state<HTMLElement | null>(null);

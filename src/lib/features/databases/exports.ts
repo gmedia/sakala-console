@@ -74,6 +74,8 @@ export const EXPORT_COPY = {
 		'Berkasnya tidak bisa diunduh lagi. Database dan salinan yang sudah kamu unduh tidak berubah.',
 	removing: 'Menghapus...',
 	stopping: 'Menghentikan...',
+	/** The dialog was opened for an export that has moved on, so its question no longer fits. */
+	changed: 'Status ekspornya sudah berubah. Tutup dialog ini, lalu lihat yang terbaru.',
 	removeFailed: 'Berkas belum terhapus. Muat ulang halaman, lalu coba lagi.',
 
 	limits: 'Batas',

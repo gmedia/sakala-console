@@ -1,3 +1,5 @@
+import { apiErrorFromResponse } from '$lib/api/errors';
+import { QueryClient } from '@tanstack/svelte-query';
 import { page } from 'vitest/browser';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
@@ -35,9 +37,13 @@ const attached = all.find((database) => database.projects.length > 0)!;
 const free = all.find((database) => database.name === 'analitik')!;
 const deleting = parseDatabase(getDatabaseFixture('database-delete').body);
 
-const renderCard = (database: Database, showsExport?: boolean) =>
+const renderCard = (database: Database, showsExport?: boolean, client?: QueryClient) =>
 	render(QueryTestHost, {
-		props: { component: DatabaseDangerZone, props: { database, workspaceId: 'ws-1', showsExport } }
+		props: {
+			component: DatabaseDangerZone,
+			props: { database, workspaceId: 'ws-1', showsExport },
+			client
+		}
 	});
 
 beforeEach(() => {
@@ -118,6 +124,17 @@ describe('the way to the contents before deleting', () => {
 		await vi.waitFor(() => expect(getDatabaseExportState).toHaveBeenCalled());
 		await page.getByTestId('delete-database').click();
 		await expect.element(page.getByTestId('delete-dialog')).toBeVisible();
+		await expect.element(pointer()).not.toBeInTheDocument();
+	});
+
+	it('goes away when exports went off after the page was read', async () => {
+		answer('status-none');
+		const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+		renderCard(free, true, client);
+		await page.getByTestId('delete-database').click();
+		await expect.element(pointer()).toBeVisible();
+		vi.mocked(getDatabaseExportState).mockRejectedValue(apiErrorFromResponse(404));
+		await client.invalidateQueries();
 		await expect.element(pointer()).not.toBeInTheDocument();
 	});
 

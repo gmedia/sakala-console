@@ -284,6 +284,7 @@ Kontraknya bagian "Ekspor isi database" di `docs/API_CONVENTIONS.md` sakala-api.
 - `GET .../exports` dibaca ulang tiap 5 detik hanya selama ekspor `queued` atau `running` (`resolveExportPollInterval()`), dan saat user kembali ke tab. `404` berarti fiturnya baru dimatikan: bagiannya hilang tanpa pesan.
 - Alasan penolakan, kegagalan, dan penghapusan memakai `message` dari API. Console tidak punya terjemahan per `code`.
 - **Tautan unduhan adalah rahasia**: berlaku lima menit dan bisa dibuka tanpa masuk. `downloadDatabaseExport()` memintanya lalu langsung mengarahkan browser ke sana, dan tidak mengembalikan apa pun. Jangan jadikan hasil query atau mutation, jangan simpan di state, dan jangan tulis ke log. `DatabaseExportCard.svelte.spec.ts` dan `tests/e2e/database-exports.spec.ts` memeriksa cache, halaman, storage, riwayat, dan console.
+- Kalau penyimpanannya menjawab error, bukan berkas, browser meninggalkan Console ke halaman error itu, dan tautannya ikut masuk riwayat tab.
 - Minta ekspor dan ambil tautan memakai step-up. Tautan butuh konfirmasi yang dibuat setelah ekspornya diminta, jadi unduhan pertama hampir selalu meminta konfirmasi lagi.
 
 ## Proses worker dan jadwal

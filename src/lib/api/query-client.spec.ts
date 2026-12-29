@@ -131,6 +131,23 @@ describe('a read about a workspace the user may have lost', () => {
 		expect(handler).toHaveBeenCalledExactlyOnceWith('w1');
 	});
 
+	it('stays out of a 404 that only says a feature is off', async () => {
+		setWorkspaceAccessHandler(handler);
+		const read = (status: number) =>
+			queryClient
+				.fetchQuery({
+					queryKey: queryKeys.workspaces.databaseExport('w1', 'db-1'),
+					queryFn: () => Promise.reject(apiErrorFromResponse(status)),
+					retry: false,
+					meta: { notFoundMeansOff: true }
+				})
+				.catch(() => {});
+		await read(404);
+		expect(handler).not.toHaveBeenCalled();
+		await read(403);
+		expect(handler).toHaveBeenCalledExactlyOnceWith('w1');
+	});
+
 	it('hands over the workspace of a limits read and of a filtered project list', async () => {
 		setWorkspaceAccessHandler(handler);
 		for (const queryKey of [

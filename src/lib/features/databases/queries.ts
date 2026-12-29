@@ -55,6 +55,7 @@ export function createDatabaseExportQuery(
 			queryFn: () => getDatabaseExportState(workspaceId(), databaseId()),
 			enabled,
 			retry: (failureCount: number, error: unknown) => !isExportsOff(error) && failureCount < 1,
+			meta: { notFoundMeansOff: true },
 			refetchOnWindowFocus: true,
 			refetchInterval: (query) =>
 				poll && resolveExportPollInterval(query.state.data, query.state.error)
