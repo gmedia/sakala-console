@@ -3,7 +3,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render } from 'vitest-browser-svelte';
 import { apiErrorFromResponse } from '$lib/api/errors';
 import { deleteAccount, getAuthOptions, getCurrentUser } from '$lib/api/resources/auth';
+import { listDatabases, parseDatabaseList } from '$lib/api/resources/databases';
 import { getPilotLimits } from '$lib/api/resources/pilot-limits';
+import { getDatabaseFixture } from '$lib/testing/database-fixtures';
 import QueryTestHost from '$lib/testing/QueryTestHost.svelte';
 import DeleteAccountSection from './DeleteAccountSection.svelte';
 
@@ -13,6 +15,10 @@ vi.mock('$lib/config/public', () => ({
 }));
 vi.mock('$lib/realtime/echo', () => ({ disconnectEcho: vi.fn() }));
 vi.mock('$lib/api/resources/pilot-limits', () => ({ getPilotLimits: vi.fn() }));
+vi.mock('$lib/api/resources/databases', async (importOriginal) => ({
+	...(await importOriginal<typeof import('$lib/api/resources/databases')>()),
+	listDatabases: vi.fn()
+}));
 vi.mock('$lib/api/resources/auth', () => ({
 	acceptLegalDocuments: vi.fn(),
 	changePassword: vi.fn(),
@@ -56,6 +62,7 @@ const emailField = () => page.getByLabelText('Ketik email akunmu untuk konfirmas
 
 beforeEach(() => {
 	vi.mocked(deleteAccount).mockReset();
+	vi.mocked(listDatabases).mockReset();
 	vi.mocked(getCurrentUser).mockReset().mockResolvedValue(user);
 	vi.mocked(getAuthOptions)
 		.mockReset()
@@ -154,5 +161,48 @@ describe('DeleteAccountSection', () => {
 		await expect
 			.element(page.getByRole('button', { name: 'Hapus akun saya' }))
 			.not.toBeInTheDocument();
+	});
+});
+
+describe('databases that go with the account', () => {
+	const exportsOn = (enabled: boolean | undefined) =>
+		vi.mocked(getPilotLimits).mockResolvedValue({
+			workspace_id: 'ws-pribadi',
+			deleted_project_retention_days: 45,
+			...(enabled === undefined ? {} : { database_exports: { enabled } })
+		} as never);
+
+	it('links to each personal database that still holds data', async () => {
+		exportsOn(true);
+		const databases = parseDatabaseList(getDatabaseFixture('databases').body);
+		vi.mocked(listDatabases).mockResolvedValue(databases);
+		await open();
+
+		const notice = page.getByTestId('account-databases');
+		await expect.element(notice).toHaveTextContent(/ikut hilang/);
+		const held = databases.filter(({ status }) => status === 'ready' || status === 'locked');
+		expect(held.length).toBeLessThan(databases.length);
+		expect(notice.getByRole('link').elements()).toHaveLength(held.length);
+		await expect
+			.element(notice.getByRole('link', { name: held[0].name }))
+			.toHaveAttribute('href', `/databases/${held[0].id}?workspace=ws-pribadi`);
+		expect(listDatabases).toHaveBeenCalledWith('ws-pribadi');
+	});
+
+	it('still warns when the list cannot be read', async () => {
+		exportsOn(true);
+		vi.mocked(listDatabases).mockRejectedValue(new Error('offline'));
+		await open();
+		await expect
+			.element(page.getByTestId('account-databases-failed').getByRole('link'))
+			.toHaveAttribute('href', '/databases');
+	});
+
+	it.each([[false], [undefined]])('asks for no database while exports are %s', async (enabled) => {
+		exportsOn(enabled);
+		await open();
+		await expect.element(page.getByTestId('delete-account-retention')).toHaveTextContent(/45 hari/);
+		await expect.element(page.getByTestId('account-databases')).not.toBeInTheDocument();
+		expect(listDatabases).not.toHaveBeenCalled();
 	});
 });
