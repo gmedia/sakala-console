@@ -47,6 +47,7 @@
 		{#each pages as page, i (page === DOTS ? `dots-${i}` : page)}
 			{#if page === DOTS}
 				<span
+					aria-hidden="true"
 					class="flex size-control-md items-center justify-center text-sm text-muted select-none"
 				>
 					...
