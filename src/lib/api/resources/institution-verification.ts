@@ -13,7 +13,7 @@ type GeneratedStatus = components['schemas']['InstitutionVerificationStatusResou
 
 /**
  * `status` and `profile_source` stay plain strings, as parsed: a value a newer API adds must show as
- * the generic state instead of breaking the whole tab. Nothing here reads `account_email_offer` yet.
+ * the generic state instead of breaking the whole tab.
  */
 export type CampusVerificationStatus = Omit<
 	GeneratedStatus,
