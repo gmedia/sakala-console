@@ -6,12 +6,18 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ### Added
 
+- `/verify-email` and `/confirm-email-change`, the pages behind the verification and email change links (requires gmedia/sakala-api#308 with `SAKALA_EMAIL_LINK_CONFIRMATION_ENABLED`; nothing leads to them while it is off). Mail scanners open every link, so opening one changes nothing until its button is pressed. A link that also turns on campus verification says so next to the button, with where to release it and to close the page if you did not register. The signed query goes back unchanged, without cookies or Referer, and leaves the address bar afterwards.
+- An invitation to campus verification on the project list of the personal workspace (requires gmedia/sakala-api#306; an older API shows none), for an account whose own email the API would accept and that never started one. It says how many databases and how much storage the API offers, and leads to the Kampus tab with the address filled in; a code is sent only from there. "Jangan tampilkan lagi" hides it for good on that browser.
+
+## [0.19.0] - 2026-12-29
+
+### Added
+
 - Abuse reports in the admin area (requires gmedia/sakala-api#294 with `SAKALA_ABUSE_REPORTS_ENABLED`; hidden while it is off or unknown to the API): a queue with filters, a page per report with the project, its owners and their other projects, the timeline and the reporter, and the actions to take: triage, suspend the project or all projects of an owner, disable a domain, lock a bucket or Valkey, and resolve, dismiss, or mark a duplicate. A report that came by email can be recorded.
 - Appeals against a suspension (requires gmedia/sakala-api#295, same switch). A suspended project shows its appeal, the answer, and a form to send one, also again after a refusal; an admin sees the suspension and the appeal together, is warned when deciding on their own suspension, and lifts or upholds it with a message.
 - What a detector measured on its report (requires gmedia/sakala-api#296): the rule in words, the highest numbers against their limits, the minutes as a chart and a table, destination ports, the container, and what the numbers do not prove. Automatic suspensions are named in the timeline, the appeal, and the project's control history.
 - What changed in the terms and the acceptable use policy, on the screen that asks to agree to them again, and separately the documents that changed and ask for nothing (requires gmedia/sakala-api#299; without it, or when it takes over 3 seconds, the screen is as before).
 - The list of invitations says that a team requires two-factor authentication before you accept, as the emailed link already did (requires gmedia/sakala-api#298; an older API shows the invitation without it).
-- `/verify-email` and `/confirm-email-change`, the pages behind the verification and email change links (requires gmedia/sakala-api#308 with `SAKALA_EMAIL_LINK_CONFIRMATION_ENABLED`; nothing leads to them while it is off). Mail scanners open every link, so opening one changes nothing until its button is pressed. A link that also turns on campus verification says so next to the button, with where to release it and to close the page if you did not register. The signed query goes back unchanged, without cookies or Referer, and leaves the address bar afterwards.
 
 ## [0.18.0] - 2026-12-23
 
@@ -457,7 +463,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - `static/icons/load.svg`, whose origin is not recorded, the 1.26 MB `bg.png`, and unused logo files.
 - Dead code: `ApiStatusCard`, `ConfirmDialog`, `Select`, the system status resource, and `api/envelope.ts`.
 
-[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.18.0...HEAD
+[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.19.0...HEAD
+[0.19.0]: https://github.com/gmedia/sakala-console/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/gmedia/sakala-console/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/gmedia/sakala-console/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/gmedia/sakala-console/compare/v0.15.0...v0.16.0

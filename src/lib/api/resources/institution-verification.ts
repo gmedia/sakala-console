@@ -21,7 +21,12 @@ export type CampusVerificationStatus = Omit<
 > & {
 	status: string;
 	profile_source: string | null;
+	/** Absent from an API before sakala-api #306, which the Console reads as nothing to offer. */
+	account_email_offer?: CampusEmailOffer | null;
 };
+
+/** What verifying the account's own login email would give the personal workspace. */
+export type CampusEmailOffer = NonNullable<GeneratedStatus['account_email_offer']>;
 
 /** The claim statuses the user endpoint reports. A pending code sits in `pending`, not here. */
 export const CAMPUS_STATUS = {
@@ -55,7 +60,11 @@ const statusSchema = z.object({
 		})
 		.nullable(),
 	profile_applied: z.boolean(),
-	profile_source: z.string().nullable()
+	profile_source: z.string().nullable(),
+	account_email_offer: z
+		.object({ max_databases: z.number(), max_database_storage_mb: z.number() })
+		.nullable()
+		.optional()
 }) satisfies z.ZodType<CampusVerificationStatus>;
 
 const responseSchema = z.object({ data: statusSchema });

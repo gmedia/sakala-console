@@ -4693,6 +4693,10 @@ export interface components {
                     ended_at: string | null;
                     created_at: string | null;
                 }[];
+                /** @description When the one-time campus invitation email was sent (ADR-025); null when it was not. */
+                campus_invitation_sent_at: string | null;
+                /** @description When this account's objection to that email was recorded; null without one. */
+                campus_invitation_opted_out_at: string | null;
                 /**
                  * @description Places in classes (ADR-026): the class, the status, the student number given when joining (this
                  *     account's own; never another participant's), when, and this account's submissions with their

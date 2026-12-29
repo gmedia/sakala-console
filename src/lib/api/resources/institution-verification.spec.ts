@@ -24,6 +24,10 @@ import { parseCampusRefusal } from './campus-refusals';
 /** Each captured success, with the parser that reads it. A new fixture must be added here. */
 const PARSERS: Record<string, (body: unknown) => unknown> = {
 	'status-none': parseCampusVerificationResponse,
+	'status-offer': parseCampusVerificationResponse,
+	'status-offer-null': parseCampusVerificationResponse,
+	'status-offer-pending': parseCampusVerificationResponse,
+	'status-offer-expired': parseCampusVerificationResponse,
 	'status-pending': parseCampusVerificationResponse,
 	'status-verified': parseCampusVerificationResponse,
 	'status-verified-admin-profile': parseCampusVerificationResponse,
