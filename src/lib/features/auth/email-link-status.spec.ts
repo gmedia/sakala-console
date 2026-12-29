@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
 	EMAIL_CHANGED_CONTENT,
 	EMAIL_VERIFIED_CONTENT,
+	emailVerifiedContent,
+	parseCampusSignupResult,
 	parseEmailLinkStatus,
 	type AuthStatusContent
 } from './email-link-status';
@@ -20,8 +22,32 @@ describe('parseEmailLinkStatus', () => {
 	});
 });
 
+describe('the campus part of a verified email', () => {
+	it('accepts only what the API answers', () => {
+		expect(parseCampusSignupResult('verified')).toBe('verified');
+		expect(parseCampusSignupResult('refused')).toBe('refused');
+		for (const value of [null, '', '1', 'Verified']) {
+			expect(parseCampusSignupResult(value)).toBeNull();
+		}
+	});
+
+	it('is told only together with a success', () => {
+		expect(emailVerifiedContent('success', 'verified').title).toBe(
+			'Email dan kampus terverifikasi'
+		);
+		expect(emailVerifiedContent('success', 'refused').title).toBe(
+			'Email terverifikasi, kampus belum'
+		);
+		expect(emailVerifiedContent('success', null)).toBe(EMAIL_VERIFIED_CONTENT.success);
+		expect(emailVerifiedContent('error', 'verified')).toBe(EMAIL_VERIFIED_CONTENT.error);
+		expect(emailVerifiedContent('unknown', 'verified')).toBe(EMAIL_VERIFIED_CONTENT.unknown);
+	});
+});
+
 describe('the email link screens', () => {
 	const screens: [string, AuthStatusContent][] = [
+		['campus verified', emailVerifiedContent('success', 'verified')],
+		['campus refused', emailVerifiedContent('success', 'refused')],
 		...Object.entries(EMAIL_VERIFIED_CONTENT).map(
 			([status, content]): [string, AuthStatusContent] => [`verified ${status}`, content]
 		),

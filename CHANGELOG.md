@@ -6,6 +6,7 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ### Added
 
+- `/verify-email` and `/confirm-email-change`, the pages behind the verification and email change links (requires gmedia/sakala-api#308 with `SAKALA_EMAIL_LINK_CONFIRMATION_ENABLED`; nothing leads to them while it is off). Mail scanners open every link, so opening one changes nothing until its button is pressed. A link that also turns on campus verification says so next to the button, with where to release it and to close the page if you did not register. The signed query goes back unchanged, without cookies or Referer, and leaves the address bar afterwards.
 - An invitation to campus verification on the project list of the personal workspace (requires gmedia/sakala-api#306; an older API shows none), for an account whose own email the API would accept and that never started one. It says how many databases and how much storage the API offers, and leads to the Kampus tab with the address filled in; a code is sent only from there. "Jangan tampilkan lagi" hides it for good on that browser.
 
 ## [0.19.0] - 2026-12-29

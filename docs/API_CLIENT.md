@@ -128,6 +128,8 @@ Preferensi di `app/notification-preferences` punya lima kategori lonceng (boolea
 
 `/notifications/unsubscribe` adalah halaman publik untuk tautan berhenti berlangganan di email (GET API mengarah ke sini). Halaman itu tidak mengubah apa pun sampai dikonfirmasi, lalu mengirim `POST api/v1/public/notifications/unsubscribe` dengan query string persis seperti yang diterima, tanpa cookie, cookie CSRF, maupun `X-XSRF-TOKEN` (`apiRequest` dengan `anonymous: true`). `403`, `404`, `422`, dan `429` punya pesan masing-masing.
 
+`src/lib/api/resources/email-links.ts` mengirim tombol di `/verify-email` dan `/confirm-email-change` dengan cara yang sama (`anonymous: true`, query apa adanya, tanpa Referer). `422 EMAIL_LINK_INVALID` membuka halaman hasil dengan `status=error`, tempat meminta tautan baru; `429`, koneksi putus, dan error server menawarkan "Coba lagi", karena mengirim ulang aman. Aturan halamannya ada di `docs/AUTHENTICATION.md`.
+
 ## Wizard Create Project
 
 Wizard di `/projects/new` punya tiga langkah: Repository, Konfigurasi, dan Deploy. Project baru ada setelah langkah kedua.

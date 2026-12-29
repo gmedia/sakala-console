@@ -1,0 +1,7 @@
+{
+	"status": 422,
+	"body": {
+		"message": "Tautan ini salah atau sudah tidak berlaku. Minta tautan baru dari Sakala.",
+		"code": "EMAIL_LINK_INVALID"
+	}
+}
