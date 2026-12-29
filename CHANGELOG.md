@@ -4,6 +4,10 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ## [Unreleased]
 
+### Added
+
+- An invitation to campus verification on the project list of the personal workspace (requires gmedia/sakala-api#306; an older API shows none), for an account whose own email the API would accept and that never started one. It says how many databases and how much storage the API offers, and leads to the Kampus tab with the address filled in; a code is sent only from there. "Jangan tampilkan lagi" hides it for good on that browser.
+
 ## [0.19.0] - 2026-12-29
 
 ### Added
