@@ -25,6 +25,8 @@
 	import DatabaseDangerZone from './DatabaseDangerZone.svelte';
 	import DatabasePanel from './DatabasePanel.svelte';
 	import FormPageLayout from '$lib/components/layout/templates/FormPageLayout.svelte';
+	import DatabaseExportCard from './DatabaseExportCard.svelte';
+	import { showsDatabaseExport } from '../exports';
 	import { DATABASE_PANEL_COPY } from '../panel';
 
 	type Props = { workspaceId: string | null; databaseId: string };
@@ -35,18 +37,25 @@
 	const userQuery = useCurrentUser();
 	const workspaces = useActiveWorkspace();
 	const workspace = $derived(workspaces.workspaces.find((item) => item.id === workspaceId) ?? null);
-	const access = $derived(databaseAccess(workspace?.role, isAdmin(userQuery.data)));
+	const siteAdmin = $derived(isAdmin(userQuery.data));
+	const access = $derived(databaseAccess(workspace?.role, siteAdmin));
+	/** An admin may open a workspace they are not in; its limits are then asked for by its own id. */
+	const foreignToAdmin = $derived(siteAdmin && workspaces.isSettled && !workspace);
 
 	const databaseQuery = createDatabaseQuery(
 		() => workspaceId,
 		() => databaseId
 	);
 	const limitsQuery = createWorkspaceLimitsQuery(
-		() => limitsWorkspaceId(workspace),
-		() => ({ enabled: Boolean(workspace) })
+		() => (foreignToAdmin ? workspaceId : limitsWorkspaceId(workspace)),
+		() => ({ enabled: Boolean(workspace) || (foreignToAdmin && Boolean(workspaceId)) })
 	);
 	const quota = $derived(databaseQuota(limitsQuery.data?.quotas));
 	const database = $derived(databaseQuery.data);
+
+	const showsExport = $derived(
+		Boolean(database && showsDatabaseExport(limitsQuery.data, access, database))
+	);
 
 	let notices = $state<RedeployNotice[]>([]);
 
@@ -81,7 +90,7 @@
 		<DatabasePanel {database} canManage={access.canManage} />
 	{/snippet}
 	{#snippet danger()}
-		<DatabaseDangerZone {database} {workspaceId} />
+		<DatabaseDangerZone {database} {workspaceId} {showsExport} />
 	{/snippet}
 	<!-- The form template: the database's cards left, the panel right, deleting last on every screen. -->
 	<FormPageLayout
@@ -111,5 +120,8 @@
 		/>
 		<DatabaseConnectionCard {database} {workspaceId} {access} />
 		<DatabaseExtensionsCard {database} {workspaceId} {access} />
+		{#if showsExport}
+			<DatabaseExportCard {database} {workspaceId} />
+		{/if}
 	</FormPageLayout>
 {/if}

@@ -13,6 +13,8 @@
 	import { useDeleteAccount } from '$lib/features/auth/mutations';
 	import { useAuthOptions, useCurrentUser } from '$lib/features/auth/queries';
 	import { redirectToGithubAuth, redirectToGoogleAuth } from '$lib/features/auth/utils/oauth';
+	import AccountDatabasesNotice from '$lib/features/databases/components/AccountDatabasesNotice.svelte';
+	import { databaseExportsEnabled } from '$lib/features/databases/exports';
 	import { createPilotLimitsQuery } from '$lib/features/projects/queries';
 
 	const currentUser = useCurrentUser();
@@ -25,6 +27,11 @@
 	const hasPassword = $derived(user?.has_password ?? true);
 	const retentionDays = $derived(limits.data?.deleted_project_retention_days);
 	const providers = $derived(authOptions.data?.providers);
+
+	// Asked without a workspace, so these are the personal workspace's, which goes with the account.
+	const personalWorkspaceId = $derived(
+		databaseExportsEnabled(limits.data) ? limits.data?.workspace_id : undefined
+	);
 
 	let open = $state(false);
 	let email = $state('');
@@ -130,6 +137,9 @@
 	</ul>
 
 	<p class="mt-4 text-sm text-foreground">Unduh salinan datamu dulu kalau masih perlu.</p>
+	{#if personalWorkspaceId}
+		<AccountDatabasesNotice workspaceId={personalWorkspaceId} />
+	{/if}
 
 	<div class="mt-5 space-y-4">
 		<FormField

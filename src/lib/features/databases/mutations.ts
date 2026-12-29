@@ -1,6 +1,12 @@
 import { createMutation, useQueryClient, type QueryClient } from '@tanstack/svelte-query';
 import { queryKeys } from '$lib/api/query-keys';
 import {
+	deleteDatabaseExport,
+	requestDatabaseExport,
+	type DatabaseExport,
+	type DatabaseExportState
+} from '$lib/api/resources/database-exports';
+import {
 	attachDatabase,
 	createDatabase,
 	deleteDatabase,
@@ -14,6 +20,9 @@ import {
 	type Database,
 	type DatabaseExtension
 } from '$lib/api/resources/databases';
+
+import { parseStepUpRequest } from '$lib/api/resources/two-factor';
+import { downloadDatabaseExport, type ExportTarget } from './export-download';
 
 type Target = { workspaceId: string; databaseId: string };
 
@@ -123,5 +132,64 @@ export function createRevealCredentialsMutation() {
 	return createMutation(() => ({
 		mutationFn: ({ workspaceId, databaseId }: Target) =>
 			getDatabaseCredentials(workspaceId, databaseId)
+	}));
+}
+
+/**
+ * Shows the export the API answered with, then reads the workspace's databases again: another
+ * database may just have lost its file, and only a fresh read says what may be asked for next.
+ */
+async function storeExport(
+	client: QueryClient,
+	{ workspaceId, databaseId }: Target,
+	answer: DatabaseExport
+) {
+	client.setQueryData<DatabaseExportState>(
+		queryKeys.workspaces.databaseExport(workspaceId, databaseId),
+		(state) => state && { ...state, export: answer }
+	);
+	await client.invalidateQueries({ queryKey: queryKeys.workspaces.databases(workspaceId) });
+}
+
+/** Reads the export again, unless the API only asked for a confirmation: then nothing changed. */
+async function refreshExport(
+	client: QueryClient,
+	{ workspaceId, databaseId }: Target,
+	error: unknown
+) {
+	if (parseStepUpRequest(error)) return;
+	await client.invalidateQueries({
+		queryKey: queryKeys.workspaces.databaseExport(workspaceId, databaseId)
+	});
+}
+
+export function createRequestDatabaseExportMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: ({ workspaceId, databaseId }: Target) =>
+			requestDatabaseExport(workspaceId, databaseId),
+		onSuccess: (answer, target) => storeExport(client, target, answer),
+		onError: (error, target) => refreshExport(client, target, error)
+	}));
+}
+
+/** Sends the browser to the file. The result is empty: the link never reaches the mutation cache. */
+export function createDownloadDatabaseExportMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: (target: ExportTarget) => downloadDatabaseExport(target),
+		gcTime: 0,
+		// Who took the last link, or why there is no file any more.
+		onSettled: (_result, error, target) => refreshExport(client, target, error)
+	}));
+}
+
+export function createDeleteDatabaseExportMutation() {
+	const client = useQueryClient();
+	return createMutation(() => ({
+		mutationFn: ({ workspaceId, databaseId, exportId }: ExportTarget) =>
+			deleteDatabaseExport(workspaceId, databaseId, exportId),
+		onSuccess: (answer, target) => storeExport(client, target, answer),
+		onError: (error, target) => refreshExport(client, target, error)
 	}));
 }

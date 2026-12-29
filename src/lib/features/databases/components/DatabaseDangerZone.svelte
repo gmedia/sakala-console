@@ -5,20 +5,37 @@
 	import type { Database } from '$lib/api/resources/databases';
 	import Button from '$lib/components/ui/Button.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
+	import { EXPORT_COPY, EXPORT_TITLE_ID } from '../exports';
 	import { createDeleteDatabaseMutation } from '../mutations';
 	import { databaseErrorMessage } from '../presentation';
+	import { createDatabaseExportQuery } from '../queries';
 	import { databasesHref } from '../routes';
 
 	/** Deleting the database: last on the page, after the panel on a narrow screen. */
-	type Props = { database: Database; workspaceId: string };
+	type Props = {
+		database: Database;
+		workspaceId: string;
+		/** Whether the page has the "Unduh isi database" section. */
+		showsExport?: boolean;
+	};
 
-	let { database, workspaceId }: Props = $props();
+	let { database, workspaceId, showsExport = false }: Props = $props();
 
 	const deleteMutation = createDeleteDatabaseMutation();
+
+	// The section on this page reads and polls the same status.
+	const exportQuery = createDatabaseExportQuery(
+		() => workspaceId,
+		() => database.id,
+		() => ({ enabled: showsExport, poll: false })
+	);
+	const offersExport = $derived(showsExport && exportQuery.data?.can_request === true);
 
 	let deleteOpen = $state(false);
 	let deleteTrigger = $state<HTMLElement | null>(null);
 	let confirmText = $state('');
+	/** Leaving the dialog for the export section, which then gets the focus. */
+	let toExport = $state(false);
 	let deleteError = $state<string | null>(null);
 	let confirmInput = $state<HTMLInputElement>();
 
@@ -30,7 +47,13 @@
 	function openDelete() {
 		confirmText = '';
 		deleteError = null;
+		toExport = false;
 		deleteOpen = true;
+	}
+
+	function goToExport() {
+		toExport = true;
+		deleteOpen = false;
 	}
 
 	async function remove() {
@@ -95,7 +118,7 @@
 	loading={deleteMutation.isPending}
 	confirmDisabled={!canConfirmDelete}
 	initialFocus={() => confirmInput}
-	returnFocus={() => deleteTrigger}
+	returnFocus={() => (toExport ? document.getElementById(EXPORT_TITLE_ID) : deleteTrigger)}
 	footerClass="flex-col-reverse sm:flex-row"
 	class="max-w-lg"
 	onConfirm={remove}
@@ -105,6 +128,17 @@
 			Database dan semua tabel serta datanya dihapus dari server database. Setelah itu tidak bisa
 			dipulihkan dari Console.
 		</p>
+		{#if offersExport}
+			<div
+				class="flex flex-col items-start gap-1 rounded-control border border-border bg-background-soft px-4 py-3"
+				data-testid="delete-export-pointer"
+			>
+				<p>{EXPORT_COPY.beforeDelete}</p>
+				<Button variant="link" onclick={goToExport} disabled={deleteMutation.isPending}>
+					{EXPORT_COPY.beforeDeleteLink}
+				</Button>
+			</div>
+		{/if}
 		<div class="flex flex-col gap-1.5">
 			<label for="delete-database-confirm" class="font-medium">
 				Ketik <strong class="font-mono font-semibold wrap-anywhere">{database.name}</strong> untuk konfirmasi

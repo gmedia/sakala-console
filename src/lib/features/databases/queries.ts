@@ -1,7 +1,9 @@
 import { createQuery } from '@tanstack/svelte-query';
 import { queryKeys } from '$lib/api/query-keys';
+import { getDatabaseExportState } from '$lib/api/resources/database-exports';
 import { getDatabase, listDatabases } from '$lib/api/resources/databases';
 import { listRegions } from '$lib/api/resources/regions';
+import { isExportsOff, resolveExportPollInterval } from './exports';
 import { resolveDatabasePollInterval } from './presentation';
 
 /** A workspace's databases, polled only while the node creates or drops one of them. */
@@ -32,6 +34,30 @@ export function createDatabaseQuery(workspaceId: () => string | null, databaseId
 			retry: false,
 			refetchInterval: (query) =>
 				resolveDatabasePollInterval(query.state.data ? [query.state.data] : undefined)
+		};
+	});
+}
+
+/**
+ * The newest export of a database, re-read only while it waits or runs, and when someone comes back
+ * to the tab. `enabled` has to rule out viewers, whom the API refuses. `poll: false` is for a second
+ * reader on the same page, so the two do not ask twice.
+ */
+export function createDatabaseExportQuery(
+	workspaceId: () => string,
+	databaseId: () => string,
+	options: () => { enabled: boolean; poll?: boolean }
+) {
+	return createQuery(() => {
+		const { enabled, poll = true } = options();
+		return {
+			queryKey: queryKeys.workspaces.databaseExport(workspaceId(), databaseId()),
+			queryFn: () => getDatabaseExportState(workspaceId(), databaseId()),
+			enabled,
+			retry: (failureCount: number, error: unknown) => !isExportsOff(error) && failureCount < 1,
+			refetchOnWindowFocus: true,
+			refetchInterval: (query) =>
+				poll && resolveExportPollInterval(query.state.data, query.state.error)
 		};
 	});
 }
