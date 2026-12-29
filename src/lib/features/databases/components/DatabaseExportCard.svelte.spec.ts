@@ -308,17 +308,31 @@ describe('downloading', () => {
 		expect(opened).not.toHaveBeenCalled();
 	});
 
-	it.each([
-		['link-suspended', /ditangguhkan/],
-		['link-credentials-new', /baru saja dibuat/],
-		['link-owner-new', /baru menjadi pemilik/],
-		['link-storage-unavailable', /Penyimpanan berkas ekspor sedang tidak bisa dihubungi/]
-	])('%s: says why while the file is still there', async (name, reason) => {
-		answers.LINK = [name];
+	it('says that the storage does not answer, and lets the user try again', async () => {
+		answers.LINK = ['link-storage-unavailable'];
 		await show('status-ready');
 		await downloadButton().click();
-		await expect.element(card().getByRole('alert')).toHaveTextContent(reason);
+		await expect
+			.element(card().getByRole('alert'))
+			.toHaveTextContent(/Penyimpanan berkas ekspor sedang tidak bisa dihubungi/);
 		await expect.element(downloadButton()).toBeEnabled();
+		await expect.element(downloadButton()).toHaveFocus();
+		expect(opened).not.toHaveBeenCalled();
+	});
+
+	it.each([
+		['link-suspended', 'status-suspended', /ditangguhkan/],
+		['link-credentials-new', 'status-credentials-new', /baru saja dibuat/],
+		['link-owner-new', 'status-owner-new', /baru menjadi pemilik/]
+	])('%s: says why once, and keeps the place of the closed button', async (link, status, why) => {
+		answers.LINK = [link];
+		await show('status-ready');
+		answers.GET = [status];
+		await downloadButton().click();
+		await expect.element(page.getByTestId('database-export-refusal')).toHaveTextContent(why);
+		await expect.element(downloadButton()).toBeDisabled();
+		await expect.element(page.getByRole('heading', { name: COPY.title })).toHaveFocus();
+		await expect.element(card().getByRole('alert')).not.toBeInTheDocument();
 		expect(opened).not.toHaveBeenCalled();
 	});
 });

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { tick } from 'svelte';
 	import DownloadSimple from 'phosphor-svelte/lib/DownloadSimple';
 	import Warning from 'phosphor-svelte/lib/Warning';
 	import { toast } from 'svelte-sonner';
@@ -118,9 +119,14 @@
 			toast.success(COPY.started);
 		} catch (error) {
 			if (error instanceof StepUpCancelledError) return;
-			// The status was read again. Without a file it already says why, and the button is gone.
-			if (isReady) downloadError = exportErrorMessage(error, COPY.downloadFailed);
-			else backTo(downloadButton)?.focus();
+			// The status was read again. Without a file, or with links closed, it already says why, and the
+			// button is gone or off.
+			if (isReady && status && !linksClosed(status)) {
+				downloadError = exportErrorMessage(error, COPY.downloadFailed);
+			} else {
+				await tick();
+				backTo(downloadButton)?.focus();
+			}
 		} finally {
 			downloading = false;
 		}
