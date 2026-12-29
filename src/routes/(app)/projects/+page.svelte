@@ -17,6 +17,7 @@
 	import { useActiveWorkspace } from '$lib/features/workspaces/access.svelte';
 	import { canManageProjects, limitsWorkspaceId } from '$lib/features/workspaces/presentation';
 	import { createWorkspaceLimitsQuery } from '$lib/features/workspaces/queries';
+	import CampusInvite from '$lib/features/campus/components/CampusInvite.svelte';
 	import ClassSeatNotice from '$lib/features/learn/components/ClassSeatNotice.svelte';
 	import { canMoveToPersonal, deriveSeatNotice } from '$lib/features/learn/lifecycle';
 
@@ -69,6 +70,18 @@
 
 	const isTrulyEmpty = $derived(isCurrentResultEmpty && hasAnyProjectQuery.data?.meta.total === 0);
 
+	// The workspace whose own list was read and did not turn into the first-run screen. It stays
+	// settled while a search or another page loads, so the invitation above the list never flickers,
+	// and not on a switch, which shows the previous workspace's rows until the new ones arrive.
+	let settledWorkspaceId = $state<string | null>(null);
+	$effect(() => {
+		if (!projectsQuery.isSuccess || projectsQuery.isPlaceholderData) return;
+		const anyProjectKnown = hasAnyProjectQuery.isSuccess && !hasAnyProjectQuery.isPlaceholderData;
+		if (isCurrentResultEmpty && !anyProjectKnown) return;
+		settledWorkspaceId = active?.id ?? null;
+	});
+	const listSettled = $derived(active !== null && settledWorkspaceId === active.id);
+
 	// A few projects all fit on one page. Controls appear once there is something to narrow down,
 	// and stay while a search or filter is on, or the way back would be gone.
 	const showControls = $derived(
@@ -80,6 +93,15 @@
 		() => ({ enabled: workspaces.isSettled })
 	);
 </script>
+
+<!-- An account with a campus address of its own easily misses the Kampus tab (ADR-025). Below the
+     primary action, so it never moves "Buat proyek" when it arrives. -->
+{#snippet campusInvite()}
+	<CampusInvite
+		workspace={active}
+		limits={pilotLimitsQuery.isSuccess ? pilotLimitsQuery.data : undefined}
+	/>
+{/snippet}
 
 {#snippet viewerNote()}
 	<p class="text-sm text-muted" data-testid="viewer-create-note">
@@ -112,6 +134,7 @@
 	<div class="flex flex-col gap-6">
 		<CreateProjectHeroCard workspaceName={teamName} />
 		<PilotQuotaNotice limits={pilotLimitsQuery.data} workspaceName={teamName} />
+		{@render campusInvite()}
 	</div>
 {:else}
 	{#snippet toolbar()}
@@ -140,6 +163,9 @@
 	{/snippet}
 	<!-- The list template: full width, status and the primary action above, filters once useful. -->
 	<ListPageLayout {toolbar} controls={showControls ? controls : undefined}>
+		{#if listSettled}
+			{@render campusInvite()}
+		{/if}
 		<ProjectList
 			projects={projectsQuery.data?.projects ?? []}
 			isCheckingEmptyState={isCurrentResultEmpty && hasAnyProjectQuery.isPending}

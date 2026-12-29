@@ -116,6 +116,8 @@ export const DATABASE_ERROR_CODES = {
 export const DATABASE_EXPORT_ERROR_CODES = {
 	/** 409, also for links: a project of the workspace is suspended, so its exports are closed. */
 	suspended: 'DATABASE_EXPORTS_SUSPENDED',
+	/** 409 with `retry_at`, also for links: the account made a new way to confirm itself within a day. */
+	credentialsNew: 'DATABASE_EXPORT_CREDENTIALS_NEW',
 	/** 409: this or another database of the workspace still has an open export. */
 	inProgress: 'DATABASE_EXPORT_IN_PROGRESS',
 	/** 429 with `scope`, `limit`, and `retry_at`: the exports of the last 24 hours are used up. */

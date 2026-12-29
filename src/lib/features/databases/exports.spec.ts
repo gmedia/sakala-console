@@ -129,8 +129,17 @@ describe('refusals', () => {
 		expect(shownRefusal(queued)).toBeNull();
 	});
 
-	it('closes links only while exports are suspended', () => {
+	it('closes links while exports are suspended or the account just made a way to confirm itself', () => {
 		expect(linksClosed(state('status-suspended'))).toBe(true);
+		expect(
+			linksClosed({
+				refusal: {
+					code: 'DATABASE_EXPORT_CREDENTIALS_NEW',
+					message: 'Demi keamanan, kamu baru bisa mengekspor database mulai besok.',
+					retry_at: '2026-12-30T09:00:00+07:00'
+				}
+			})
+		).toBe(true);
 		expect(linksClosed(state('status-ready-limit'))).toBe(false);
 	});
 

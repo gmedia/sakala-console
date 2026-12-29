@@ -194,9 +194,14 @@ export function shownRefusal({ export: item, refusal }: DatabaseExportState): st
 	return refusal.message;
 }
 
-/** Suspension closes links too; every other refusal is only about a new export. */
+/** The refusals the API gives for links too; every other one is only about a new export. */
+const LINK_REFUSALS: readonly string[] = [
+	DATABASE_EXPORT_ERROR_CODES.suspended,
+	DATABASE_EXPORT_ERROR_CODES.credentialsNew
+];
+
 export function linksClosed({ refusal }: Pick<DatabaseExportState, 'refusal'>): boolean {
-	return refusal?.code === DATABASE_EXPORT_ERROR_CODES.suspended;
+	return refusal !== null && LINK_REFUSALS.includes(refusal.code);
 }
 
 export function exportLimitLines(limits: DatabaseExportState['limits']): string[] {
