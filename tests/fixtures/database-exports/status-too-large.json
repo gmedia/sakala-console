@@ -1,0 +1,22 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"export": null,
+			"can_request": true,
+			"can_delete": false,
+			"refusal": {
+				"code": "DATABASE_EXPORT_TOO_LARGE",
+				"message": "Database ini berukuran 1.300 MB. Unduhan dari Console dibatasi 1.024 MB. Ikuti panduan mengambil isi database lewat proyek.",
+				"retry_at": null
+			},
+			"limits": {
+				"max_database_bytes": 1073741824,
+				"max_file_bytes": 536870912,
+				"max_per_database": 3,
+				"max_per_workspace": 5,
+				"lifetime_hours": 24
+			}
+		}
+	}
+}

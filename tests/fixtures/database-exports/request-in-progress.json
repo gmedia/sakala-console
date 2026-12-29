@@ -1,0 +1,7 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Masih ada ekspor lain yang berjalan di workspace ini. Tunggu sampai selesai, lalu coba lagi.",
+		"code": "DATABASE_EXPORT_IN_PROGRESS"
+	}
+}

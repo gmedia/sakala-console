@@ -13379,6 +13379,689 @@
                 }
             }
         },
+        "/v1/app/workspaces/{workspace}/databases/{database}/exports": {
+            "get": {
+                "operationId": "v1.app.workspaces.databases.exports.show",
+                "summary": "The newest export of the database and whether another may be asked for. Members see it too, without a link. 404\nwhile exports are off for this installation or workspace",
+                "tags": [
+                    "DatabaseExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "database",
+                        "in": "path",
+                        "required": true,
+                        "description": "The database ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`DatabaseExportStatusResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/DatabaseExportStatusResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            },
+            "post": {
+                "operationId": "v1.app.workspaces.databases.exports.store",
+                "summary": "Ask for a file with the contents of the database. Owners only, after confirming who they are (`auth/confirm`).\nAnswers `202`; poll the status until it is `ready`. The workspace's previous file is deleted, and every owner is\ntold",
+                "tags": [
+                    "DatabaseExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "database",
+                        "in": "path",
+                        "required": true,
+                        "description": "The database ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "202": {
+                        "description": "`DatabaseExportResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/DatabaseExportResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests\n\nToo many exports in the last 24 hours of this database (`scope` `database`) or of the whole workspace (`workspace`). Every export whose dump ran counts, also a failed one. `retry_at` says when the next one is allowed.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "Too many exports in the last 24 hours of this database (`scope` `database`) or of the whole workspace (`workspace`). Every export whose dump ran counts, also a failed one. `retry_at` says when the next one is allowed.",
+                                                    "enum": [
+                                                        "DATABASE_EXPORT_LIMIT_REACHED"
+                                                    ]
+                                                },
+                                                "scope": {
+                                                    "type": "string"
+                                                },
+                                                "limit": {
+                                                    "type": "integer"
+                                                },
+                                                "retry_at": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "scope",
+                                                "limit",
+                                                "retry_at"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Authorization error\n\nThe last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.",
+                                                    "enum": [
+                                                        "REAUTHENTICATION_REQUIRED"
+                                                    ]
+                                                },
+                                                "methods": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "providers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "methods",
+                                                "providers"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "The database is not ready or locked: it is being created (`provisioning`), failed, or is being deleted. `status` says which.\n\nExports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.\n\nThe server that holds this database cannot export databases now. The operator has to set it up, or it comes back once the server reports again.\n\nAn export of this or another database of the workspace is still waiting or running. Safe to retry once it ends.\n\nThe database is larger than `max_bytes`, the most an export takes. `locked` says that it is also locked for its storage quota, so its owner cannot read it through a project either and has to ask an admin.\n\nThe space all workspaces share for export files is taken. It frees up as files expire.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The database is not ready or locked: it is being created (`provisioning`), failed, or is being deleted. `status` says which.",
+                                                    "enum": [
+                                                        "DATABASE_NOT_READY"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "status"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "Exports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.",
+                                                    "enum": [
+                                                        "DATABASE_EXPORTS_SUSPENDED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The server that holds this database cannot export databases now. The operator has to set it up, or it comes back once the server reports again.",
+                                                    "enum": [
+                                                        "DATABASE_EXPORT_UNAVAILABLE"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "An export of this or another database of the workspace is still waiting or running. Safe to retry once it ends.",
+                                                    "enum": [
+                                                        "DATABASE_EXPORT_IN_PROGRESS"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The database is larger than `max_bytes`, the most an export takes. `locked` says that it is also locked for its storage quota, so its owner cannot read it through a project either and has to ask an admin.",
+                                                    "enum": [
+                                                        "DATABASE_EXPORT_TOO_LARGE"
+                                                    ]
+                                                },
+                                                "size_bytes": {
+                                                    "type": "integer"
+                                                },
+                                                "max_bytes": {
+                                                    "type": "integer"
+                                                },
+                                                "locked": {
+                                                    "type": "boolean"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "size_bytes",
+                                                "max_bytes",
+                                                "locked"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The space all workspaces share for export files is taken. It frees up as files expire.",
+                                                    "enum": [
+                                                        "DATABASE_EXPORT_STORAGE_FULL"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/workspaces/{workspace}/databases/{database}/exports/{export}/link": {
+            "post": {
+                "operationId": "v1.app.workspaces.databases.exports.link",
+                "summary": "A link that downloads the file, for 5 minutes. Owners only, and only after a confirmation (`auth/confirm`) made\nsince the export was asked for; signing in before that does not count. Recorded in the audit trail before the link\nis made, never cached; the first link tells every owner",
+                "tags": [
+                    "DatabaseExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "database",
+                        "in": "path",
+                        "required": true,
+                        "description": "The database ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "export",
+                        "in": "path",
+                        "required": true,
+                        "description": "The export ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`DatabaseExportLinkResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/DatabaseExportLinkResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "Authorization error\n\nThe last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview."
+                                                }
+                                            },
+                                            "required": [
+                                                "message"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The last login or confirmation on this session is too old. `methods` lists what this account can confirm with: `password`, `totp`, or `recovery_code` through `POST /api/v1/auth/confirm`, or `login`, which means signing in again at one of `providers` (`github`, `google`), the ones this account is linked to; empty for every other method.",
+                                                    "enum": [
+                                                        "REAUTHENTICATION_REQUIRED"
+                                                    ]
+                                                },
+                                                "methods": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                },
+                                                "providers": {
+                                                    "type": "array",
+                                                    "items": {
+                                                        "type": "string"
+                                                    }
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "methods",
+                                                "providers"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "409": {
+                        "description": "Exports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.\n\nThe export is still waiting or running, or it failed. `status` says which.",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "anyOf": [
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "Exports and links are closed since a project of this workspace was suspended, also after that project is deleted. Only an admin opens them again.",
+                                                    "enum": [
+                                                        "DATABASE_EXPORTS_SUSPENDED"
+                                                    ]
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code"
+                                            ]
+                                        },
+                                        {
+                                            "type": "object",
+                                            "properties": {
+                                                "message": {
+                                                    "type": "string",
+                                                    "description": "Error overview, in Indonesian."
+                                                },
+                                                "code": {
+                                                    "type": "string",
+                                                    "description": "The export is still waiting or running, or it failed. `status` says which.",
+                                                    "enum": [
+                                                        "DATABASE_EXPORT_NOT_READY"
+                                                    ]
+                                                },
+                                                "status": {
+                                                    "type": "string"
+                                                }
+                                            },
+                                            "required": [
+                                                "message",
+                                                "code",
+                                                "status"
+                                            ]
+                                        }
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "410": {
+                        "$ref": "#/components/responses/DatabaseExportGoneException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
+        "/v1/app/workspaces/{workspace}/databases/{database}/exports/{export}": {
+            "delete": {
+                "operationId": "v1.app.workspaces.databases.exports.destroy",
+                "summary": "Stop the export, or delete its file early. Owners and admins. Works while exports are off, and changes nothing for\none that already ended",
+                "tags": [
+                    "DatabaseExport"
+                ],
+                "parameters": [
+                    {
+                        "name": "workspace",
+                        "in": "path",
+                        "required": true,
+                        "description": "The workspace ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "database",
+                        "in": "path",
+                        "required": true,
+                        "description": "The database ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "export",
+                        "in": "path",
+                        "required": true,
+                        "description": "The export ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`DatabaseExportResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "data": {
+                                            "$ref": "#/components/schemas/DatabaseExportResource"
+                                        }
+                                    },
+                                    "required": [
+                                        "data"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/app/projects/{project}/deployments": {
             "get": {
                 "operationId": "projects.deployments.index",
@@ -39459,6 +40142,292 @@
                 ],
                 "title": "DatabaseEngine"
             },
+            "DatabaseExportLinkResource": {
+                "type": "object",
+                "properties": {
+                    "url": {
+                        "type": "string",
+                        "description": "Downloads the file without signing in, so it is as good as the file: open it at once and never store or log it."
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "description": "After this the link starts no new download, 5 minutes from now at most; one already running finishes."
+                    },
+                    "filename": {
+                        "type": "string"
+                    },
+                    "size_bytes": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ]
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    }
+                },
+                "required": [
+                    "url",
+                    "expires_at",
+                    "filename",
+                    "size_bytes",
+                    "sha256"
+                ],
+                "title": "DatabaseExportLinkResource"
+            },
+            "DatabaseExportResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "string"
+                    },
+                    "status": {
+                        "description": "`queued` until the database's node takes it, at most an hour; `running` while the node dumps and uploads;\n`ready` once an owner can take a link; `failed`, see `failure`; `deleted`, see `deletion`.\n| |\n|---|\n| `queued` <br/> Its ExportDatabase waits for the database's node. |\n| `running` <br/> The node has claimed it and is dumping or uploading. |\n| `ready` <br/> The whole file is in the export bucket. |\n| `failed` <br/>  |\n| `deleted` <br/> Expired, replaced, or deleted; `deletion_reason` says which. |",
+                        "$ref": "#/components/schemas/DatabaseExportStatus"
+                    },
+                    "size_bytes": {
+                        "type": [
+                            "integer",
+                            "null"
+                        ],
+                        "description": "Size of the file, in bytes; `null` until it is ready."
+                    },
+                    "sha256": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "SHA-256 of the whole file, 64 lowercase hexadecimal characters; `null` until it is ready."
+                    },
+                    "requested_by": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Who asked for it; `null` once that account is deleted.",
+                        "properties": {
+                            "id": {
+                                "type": "integer"
+                            },
+                            "name": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "id",
+                            "name"
+                        ]
+                    },
+                    "created_at": {
+                        "type": "string"
+                    },
+                    "started_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ],
+                        "description": "When the node started on it."
+                    },
+                    "ready_at": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "expires_at": {
+                        "type": "string",
+                        "description": "When the file is deleted, set from the start."
+                    },
+                    "last_link": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The newest download link that was handed out; `null` when none was. Whether the download finished is not\nknown. `by` is `null` once that account is deleted.",
+                        "properties": {
+                            "at": {
+                                "type": "string"
+                            },
+                            "by": {
+                                "type": [
+                                    "object",
+                                    "null"
+                                ],
+                                "properties": {
+                                    "id": {
+                                        "type": "integer"
+                                    },
+                                    "name": {
+                                        "type": "string"
+                                    }
+                                },
+                                "required": [
+                                    "id",
+                                    "name"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "at",
+                            "by"
+                        ]
+                    },
+                    "failure": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Only while `status` is `failed`: `code` from the agent or the API, and `message` in Indonesian.",
+                        "properties": {
+                            "code": {
+                                "type": "string"
+                            },
+                            "message": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "code",
+                            "message"
+                        ]
+                    },
+                    "deletion": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Only while `status` is `deleted`: `reason` is `expired`, `requested`, `replaced`, `database_deleted`,\n`database_moved`, or `operator`, and `message` in Indonesian.",
+                        "properties": {
+                            "reason": {
+                                "type": "string"
+                            },
+                            "message": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "reason",
+                            "message"
+                        ]
+                    }
+                },
+                "required": [
+                    "id",
+                    "status",
+                    "size_bytes",
+                    "sha256",
+                    "requested_by",
+                    "created_at",
+                    "started_at",
+                    "ready_at",
+                    "expires_at",
+                    "last_link",
+                    "failure",
+                    "deletion"
+                ],
+                "title": "DatabaseExportResource"
+            },
+            "DatabaseExportStatus": {
+                "type": "string",
+                "description": "Lifecycle of one database export (docs/DATABASE.md, \"Ekspor isi database\").\n| |\n|---|\n| `queued` <br/> Its ExportDatabase waits for the database's node. |\n| `running` <br/> The node has claimed it and is dumping or uploading. |\n| `ready` <br/> The whole file is in the export bucket. |\n| `failed` <br/>  |\n| `deleted` <br/> Expired, replaced, or deleted; `deletion_reason` says which. |",
+                "enum": [
+                    "queued",
+                    "running",
+                    "ready",
+                    "failed",
+                    "deleted"
+                ],
+                "title": "DatabaseExportStatus"
+            },
+            "DatabaseExportStatusResource": {
+                "type": "object",
+                "properties": {
+                    "export": {
+                        "anyOf": [
+                            {
+                                "description": "The newest export of this database, also a failed or deleted one; `null` when there never was one, or it ended more than 30 days ago.",
+                                "$ref": "#/components/schemas/DatabaseExportResource"
+                            },
+                            {
+                                "type": "null"
+                            }
+                        ]
+                    },
+                    "can_request": {
+                        "type": "boolean",
+                        "description": "Whether this account may ask for exports and take links: owners of the workspace only, not an admin who is not one."
+                    },
+                    "can_delete": {
+                        "type": "boolean",
+                        "description": "Whether this account may stop or delete `export`: owners and admins."
+                    },
+                    "refusal": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "Why `POST` would be refused now, for anyone; `null` when it would be accepted. The same `code` and\n`message` as that refusal. `retry_at` is set for `DATABASE_EXPORT_LIMIT_REACHED` only.",
+                        "properties": {
+                            "code": {
+                                "type": "string"
+                            },
+                            "message": {
+                                "type": "string"
+                            },
+                            "retry_at": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            }
+                        },
+                        "required": [
+                            "code",
+                            "message",
+                            "retry_at"
+                        ]
+                    },
+                    "limits": {
+                        "type": "object",
+                        "description": "What an export may take: the largest database and file in bytes, exports per 24 hours of this database and\nof the whole workspace, and how long a file is kept.",
+                        "properties": {
+                            "max_database_bytes": {
+                                "type": "integer"
+                            },
+                            "max_file_bytes": {
+                                "type": "integer"
+                            },
+                            "max_per_database": {
+                                "type": "integer"
+                            },
+                            "max_per_workspace": {
+                                "type": "integer"
+                            },
+                            "lifetime_hours": {
+                                "type": "integer"
+                            }
+                        },
+                        "required": [
+                            "max_database_bytes",
+                            "max_file_bytes",
+                            "max_per_database",
+                            "max_per_workspace",
+                            "lifetime_hours"
+                        ]
+                    }
+                },
+                "required": [
+                    "export",
+                    "can_request",
+                    "can_delete",
+                    "refusal",
+                    "limits"
+                ],
+                "title": "DatabaseExportStatusResource"
+            },
             "DatabaseExtension": {
                 "type": "string",
                 "description": "Extensions a tenant may ask the database node to install (ADR-020). The first five are trusted by PostgreSQL; `vector` (pgvector) is not, so only the node's superuser installs it. The values are the wire names the agent accepts in InstallDatabaseExtension.\n",
@@ -43059,6 +44028,18 @@
                             "enabled",
                             "max_appeal_length"
                         ]
+                    },
+                    "database_exports": {
+                        "type": "object",
+                        "description": "Downloading the contents of a managed database. `enabled` is about this workspace: it follows\n`SAKALA_DATABASE_EXPORTS_ENABLED` and, during a pilot, `SAKALA_DATABASE_EXPORTS_WORKSPACE_IDS`; while it\nis false the export endpoints answer 404 and the Console hides them.",
+                        "properties": {
+                            "enabled": {
+                                "type": "boolean"
+                            }
+                        },
+                        "required": [
+                            "enabled"
+                        ]
                     }
                 },
                 "required": [
@@ -43083,7 +44064,8 @@
                     "uptime",
                     "api_tokens",
                     "usage_metering",
-                    "abuse_reports"
+                    "abuse_reports",
+                    "database_exports"
                 ],
                 "title": "PilotLimitsResource"
             },
@@ -50581,6 +51563,33 @@
                                     "description": "This installation has two-factor authentication turned off, so a team cannot start requiring it.",
                                     "enum": [
                                         "TWO_FACTOR_UNAVAILABLE"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "message",
+                                "code"
+                            ]
+                        }
+                    }
+                }
+            },
+            "DatabaseExportGoneException": {
+                "description": "The file is past its lifetime or was deleted. Ask for a new export.",
+                "content": {
+                    "application/json": {
+                        "schema": {
+                            "type": "object",
+                            "properties": {
+                                "message": {
+                                    "type": "string",
+                                    "description": "Error overview, in Indonesian."
+                                },
+                                "code": {
+                                    "type": "string",
+                                    "description": "The file is past its lifetime or was deleted. Ask for a new export.",
+                                    "enum": [
+                                        "DATABASE_EXPORT_GONE"
                                     ]
                                 }
                             },

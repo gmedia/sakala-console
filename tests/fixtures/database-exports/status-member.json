@@ -1,0 +1,40 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"export": {
+				"id": "01a2bf85-e841-7ffb-a18d-894bfce897df",
+				"status": "ready",
+				"size_bytes": 184123456,
+				"sha256": "abababababababababababababababababababababababababababababababab",
+				"requested_by": {
+					"id": 1,
+					"name": "Rani Puspita"
+				},
+				"created_at": "2026-12-29T02:00:00+00:00",
+				"started_at": "2026-12-29T02:00:20+00:00",
+				"ready_at": "2026-12-29T02:01:20+00:00",
+				"expires_at": "2026-12-30T02:00:00+00:00",
+				"last_link": {
+					"at": "2026-12-29T02:01:20+00:00",
+					"by": {
+						"id": 1,
+						"name": "Rani Puspita"
+					}
+				},
+				"failure": null,
+				"deletion": null
+			},
+			"can_request": false,
+			"can_delete": false,
+			"refusal": null,
+			"limits": {
+				"max_database_bytes": 1073741824,
+				"max_file_bytes": 536870912,
+				"max_per_database": 3,
+				"max_per_workspace": 5,
+				"lifetime_hours": 24
+			}
+		}
+	}
+}

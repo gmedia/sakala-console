@@ -1,0 +1,8 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Ekspor ini belum selesai. Tunggu sampai berkasnya siap.",
+		"code": "DATABASE_EXPORT_NOT_READY",
+		"status": "queued"
+	}
+}

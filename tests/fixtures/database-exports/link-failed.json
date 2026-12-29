@@ -1,0 +1,8 @@
+{
+	"status": 409,
+	"body": {
+		"message": "Ekspor ini gagal, jadi tidak ada berkas yang bisa diunduh. Buat ekspor baru.",
+		"code": "DATABASE_EXPORT_NOT_READY",
+		"status": "failed"
+	}
+}

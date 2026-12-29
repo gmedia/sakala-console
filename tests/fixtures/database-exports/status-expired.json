@@ -1,0 +1,37 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"export": {
+				"id": "01a2bf85-e980-709b-b7da-e09ad153dba3",
+				"status": "deleted",
+				"size_bytes": 184123456,
+				"sha256": "abababababababababababababababababababababababababababababababab",
+				"requested_by": {
+					"id": 1,
+					"name": "Rani Puspita"
+				},
+				"created_at": "2026-12-29T02:01:20+00:00",
+				"started_at": "2026-12-29T02:01:20+00:00",
+				"ready_at": "2026-12-29T02:01:20+00:00",
+				"expires_at": "2026-12-30T02:01:20+00:00",
+				"last_link": null,
+				"failure": null,
+				"deletion": {
+					"reason": "expired",
+					"message": "Berkas ini sudah dihapus karena lebih dari 24 jam. Buat ekspor baru untuk mengunduh isi terbaru."
+				}
+			},
+			"can_request": true,
+			"can_delete": true,
+			"refusal": null,
+			"limits": {
+				"max_database_bytes": 1073741824,
+				"max_file_bytes": 536870912,
+				"max_per_database": 3,
+				"max_per_workspace": 5,
+				"lifetime_hours": 24
+			}
+		}
+	}
+}
