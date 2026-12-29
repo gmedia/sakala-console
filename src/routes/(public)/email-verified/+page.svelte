@@ -13,10 +13,14 @@
 	import { useAuthOptions } from '$lib/features/auth/queries';
 	import {
 		EMAIL_VERIFIED_CONTENT,
+		emailVerifiedContent,
+		parseCampusSignupResult,
 		parseEmailLinkStatus
 	} from '$lib/features/auth/email-link-status';
 
 	const status = $derived(parseEmailLinkStatus(page.url.searchParams.get('status')));
+	/** Only from the page behind the emailed link (`/verify-email`); the API's redirect has none. */
+	const campus = $derived(parseCampusSignupResult(page.url.searchParams.get('campus')));
 
 	const authOptions = useAuthOptions();
 	const availability = $derived(resolveAuthAvailability(authOptions));
@@ -28,7 +32,7 @@
 					...EMAIL_VERIFIED_CONTENT.error,
 					description: 'Tautan ini salah atau sudah kedaluwarsa.'
 				}
-			: EMAIL_VERIFIED_CONTENT[status]
+			: emailVerifiedContent(status, campus)
 	);
 </script>
 
