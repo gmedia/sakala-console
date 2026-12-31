@@ -18,6 +18,8 @@ export { default as ScheduleIcon } from 'phosphor-svelte/lib/CalendarBlank';
 /** Starting something by hand: a schedule's Jalankan sekarang, and Aktifkan lagi after a pause. */
 export { default as RunIcon } from 'phosphor-svelte/lib/Play';
 export { default as PauseIcon } from 'phosphor-svelte/lib/Pause';
+/** Something that happens by itself later: the push that waits for its turn. */
+export { default as WaitingIcon } from 'phosphor-svelte/lib/HourglassMedium';
 export { default as ErrorIcon } from 'phosphor-svelte/lib/WarningCircle';
 export { default as SuccessIcon } from 'phosphor-svelte/lib/CheckCircle';
 /** A suggestion: next steps and "Saran untuk Laravel". */

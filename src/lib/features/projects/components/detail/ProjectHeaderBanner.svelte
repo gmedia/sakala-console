@@ -3,6 +3,7 @@
 	import type { Project } from '$lib/features/projects/type';
 	import Badge from '$lib/components/ui/Badge.svelte';
 	import AutoDeployPausedBanner from './AutoDeployPausedBanner.svelte';
+	import WaitingPushNotice from './WaitingPushNotice.svelte';
 	import ProjectStatusNotice from './ProjectStatusNotice.svelte';
 	import RedeployButton from './RedeployButton.svelte';
 	import RestartProjectDialog from './RestartProjectDialog.svelte';
@@ -415,6 +416,16 @@
 			{/if}
 			<p class="text-muted">{APPEAL_COPY.liftedNext}</p>
 		</div>
+	{/if}
+
+	{#if project.waiting_push}
+		{#key project.waiting_push.delivery_id}
+			<WaitingPushNotice
+				projectId={project.id}
+				push={project.waiting_push}
+				canCancel={!access.readOnly}
+			/>
+		{/key}
 	{/if}
 
 	{#if autoDeployPause}

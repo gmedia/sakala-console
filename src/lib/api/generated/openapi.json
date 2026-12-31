@@ -29194,6 +29194,69 @@
                 }
             }
         },
+        "/v1/app/projects/{project}/waiting-pushes/{deliveryId}": {
+            "delete": {
+                "operationId": "v1.app.projects.waiting-pushes.destroy",
+                "description": "`deliveryId` is `waiting_push.delivery_id` of the project, so a newer push the caller has not seen is never\ncancelled. The commit is not deployed; the next push deploys as usual. 409 `WAITING_PUSH_GONE` when that push\ndoes not wait any more. Whoever may cancel a deployment may do this.",
+                "summary": "Cancel the push that waits for its turn",
+                "tags": [
+                    "WaitingPush"
+                ],
+                "parameters": [
+                    {
+                        "name": "project",
+                        "in": "path",
+                        "required": true,
+                        "description": "The project ID",
+                        "schema": {
+                            "type": "string",
+                            "format": "uuid"
+                        }
+                    },
+                    {
+                        "name": "deliveryId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "No content"
+                    },
+                    "429": {
+                        "description": "Too many requests",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview."
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/v1/app/workspaces": {
             "get": {
                 "operationId": "v1.app.workspaces.index",
@@ -32736,6 +32799,55 @@
                                 "auto_deploy": {
                                     "type": "boolean"
                                 },
+                                "waiting_push": {
+                                    "type": [
+                                        "object",
+                                        "null"
+                                    ],
+                                    "description": "The push that waits for a free deployment or build slot, at most a day; null without one.",
+                                    "properties": {
+                                        "delivery_id": {
+                                            "type": "string"
+                                        },
+                                        "commit_sha": {
+                                            "type": "string"
+                                        },
+                                        "commit_message": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "branch": {
+                                            "type": "string"
+                                        },
+                                        "pushed_by": {
+                                            "type": [
+                                                "string",
+                                                "null"
+                                            ]
+                                        },
+                                        "waiting_for": {
+                                            "$ref": "#/components/schemas/WaitingPushReason"
+                                        },
+                                        "waiting_since": {
+                                            "type": "string"
+                                        },
+                                        "expires_at": {
+                                            "type": "string"
+                                        }
+                                    },
+                                    "required": [
+                                        "delivery_id",
+                                        "commit_sha",
+                                        "commit_message",
+                                        "branch",
+                                        "pushed_by",
+                                        "waiting_for",
+                                        "waiting_since",
+                                        "expires_at"
+                                    ]
+                                },
                                 "thumbnail_url": {
                                     "type": [
                                         "string",
@@ -32771,6 +32883,7 @@
                                 "root_directory",
                                 "configured_port",
                                 "auto_deploy",
+                                "waiting_push",
                                 "thumbnail_url",
                                 "created_at",
                                 "deleted_at"
@@ -44347,6 +44460,55 @@
                             "held_push_count"
                         ]
                     },
+                    "waiting_push": {
+                        "type": [
+                            "object",
+                            "null"
+                        ],
+                        "description": "The latest push, while it waits for a limit that passes by itself; null when none waits. It deploys on its\nown once there is room, longest waiting project first, and is let go at `expires_at`. `waiting_for` is\n`active_deployment_limit` (deployments at the same time) or `build_rate_limit` (builds per hour).\n`waiting_since` is when the project began to wait, also when a newer push took the place of an older one.\nSee docs/API_CONVENTIONS.md#push-yang-menunggu-giliran.",
+                        "properties": {
+                            "delivery_id": {
+                                "type": "string"
+                            },
+                            "commit_sha": {
+                                "type": "string"
+                            },
+                            "commit_message": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "branch": {
+                                "type": "string"
+                            },
+                            "pushed_by": {
+                                "type": [
+                                    "string",
+                                    "null"
+                                ]
+                            },
+                            "waiting_for": {
+                                "$ref": "#/components/schemas/WaitingPushReason"
+                            },
+                            "waiting_since": {
+                                "type": "string"
+                            },
+                            "expires_at": {
+                                "type": "string"
+                            }
+                        },
+                        "required": [
+                            "delivery_id",
+                            "commit_sha",
+                            "commit_message",
+                            "branch",
+                            "pushed_by",
+                            "waiting_for",
+                            "waiting_since",
+                            "expires_at"
+                        ]
+                    },
                     "restart": {
                         "type": [
                             "object",
@@ -45050,6 +45212,7 @@
                     "root_directory",
                     "auto_deploy",
                     "auto_deploy_pause",
+                    "waiting_push",
                     "restart",
                     "redeploy_required",
                     "pending_changes",
@@ -49175,6 +49338,15 @@
                     "request_accepted"
                 ],
                 "title": "VerificationNotificationResource"
+            },
+            "WaitingPushReason": {
+                "type": "string",
+                "description": "What a waiting push (WaitingPush) waits for. Both pass by themselves; whatever needs a person is skipped instead.\n| |\n|---|\n| `active_deployment_limit` <br/> The project or its workspace already runs as many deployments as it may at the same time. |\n| `build_rate_limit` <br/> The workspace, or the class of a class seat, reached its builds per hour. |",
+                "enum": [
+                    "active_deployment_limit",
+                    "build_rate_limit"
+                ],
+                "title": "WaitingPushReason"
             },
             "WorkspaceInvitationDetailsResource": {
                 "type": "object",

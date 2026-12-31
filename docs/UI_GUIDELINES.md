@@ -123,6 +123,7 @@ Pakai ikon dari `src/lib/components/icons.ts`, berdasarkan konsepnya, bukan nama
 | Jadwal     | `ScheduleIcon`         | CalendarBlank     | Jadwal dan run                                                   |
 | Jalankan   | `RunIcon`              | Play              | Jalankan sekarang, aktifkan lagi                                 |
 | Jeda       | `PauseIcon`            | Pause             | Jeda jadwal                                                      |
+| Menunggu   | `WaitingIcon`          | HourglassMedium   | Berjalan sendiri nanti, misalnya push yang menunggu giliran      |
 | Error      | `ErrorIcon`            | WarningCircle     | Gagal, perlu tindakan                                            |
 | Berhasil   | `SuccessIcon`          | CheckCircle       | Selesai dengan baik                                              |
 | Saran      | `SuggestionIcon`       | Lightbulb         | Berikutnya, saran Laravel                                        |

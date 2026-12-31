@@ -30,7 +30,7 @@ vi.mock('$lib/features/realtime/use-channel.svelte', () => ({
 }));
 vi.mock('$lib/config/public', () => ({ publicConfig: { apiUrl: 'http://api.test' } }));
 vi.mock('$app/navigation', () => ({ goto: vi.fn(), beforeNavigate: vi.fn() }));
-vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('svelte-sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 
 const sleepingProject = { ...baseProject, runtime_status: 'sleeping' };
 const counts = { projects_count: 1, active_deployments_count: 0 };
@@ -71,6 +71,9 @@ let wakeCalls: number;
 let extraLimits: Record<string, unknown> = {};
 let appealsReply: Reply = { status: 200, body: { data: [] } };
 let appealReads = 0;
+let cancelReply: () => Reply;
+let cancelledPushes: string[];
+let deploymentReads = 0;
 
 function json({ status, body }: Reply) {
 	return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -91,6 +94,7 @@ function answer(request: Request): Response {
 		return json(appealsReply);
 	}
 	if (pathname.endsWith('/deployments')) {
+		deploymentReads += 1;
 		return json({
 			status: 200,
 			body: {
@@ -98,6 +102,10 @@ function answer(request: Request): Response {
 				meta: { current_page: 1, from: null, last_page: 1, per_page: 6, to: null, total: 0 }
 			}
 		});
+	}
+	if (pathname.includes('/waiting-pushes/') && request.method === 'DELETE') {
+		cancelledPushes.push(pathname.split('/').at(-1) ?? '');
+		return json(cancelReply());
 	}
 	if (pathname.endsWith('/wake') && request.method === 'POST') {
 		wakeCalls += 1;
@@ -121,8 +129,11 @@ beforeEach(() => {
 	project = { ...sleepingProject };
 	workspaces = [ownWorkspace];
 	wakeCalls = 0;
+	cancelledPushes = [];
+	cancelReply = () => ({ status: 204 });
 	wakeReply = () => ({ status: 202, body: { data: sleepingProject } });
 	vi.mocked(toast.success).mockClear();
+	vi.mocked(toast.info).mockClear();
 	vi.stubGlobal(
 		'fetch',
 		vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => answer(new Request(input, init)))
@@ -422,5 +433,115 @@ describe('ProjectHeaderBanner, a suspension', () => {
 		await expect.element(page.getByText(/Owner atau anggota workspace/)).toBeVisible();
 		await expect.element(card).not.toBeInTheDocument();
 		expect(appealReads).toBe(0);
+	});
+});
+
+describe('ProjectHeaderBanner, a push that waits for its turn', () => {
+	const push = {
+		delivery_id: 'f47ac10b-58cc-4372-a567-0e02b2c3d479',
+		commit_sha: 'a3f2c9d0112233445566778899aabbccddeeff00',
+		commit_message: 'feat(menu): kategori minuman dingin',
+		branch: 'main',
+		pushed_by: 'bima',
+		waiting_for: 'active_deployment_limit',
+		waiting_since: '2026-12-28T08:00:00+00:00',
+		expires_at: '2026-12-29T08:00:00+00:00'
+	};
+	const notice = () => page.getByTestId('waiting-push-notice');
+
+	beforeEach(() => {
+		project = { ...baseProject, waiting_push: push };
+	});
+
+	it('names the commit and what it waits for, and cancels exactly that push', async () => {
+		cancelReply = () => {
+			project = { ...baseProject, waiting_push: null };
+			return { status: 204 };
+		};
+		await renderBanner();
+
+		await expect.element(notice()).toHaveTextContent('a3f2c9d');
+		await expect.element(notice()).toHaveTextContent('Push oleh bima');
+		await expect.element(notice()).toHaveTextContent('batas deployment bersamaan');
+
+		await notice().getByRole('button', { name: 'Jangan deploy push ini' }).click();
+
+		await expect.element(notice()).not.toBeInTheDocument();
+		expect(cancelledPushes).toEqual([push.delivery_id]);
+		expect(toast.success).toHaveBeenCalledOnce();
+	});
+
+	it('shows the newer push when the one on screen was replaced meanwhile', async () => {
+		cancelReply = () => {
+			project = {
+				...baseProject,
+				waiting_push: { ...push, delivery_id: 'other', commit_sha: 'b'.repeat(40) }
+			};
+			return { status: 409, body: { message: 'x', code: 'WAITING_PUSH_GONE' } };
+		};
+		await renderBanner();
+		await notice().getByRole('button', { name: 'Jangan deploy push ini' }).click();
+
+		await expect.element(notice()).toHaveTextContent('bbbbbbb');
+		expect(toast.info).toHaveBeenCalledOnce();
+		expect(toast.success).not.toHaveBeenCalled();
+	});
+
+	it('keeps the notice and says so when cancelling failed', async () => {
+		cancelReply = () => ({ status: 500, body: { message: 'Server Error' } });
+		await renderBanner();
+		await notice().getByRole('button', { name: 'Jangan deploy push ini' }).click();
+
+		await expect.element(notice().getByRole('alert')).toBeInTheDocument();
+		await expect
+			.element(notice().getByRole('button', { name: 'Jangan deploy push ini' }))
+			.toBeEnabled();
+	});
+
+	it('lets a viewer read it without the button', async () => {
+		workspaces = [ownWorkspace, teamWorkspace];
+		project = { ...project, workspace: teamWorkspace };
+		await renderBanner();
+
+		await expect.element(notice()).toBeInTheDocument();
+		await expect.element(page.getByTestId('read-only-notice')).toBeInTheDocument();
+		expect(notice().getByRole('button').elements()).toHaveLength(0);
+	});
+
+	it('appears and goes on an open page, with realtime connected and nothing announced', async () => {
+		vi.useFakeTimers();
+		try {
+			const shown = () => document.querySelector('[data-testid="waiting-push-notice"]') !== null;
+			project = { ...baseProject, waiting_push: null };
+			await render(QueryTestHost, {
+				props: {
+					component: ProjectHeaderBannerTestHost,
+					props: { projectId: PROJECT_ID }
+				}
+			});
+			await vi.advanceTimersByTimeAsync(1_000);
+			expect(shown()).toBe(false);
+
+			project = { ...baseProject, waiting_push: push };
+			await vi.advanceTimersByTimeAsync(61_000);
+			expect(shown()).toBe(true);
+
+			// It started: gone soon, and the list is read for the new deployment.
+			const reads = deploymentReads;
+			project = { ...baseProject, waiting_push: null };
+			await vi.advanceTimersByTimeAsync(12_000);
+			expect(shown()).toBe(false);
+			expect(deploymentReads).toBeGreaterThan(reads);
+		} finally {
+			vi.useRealTimers();
+		}
+	});
+
+	it('stays quiet when nothing waits, or the API does not know waiting pushes', async () => {
+		project = { ...baseProject };
+		await renderBanner();
+
+		await expect.element(page.getByTestId('project-public-url')).toBeInTheDocument();
+		expect(notice().elements()).toHaveLength(0);
 	});
 });

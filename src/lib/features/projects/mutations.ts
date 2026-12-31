@@ -8,6 +8,7 @@ import {
 	updateProject,
 	deleteProject,
 	triggerRedeploy,
+	cancelWaitingPush,
 	addEnvironmentVariable,
 	requestProjectInspection,
 	restartProject,
@@ -176,6 +177,30 @@ export function createRestartProjectMutation() {
 					queryKey: projectKeys.detail(variables.projectId),
 					exact: true
 				});
+			}
+		}
+	}));
+}
+
+/** A coded refusal means the push started, was replaced, or was let go, so the project is read again. */
+export function createCancelWaitingPushMutation() {
+	const queryClient = useQueryClient();
+
+	return createMutation(() => ({
+		mutationFn: (variables: { projectId: string; deliveryId: string }) =>
+			cancelWaitingPush(variables.projectId, variables.deliveryId),
+		onSuccess: (_: void, { projectId, deliveryId }) => {
+			queryClient.setQueryData<Project>(projectKeys.detail(projectId), (project) =>
+				project?.waiting_push?.delivery_id === deliveryId
+					? { ...project, waiting_push: null }
+					: project
+			);
+			queryClient.invalidateQueries({ queryKey: projectKeys.detail(projectId), exact: true });
+		},
+		onError: (error, { projectId }) => {
+			if (error instanceof ApiError && error.code) {
+				queryClient.invalidateQueries({ queryKey: projectKeys.detail(projectId), exact: true });
+				queryClient.invalidateQueries({ queryKey: projectKeys.deployments(projectId) });
 			}
 		}
 	}));

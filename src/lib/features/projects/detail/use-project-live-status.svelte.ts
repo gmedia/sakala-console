@@ -63,6 +63,14 @@ export function useProjectLiveStatus(
 		lastSeen = seen;
 	});
 
+	// A push that stops waiting usually became a deployment the list does not have yet.
+	let lastWaiting: string | undefined;
+	$effect(() => {
+		const waiting = project().waiting_push?.delivery_id;
+		if (lastWaiting && waiting !== lastWaiting) refreshProject();
+		lastWaiting = waiting;
+	});
+
 	// The newest restart end heard on the channel. The project only says one is open.
 	let restartOutcome = $state<RestartOutcome | null>(null);
 
