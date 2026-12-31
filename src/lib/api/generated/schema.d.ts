@@ -2127,6 +2127,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/public/email/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Verify the login email, for the button on the Console's `/verify-email`
+         * @description Send the query string of that page unchanged, without a body: order and encoding are signed. No session is
+         *     needed and none is made. Sending it again answers the same while the link is valid.
+         */
+        post: operations["v1.public.email.verify"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/public/email/change": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Apply a requested email change, for the button on the Console's `/confirm-email-change`
+         * @description Send the query string of that page unchanged, without a body: order and encoding are signed. No session is
+         *     needed and none is made. Sending it again answers the same while the link is valid.
+         */
+        post: operations["v1.public.email.change"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/app/projects/{project}/environment-variables": {
         parameters: {
             query?: never;
@@ -4673,6 +4715,10 @@ export interface components {
                     ended_at: string | null;
                     created_at: string | null;
                 }[];
+                /** @description When the one-time campus invitation email was sent (ADR-025); null when it was not. */
+                campus_invitation_sent_at: string | null;
+                /** @description When this account's objection to that email was recorded; null without one. */
+                campus_invitation_opted_out_at: string | null;
                 /**
                  * @description Places in classes (ADR-026): the class, the status, the student number given when joining (this
                  *     account's own; never another participant's), when, and this account's submissions with their
@@ -6796,6 +6842,23 @@ export interface components {
             /** @description The first 6 digits the authenticator app shows for the new secret. */
             code: string;
         };
+        /** ConfirmedEmailChangeResource */
+        ConfirmedEmailChangeResource: {
+            /** @description Always true: the new address is the account's email now. It is not in the answer. */
+            email_changed: boolean;
+        };
+        /** ConfirmedEmailVerificationResource */
+        ConfirmedEmailVerificationResource: {
+            /** @description Always true: the account can sign in now. */
+            email_verified: boolean;
+            /**
+             * @description What became of the campus verification that a link with `campus=1` announces: `verified`, or `refused`
+             *     when the address could not be verified as campus email, which the Kampus tab explains. Null for a link
+             *     without `campus`.
+             * @enum {string|null}
+             */
+            campus_verification: "verified" | "refused" | null;
+        };
         /** CreateProjectResource */
         CreateProjectResource: {
             id: string;
@@ -7619,6 +7682,20 @@ export interface components {
              * @enum {string|null}
              */
             profile_source: "admin" | "institution" | "classroom" | null;
+            /**
+             * @description What verifying the account's own login email would give the personal workspace, for inviting the account
+             *     to do so; null when there is nothing to invite to. Set only when a code can be requested for that
+             *     address now, sending limits aside: it is verified and an accepted campus address, not blocked, and not revoked for this
+             *     account; the account has no `verified` or `grace` claim; no admin's profile is attached; the campus
+             *     profile is installed, opens more database room than an ordinary account has without lowering another limit, and has places left; and
+             *     email delivery is on. `max_databases` counts managed databases and `max_database_storage_mb` is their
+             *     total size in MB, both above 0. It does not say whether another account holds the address: a request
+             *     answers `202` then too.
+             */
+            account_email_offer: {
+                max_databases: number;
+                max_database_storage_mb: number;
+            } | null;
         };
         /** JoinClassroomRequest */
         JoinClassroomRequest: {
@@ -19358,6 +19435,146 @@ export interface operations {
             401: components["responses"]["AuthenticationException"];
             403: components["responses"]["AuthorizationException"];
             422: components["responses"]["ValidationException"];
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.public.email.verify": {
+        parameters: {
+            query: {
+                user: number;
+                hash: string;
+                /** @description `1` when the button also verifies the address as campus email, so the page has to say so. Absent otherwise. */
+                campus?: "1";
+                /** @description When the link expires, in Unix seconds. */
+                expires: number;
+                /** @description HMAC of the query. */
+                signature: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ConfirmedEmailVerificationResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConfirmedEmailVerificationResource"];
+                    };
+                };
+            };
+            /**
+             * @description The link cannot be applied: it expired, was altered, belongs to an address the account no longer uses or asked for, or the account is gone. Nothing changed; a new link is needed.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The link cannot be applied: it expired, was altered, belongs to an address the account no longer uses or asked for, or the account is gone. Nothing changed; a new link is needed.
+                         * @enum {string}
+                         */
+                        code: "EMAIL_LINK_INVALID";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Too many requests */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview. */
+                        message: string;
+                    };
+                };
+            };
+        };
+    };
+    "v1.public.email.change": {
+        parameters: {
+            query: {
+                user: number;
+                hash: string;
+                /** @description When the link expires, in Unix seconds. */
+                expires: number;
+                /** @description HMAC of the query. */
+                signature: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description `ConfirmedEmailChangeResource` */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        data: components["schemas"]["ConfirmedEmailChangeResource"];
+                    };
+                };
+            };
+            /**
+             * @description The link cannot be applied: it expired, was altered, belongs to an address the account no longer uses or asked for, or the account is gone. Nothing changed; a new link is needed.
+             *
+             *     Validation error
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @description Error overview, in Indonesian. */
+                        message: string;
+                        /**
+                         * @description The link cannot be applied: it expired, was altered, belongs to an address the account no longer uses or asked for, or the account is gone. Nothing changed; a new link is needed.
+                         * @enum {string}
+                         */
+                        code: "EMAIL_LINK_INVALID";
+                    } | {
+                        /** @description Errors overview. */
+                        message: string;
+                        /** @description A detailed description of each field that failed validation. */
+                        errors: {
+                            [key: string]: string[];
+                        };
+                    };
+                };
+            };
             /** @description Too many requests */
             429: {
                 headers: {

@@ -4,7 +4,7 @@ import type { CapturedResponse } from './workspace-fixtures';
 /**
  * Responses captured from sakala-api for campus email verification (tests/fixtures/campus), from
  * gmedia/sakala-api main bda5a5f (#222), with Laravel's debug fields dropped; `request-not-eligible*`
- * and `status-grace-admin-profile` from branch fix/campus-staging-findings (`reason`). Names starting with
+ * and `status-grace-admin-profile` from branch fix/campus-staging-findings (`reason`); `status-offer*` from branch feat/campus-email-hint 0358aa0 (#306). Names starting with
  * `admin-` are admin endpoints; `-off` ones were taken with the flag off.
  */
 const fixtures = import.meta.glob<CapturedResponse>('../../../tests/fixtures/campus/*.json', {
