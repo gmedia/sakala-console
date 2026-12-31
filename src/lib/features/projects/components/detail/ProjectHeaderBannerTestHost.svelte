@@ -5,9 +5,9 @@
 
 	let { projectId }: { projectId: string } = $props();
 
-	// What the project layout provides around the banner.
+	// What the project layout provides around the banner, polling included.
 	initProjectDetailContext();
-	const projectQuery = createProjectQuery(() => projectId);
+	const projectQuery = createProjectQuery(() => projectId, { poll: true });
 </script>
 
 {#if projectQuery.data}

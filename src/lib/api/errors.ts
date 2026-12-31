@@ -81,6 +81,8 @@ export const STATIC_FILES_NEVER_SLEEP = 'STATIC_FILES_NEVER_SLEEP';
  * container runs to restart.
  */
 export const STATIC_FILES_NO_CONTAINER = 'STATIC_FILES_NO_CONTAINER';
+/** A 409 on cancelling a waiting push: it started, a newer push took its place, or it was let go. */
+export const WAITING_PUSH_GONE = 'WAITING_PUSH_GONE';
 /** A 409 on restart: a deployment, or a restart, stop, sleep, or wake, of the project is still open. */
 export const PROJECT_RUNTIME_BUSY = 'PROJECT_RUNTIME_BUSY';
 /**

@@ -130,6 +130,16 @@ export async function getSkippedPushes(
 }
 
 /**
+ * Cancel the push that waits for its turn. 409 WAITING_PUSH_GONE when that one does not wait any
+ * more; `deliveryId` keeps a newer push the user has not seen out of it.
+ */
+export async function cancelWaitingPush(projectId: string, deliveryId: string): Promise<void> {
+	await apiRequest<void>(`/api/v1/app/projects/${projectId}/waiting-pushes/${deliveryId}`, {
+		method: 'DELETE'
+	});
+}
+
+/**
  * Trigger a redeploy
  */
 export async function triggerRedeploy(

@@ -78,6 +78,15 @@ export type AutoDeployPause = NonNullable<
 	components['schemas']['ProjectResource']['auto_deploy_pause']
 >;
 
+/**
+ * The push that deploys by itself once a limit allows it (sakala-api #312), so an older API leaves it
+ * out. `null`: none waits.
+ */
+type ProjectWaitingPushFields = Partial<
+	Pick<components['schemas']['ProjectResource'], 'waiting_push'>
+>;
+export type WaitingPush = NonNullable<components['schemas']['ProjectResource']['waiting_push']>;
+
 /** Added by the API with the release command, so an older one leaves it out. */
 type ProjectReleaseFields = Partial<
 	Pick<components['schemas']['ProjectResource'], 'release_command'>
@@ -224,7 +233,8 @@ export interface Project
 		ProjectLatestDeploymentFields,
 		ProjectVariableChangesFields,
 		ProjectPendingChangesFields,
-		ProjectRollbackFields {}
+		ProjectRollbackFields,
+		ProjectWaitingPushFields {}
 
 /** `id` is an integer (an auto-increment key), and the routes take it as one. */
 export type EnvironmentVariable = components['schemas']['EnvironmentVariableResource'];
