@@ -1,12 +1,15 @@
 <script lang="ts">
+	import { useQueryClient } from '@tanstack/svelte-query';
 	import { untrack } from 'svelte';
+	import { queryKeys } from '$lib/api/query-keys';
 	import type { Valkey, ValkeyAttachment } from '$lib/api/resources/valkeys';
+	import SharedAttachmentNotice from '$lib/components/feedback/SharedAttachmentNotice.svelte';
 	import Dialog from '$lib/components/ui/Dialog.svelte';
 	import Pagination from '$lib/components/ui/Pagination.svelte';
 	import SearchInput from '$lib/components/ui/SearchInput.svelte';
 	import { createListProjectsQuery, createProjectQuery } from '$lib/features/projects/queries';
 	import { createAttachValkeyMutation } from '../mutations';
-	import { valkeyErrorMessage } from '../presentation';
+	import { VALKEY_SHARED_COPY, valkeyErrorMessage } from '../presentation';
 
 	type Props = {
 		open: boolean;
@@ -34,6 +37,8 @@
 	let currentPage = $state(1);
 	let selectedId = $state<string | null>(null);
 	let formError = $state<string | null>(null);
+	const sharedNoticeId = $props.id();
+	const queryClient = useQueryClient();
 
 	const attachMutation = createAttachValkeyMutation();
 	const projectsQuery = createListProjectsQuery(
@@ -60,6 +65,10 @@
 	$effect(() => {
 		if (!open) return;
 		untrack(() => {
+			// The page may be old: someone else can have attached it since, which the notice must say.
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.workspaces.valkey(workspaceId, valkey.id)
+			});
 			search = '';
 			currentPage = 1;
 			formError = null;
@@ -101,6 +110,7 @@
 	descriptionClass="text-muted"
 	confirmLabel={attachMutation.isPending ? 'Memasang...' : 'Pasang Valkey'}
 	loading={attachMutation.isPending}
+	confirmDescribedBy={valkey.projects.length > 0 ? sharedNoticeId : undefined}
 	{returnFocus}
 	onConfirm={attach}
 >
@@ -179,6 +189,13 @@
 				Dipilih: <span class="font-medium wrap-anywhere">{selectedName}</span>
 			</p>
 		{/if}
+
+		<SharedAttachmentNotice
+			id={sharedNoticeId}
+			subject={VALKEY_SHARED_COPY.subject}
+			projects={valkey.projects}
+			impact={VALKEY_SHARED_COPY.impact}
+		/>
 
 		{#if formError}
 			<p

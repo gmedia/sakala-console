@@ -57,6 +57,10 @@
 	const notFound = $derived(
 		databaseQuery.error instanceof ApiError && databaseQuery.error.status === 404
 	);
+	/** Removed from the workspace while the page was open: what it showed must go too. */
+	const accessLost = $derived(
+		databaseQuery.error instanceof ApiError && databaseQuery.error.status === 403
+	);
 </script>
 
 {#if !workspaceId || databaseQuery.isPending}
@@ -64,7 +68,8 @@
 		<div class="skeleton h-40 w-full"></div>
 		<div class="skeleton h-32 w-full"></div>
 	</div>
-{:else if databaseQuery.isError || !database}
+{:else if !database || notFound || accessLost}
+	<!-- A failed refresh keeps the page, and any dialog open on it; a database that is gone or refused replaces it. -->
 	<ErrorBlock
 		icon={DatabaseIcon}
 		title={notFound ? 'Database tidak ditemukan' : 'Database belum bisa dimuat'}

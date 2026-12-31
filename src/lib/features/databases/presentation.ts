@@ -59,6 +59,13 @@ export function engineLabel(engine: string): string {
 	return ENGINE_LABELS[engine] ?? engine;
 }
 
+/** Said before attaching to one more project (`SharedAttachmentNotice`). */
+export const DATABASE_SHARED_COPY = {
+	subject: 'Database ini',
+	impact:
+		'Semua proyek yang memasangnya membaca dan mengubah data yang sama. Migration dari satu proyek juga mengubah tabel yang dipakai proyek lain.'
+} as const;
+
 export const DATABASE_COPY = {
 	nav: 'Database',
 	create: 'Buat database',

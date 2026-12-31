@@ -37,6 +37,13 @@ export const BUCKET_NAME_MAX_LENGTH = 100;
 /** The quota range the API accepts (ManagedBucket::MIN_QUOTA_MB and MAX_QUOTA_MB). */
 export const BUCKET_QUOTA_RANGE = { min: 1, max: 1024 * 1024 } as const;
 
+/** Said before attaching to one more project (`SharedAttachmentNotice`). */
+export const BUCKET_SHARED_COPY = {
+	subject: 'Bucket ini',
+	impact:
+		'Semua proyek yang memasangnya membaca dan mengubah berkas yang sama. Berkas yang ditimpa atau dihapus satu proyek ikut berubah atau hilang di proyek lain.'
+} as const;
+
 export const BUCKET_COPY = {
 	nav: 'Bucket',
 	create: 'Buat bucket',

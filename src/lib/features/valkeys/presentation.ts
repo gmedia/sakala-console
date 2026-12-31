@@ -53,6 +53,13 @@ export const VALKEY_DEFAULT_SIZE_MB = 64;
 /** The mode a new store starts with: a queue or a session must not lose its data. */
 export const RECOMMENDED_VALKEY_MODE: ValkeyMode = VALKEY_MODE.persistent;
 
+/** Said before attaching to one more project (`SharedAttachmentNotice`). */
+export const VALKEY_SHARED_COPY = {
+	subject: 'Valkey ini',
+	impact:
+		'Semua proyek yang memasangnya memakai data dan memori yang sama. Satu proyek bisa menimpa atau menghapus data yang dipakai proyek lain.'
+} as const;
+
 export const VALKEY_COPY = {
 	nav: 'Valkey',
 	create: 'Buat Valkey',
