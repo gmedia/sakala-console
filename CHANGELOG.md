@@ -4,6 +4,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 
 ## [Unreleased]
 
+## [0.20.0] - 2026-12-31
+
 ### Added
 
 - The dialogs that attach a database, Valkey, or bucket say when another project already uses it, which ones, and what sharing it means: every project reads and changes the same data, and a migration from one changes the tables of the others. Attaching stays possible.
@@ -465,7 +467,8 @@ Semua perubahan penting pada project ini akan didokumentasikan di file ini mengi
 - `static/icons/load.svg`, whose origin is not recorded, the 1.26 MB `bg.png`, and unused logo files.
 - Dead code: `ApiStatusCard`, `ConfirmDialog`, `Select`, the system status resource, and `api/envelope.ts`.
 
-[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.19.0...HEAD
+[Unreleased]: https://github.com/gmedia/sakala-console/compare/v0.20.0...HEAD
+[0.20.0]: https://github.com/gmedia/sakala-console/compare/v0.19.0...v0.20.0
 [0.19.0]: https://github.com/gmedia/sakala-console/compare/v0.18.0...v0.19.0
 [0.18.0]: https://github.com/gmedia/sakala-console/compare/v0.17.0...v0.18.0
 [0.17.0]: https://github.com/gmedia/sakala-console/compare/v0.16.0...v0.17.0
