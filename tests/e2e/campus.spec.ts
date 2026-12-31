@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
-import { mockEveryRoute } from './fixtures/all-routes';
+import { mockEveryRoute, signedInUser } from './fixtures/all-routes';
+import { auditDom } from './fixtures/dom-audit';
 import {
 	CAMPUS_PROFILE_ID,
 	CAMPUS_USER_ID,
@@ -234,6 +235,167 @@ test.describe('the Kampus tab', () => {
 			'Batas dari admin yang berlaku untuk workspace pribadimu.'
 		);
 	});
+});
+
+/** Screenshots for the pull request, written only when CAMPUS_SCREENSHOTS names a folder. */
+const SCREENSHOT_DIR = process.env.CAMPUS_SCREENSHOTS;
+
+test.describe('the invitation on the project list', () => {
+	const invite = (page: Page) => page.getByTestId('campus-invite');
+
+	/** The personal workspace of an account that signed up with its campus address. */
+	async function openProjects(
+		page: Page,
+		{ firstRun = false, ...options }: { firstRun?: boolean } & CampusMockOptions = {}
+	) {
+		await mockEveryRoute(page);
+		const calls = await mockCampusApi(page, { initial: 'status-offer', ...options });
+		await page.route('**/api/v1/auth/user', (route) =>
+			route.fulfill({ json: { data: { ...signedInUser, email: CAMPUS_EMAIL } } })
+		);
+		if (firstRun) {
+			await page.route(/\/api\/v1\/app\/projects(\?.*)?$/, (route) =>
+				route.fulfill({
+					json: {
+						data: [],
+						links: { first: null, last: null, prev: null, next: null },
+						meta: {
+							current_page: 1,
+							from: null,
+							last_page: 1,
+							links: [],
+							path: null,
+							per_page: 6,
+							to: null,
+							total: 0
+						}
+					}
+				})
+			);
+		}
+		await page.goto('/projects');
+		await expect(invite(page)).toContainText('Dapatkan 1 database 256 MB');
+		return calls;
+	}
+
+	test('leads to the form with the address filled in, and one click there sends the code', async ({
+		page
+	}) => {
+		const calls = await openProjects(page);
+		await invite(page).getByRole('link', { name: 'Buka verifikasi' }).press('Enter');
+
+		await expect(page).toHaveURL('/settings?tab=campus');
+		await expect(page.getByLabel('Email kampus')).toHaveValue(CAMPUS_EMAIL);
+		expect(calls.filter((call) => call.method !== 'GET')).toEqual([]);
+
+		await page.getByRole('button', { name: 'Kirim kode' }).click();
+		await expect(page.getByLabel('Kode verifikasi')).toBeFocused();
+		expect(calls.filter((call) => call.method !== 'GET')).toEqual([
+			{ method: 'POST', path: 'institution-verification', body: { email: CAMPUS_EMAIL } }
+		]);
+
+		// A code is waiting now, so there is nothing left to invite to.
+		await page.getByRole('link', { name: 'Proyek', exact: true }).first().click();
+		await expect(page.getByRole('region', { name: 'Daftar proyek' })).toBeVisible();
+		await expect(invite(page)).toHaveCount(0);
+	});
+
+	test('is gone after the server refused a code because the quota is full', async ({ page }) => {
+		let full = false;
+		await openProjects(page, {
+			request: () => {
+				full = true;
+				return capturedCampus('request-full');
+			}
+		});
+		// Once full, the API offers nothing.
+		await page.route(/\/api\/v1\/auth\/institution-verification$/, (route) =>
+			full && route.request().method() === 'GET'
+				? route.fulfill({ json: capturedCampus('status-offer-null').body })
+				: route.fallback()
+		);
+		await invite(page).getByRole('link', { name: 'Buka verifikasi' }).click();
+		await page.getByRole('button', { name: 'Kirim kode' }).click();
+		await expect(page.getByTestId('campus-error')).toContainText('sedang penuh');
+		await expect(page.getByLabel('Email kampus')).toHaveValue(CAMPUS_EMAIL);
+
+		const reread = page.waitForResponse(/institution-verification$/);
+		await page.getByRole('link', { name: 'Proyek', exact: true }).first().click();
+		await reread;
+		await expect(page.getByRole('region', { name: 'Daftar proyek' })).toBeVisible();
+		await expect(invite(page)).toHaveCount(0);
+	});
+
+	test('stays dismissed after a reload', async ({ page }) => {
+		await openProjects(page);
+		await invite(page).getByRole('button', { name: 'Jangan tampilkan lagi' }).click();
+		await expect(invite(page)).toHaveCount(0);
+		await expect(page.locator('#main-content')).toBeFocused();
+
+		await page.reload();
+		await expect(page.getByRole('link', { name: 'Buat proyek' })).toBeVisible();
+		await page.waitForLoadState('networkidle', { timeout: 3_000 }).catch(() => undefined);
+		await expect(invite(page)).toHaveCount(0);
+	});
+
+	test('stays put while a search finds nothing', async ({ page }) => {
+		await openProjects(page);
+		// "Any project at all?" is asked only now, and is still unanswered here.
+		let asked = false;
+		await page.route(/\/api\/v1\/app\/projects\?.*per_page=1(&|$)/, () => {
+			asked = true;
+		});
+		await page.route(/\/api\/v1\/app\/projects\?.*search=/, (route) =>
+			route.fulfill({
+				json: {
+					data: [],
+					links: { first: null, last: null, prev: null, next: null },
+					meta: {
+						current_page: 1,
+						from: null,
+						last_page: 1,
+						links: [],
+						path: null,
+						per_page: 6,
+						to: null,
+						total: 0
+					}
+				}
+			})
+		);
+		await page.getByPlaceholder('Cari proyek').fill('tidak-ada');
+		await expect.poll(() => asked).toBe(true);
+		await expect(page.getByText('toko-kopi-web')).toHaveCount(0);
+		await expect(invite(page)).toBeVisible();
+	});
+
+	for (const width of [320, 1280]) {
+		for (const firstRun of [true, false]) {
+			const name = firstRun ? 'first-run' : 'list';
+			test(`${name} holds the UI floor at ${width} px`, async ({ page }) => {
+				await page.setViewportSize({ width, height: 900 });
+				await openProjects(page, { firstRun });
+				const audit = await auditDom(page, 24, width < 768 ? 44 : 24);
+				expect.soft(audit.overflow).toEqual([]);
+				expect.soft(audit.contrast).toEqual([]);
+				expect.soft(audit.targets).toEqual([]);
+				expect.soft(audit.primaryTargets).toEqual([]);
+
+				if (!SCREENSHOT_DIR) return;
+				await page.screenshot({ path: `${SCREENSHOT_DIR}/${name}-${width}-viewport.png` });
+				// The page scrolls inside <main>, so the window grows to it for all of it.
+				const height = await page.evaluate(() =>
+					Math.max(...Array.from(document.querySelectorAll('*'), (el) => el.scrollHeight))
+				);
+				await page.setViewportSize({ width, height });
+				await page.screenshot({ path: `${SCREENSHOT_DIR}/${name}-${width}.png` });
+				await invite(page).getByRole('link', { name: 'Buka verifikasi' }).click();
+				await expect(page).toHaveURL('/settings?tab=campus');
+				await expect(page.getByRole('textbox', { name: 'Email kampus' })).toHaveValue(CAMPUS_EMAIL);
+				await page.screenshot({ path: `${SCREENSHOT_DIR}/form-${width}.png` });
+			});
+		}
+	}
 });
 
 test.describe('campus verification for admins', () => {

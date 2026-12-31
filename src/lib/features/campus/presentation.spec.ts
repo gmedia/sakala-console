@@ -172,4 +172,11 @@ describe('suggested address', () => {
 		expect(suggestedCampusEmail('rani@gmail.com')).toBe('');
 		expect(suggestedCampusEmail(undefined)).toBe('');
 	});
+
+	it('follows the API when it offers verification for the account email, whatever its ending', () => {
+		const offer = { max_databases: 1, max_database_storage_mb: 256 };
+		expect(suggestedCampusEmail('rani@kampus.example', offer)).toBe('rani@kampus.example');
+		expect(suggestedCampusEmail(undefined, offer)).toBe('');
+		expect(suggestedCampusEmail('rani@gmail.com', null)).toBe('');
+	});
 });

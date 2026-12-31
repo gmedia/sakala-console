@@ -1,0 +1,9 @@
+{
+	"status": 200,
+	"body": {
+		"data": {
+			"email_verified": true,
+			"campus_verification": "verified"
+		}
+	}
+}

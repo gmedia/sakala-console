@@ -54,7 +54,9 @@
 	// The account email is the first suggestion when it is a campus address (ADR-025 design);
 	// a code is still sent, the same as for any other address.
 	$effect(() => {
-		if (!emailTouched && !email) email = suggestedCampusEmail(currentUser.data?.email);
+		if (!emailTouched && !email) {
+			email = suggestedCampusEmail(currentUser.data?.email, status?.account_email_offer);
+		}
 	});
 
 	const showCodeForm = $derived(Boolean(pending) && !changingEmail);

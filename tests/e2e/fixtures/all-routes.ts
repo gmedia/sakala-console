@@ -331,6 +331,9 @@ export const SIGNED_OUT_ROUTES = [
 	['reset-password', '/reset-password?token=t&email=rani%40sakala.local'],
 	['email-verified', '/email-verified?status=success'],
 	['email-changed', '/email-changed?status=success'],
+	['verify-email', '/verify-email?expires=1&hash=h&user=1&signature=s'],
+	['verify-email-campus', '/verify-email?campus=1&expires=1&hash=h&user=1&signature=s'],
+	['confirm-email-change', '/confirm-email-change?expires=1&hash=h&user=1&signature=s'],
 	['github-callback-error', '/auth/github/callback?error=github_access_denied']
 ] as const;
 
